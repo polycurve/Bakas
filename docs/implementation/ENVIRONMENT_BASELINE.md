@@ -1,6 +1,7 @@
 # BAKAS — Environment Baseline (Stage 0)
 
 Date: 2026-12-23. Machine: local Windows development machine (Laragon).
+SQL Server / ODBC items below re-verified 2026-12-24 (see the SQL Server / PHP drivers table).
 All results below are actual command output from this machine unless marked BLOCKER/NOT TESTED.
 
 ## Verified runtime
@@ -34,11 +35,13 @@ All results below are actual command output from this machine unless marked BLOC
 | `php.ini` | Backed up to `php.ini.bak-before-sqlsrv-5.14`, then enabled both extensions |
 | CLI verification | `php --ri sqlsrv` / `pdo_sqlsrv` → enabled, ExtensionVer 5.14.0+21120, no startup warnings |
 | Apache verification | After Apache restart, web request: `sqlsrv=Y pdo_sqlsrv=Y`, PDO drivers `mysql,sqlite,sqlsrv` |
-| ODBC Driver 18 | **BLOCKER — not installed.** Registry shows only the legacy built-in `SQL Server` driver. |
-| SQL Server instance | **BLOCKER — not installed.** No MSSQL service, nothing listening on TCP 1433, no `sqlcmd`. |
-| SQL Server connection test | **NOT TESTED.** No connection was attempted or claimed. Requires SQL Server + ODBC Driver 18 first. |
+| ODBC Driver 18 (verified 2026-12-24) | **Installed.** Microsoft ODBC Driver 18 for SQL Server **18.7.1.1** installed via winget; the registry now lists `ODBC Driver 18 for SQL Server`. (Previously BLOCKER — only the legacy built-in `SQL Server` driver was present.) |
+| SQL Server instance (verified 2026-12-24) | **Installed and running.** SQL Server **2025 Developer** (`Microsoft.SQLServer.2025.Developer` 17.0.1000.7) via winget - "Successfully installed", service `MSSQLSERVER` Running. The SQL Server 2022 SSEI bootstrapper is retired — it failed with "This version of the installer is no longer supported. Please download again from the download site." (FatalActivityException) — so 2025 Developer was used instead; the blueprint does not pin a SQL Server version. Configured: Mixed Mode (`LoginMode=2`), TCP/IP enabled, port **1433** listening, `sa` enabled with the password taken from the local gitignored `.env` (value never printed or recorded). |
+| SQL Server connection test (verified 2026-12-24) | **PASSED.** PHP `sqlsrv` temp script (since deleted): connected to `master`, created database **`bakas`**, reconnected to `bakas`; `SELECT @@VERSION` -> `Microsoft SQL Server 2025 (RTM) - 17.0.1000.7 (X64)`; INFORMATION_SCHEMA user tables = 0. Laravel: `php artisan db:show` exit 0 -> SQL Server `17.00.1000`, Connection `sqlsrv`, Database `bakas`, Host `127.0.0.1`, Port `1433`, Username `sa`, Open Connections 1, Tables 0. **No migrations have been run.** |
 
-Note: the PHP extensions load and report enabled without ODBC Driver 18, but opening a connection will fail until ODBC Driver 18 and a SQL Server instance exist. The temporary SQLite file created by `composer create-project` was deleted; SQLite is not used as evidence for SQL Server behaviour.
+Certificate note (2026-12-24): ODBC Driver 18 encrypts by default and rejects SQL Server's self-signed certificate. Local-development exception recorded: the local gitignored `.env` sets `DB_TRUST_SERVER_CERTIFICATE=true`. The committed configuration default remains `'trust_server_certificate' => false` with `'encrypt' => 'yes'` (`config/database.php` env lines uncommented; Pint passed). **Production must use a trusted certificate** — the trust flag is a local-development-only exception.
+
+The temporary SQLite file created by `composer create-project` was deleted; SQLite is not used as evidence for SQL Server behaviour.
 
 ## Project locations
 

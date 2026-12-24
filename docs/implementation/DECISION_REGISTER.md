@@ -46,12 +46,24 @@ Nothing below is resolved by this document; implementation must keep gated items
 
 ## Stage 0 environment decisions/blockers
 
-13. **[BLOCKER] SQL Server not installed** on the dev machine (no service/1433/sqlcmd).
-    User to install SQL Server 2022 Developer, Mixed Mode, TCP/IP. All Stage 2+ DB work
-    blocked until connection test passes. Conservative default: scaffold + docs only.
-14. **[BLOCKER] ODBC Driver 18 not installed** (only legacy built-in driver). User to install
-    Microsoft ODBC Driver 18 for SQL Server. Prefer `Encrypt=yes`, `TrustServerCertificate=no`
-    with a trusted certificate once a server exists; do not disable validation as routine fix.
+13. **[RESOLVED 2026-12-24] SQL Server installed and verified.** SQL Server **2025 Developer**
+    (winget `Microsoft.SQLServer.2025.Developer` 17.0.1000.7) — "Successfully installed",
+    service `MSSQLSERVER` Running. The SQL Server 2022 SSEI bootstrapper is retired ("This
+    version of the installer is no longer supported. Please download again from the download
+    site.", FatalActivityException), so 2025 Developer was used; the blueprint does not pin
+    a SQL Server version. Configured Mixed Mode (`LoginMode=2`), TCP/IP enabled, port 1433
+    listening, `sa` enabled (password from local gitignored `.env`, never printed).
+    Connection verified via PHP `sqlsrv` (master -> created `bakas` -> reconnected; `@@VERSION`
+    = `Microsoft SQL Server 2025 (RTM) - 17.0.1000.7 (X64)`; 0 user tables) and
+    `php artisan db:show` exit 0 (sqlsrv, `bakas`, 127.0.0.1:1433, Username `sa`, Tables 0).
+    No migrations run yet. Stage 2+ DB work is unblocked.
+14. **[RESOLVED 2026-12-24] ODBC Driver 18 installed; local-dev trust exception recorded.**
+    Microsoft ODBC Driver 18 for SQL Server **18.7.1.1** installed via winget; registry lists
+    `ODBC Driver 18 for SQL Server`. ODBC 18's default encryption rejects SQL Server's
+    self-signed certificate, so the local gitignored `.env` sets
+    `DB_TRUST_SERVER_CERTIFICATE=true`. The committed config default remains `'false'` with
+    `'encrypt' => 'yes'` (`config/database.php` env lines uncommented; Pint passed).
+    **Production must use a trusted certificate**; disabling validation is not a routine fix.
 15. **[RESOLVED 2026-12-23] PHP sqlsrv drivers.** Installed official msphpsql 5.14.0
     (`php_sqlsrv_84_ts_x64.dll`, `php_pdo_sqlsrv_84_ts_x64.dll`, SHA-256 verified), enabled
     in `php.ini` (backup kept). Extension load verified in CLI and Apache. Connection still

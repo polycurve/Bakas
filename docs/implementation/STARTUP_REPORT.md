@@ -6,8 +6,9 @@ Date: 2026-12-23
 
 Greenfield BAKAS development started. A fresh **Laravel 13.49.0** project was created
 with Composer on PHP 8.4.29 in a new dedicated directory, Git was initialized locally,
-and the Stage 0 baseline documents were created. **No database functionality is claimed**:
-SQL Server and ODBC Driver 18 are not yet installed on this machine (see ENVIRONMENT_BASELINE.md).
+and the Stage 0 baseline documents were created. SQL Server and ODBC Driver 18 were not
+installed at scaffolding time; both were provisioned and the connection verified on
+2026-12-24 (see ENVIRONMENT_BASELINE.md). No migrations have been run yet.
 
 ## Project path
 
@@ -28,15 +29,26 @@ at scaffolding time; nothing unrelated was overwritten.
 - Skeleton smoke tests: 2 passed (`php artisan test`). These are default Laravel
   ExampleTests only and are not evidence for any BAKAS feature or for SQL Server.
 
-## SQL Server status: BLOCKED (user installation required)
+## SQL Server status: RESOLVED (2026-12-24)
 
-- SQL Server: **not installed** (no service, no listener on 1433, no `sqlcmd`)
-- ODBC Driver 18: **not installed** (only legacy built-in driver present)
-- Connection test: **not run / not claimed.** `.env.example` contains sqlsrv placeholders
-  only (`DB_CONNECTION=sqlsrv`, `127.0.0.1:1433`, database `bakas`, empty credentials).
-- Next step for the user: install SQL Server 2022 Developer edition (free for development)
-  with Mixed Mode authentication, enable TCP/IP (port 1433), then install Microsoft ODBC
-  Driver 18 for SQL Server. After that, re-run Stage 0 driver/connection checks before Stage 2.
+- SQL Server **2025 Developer** installed via winget (`Microsoft.SQLServer.2025.Developer`
+  17.0.1000.7) — "Successfully installed", service `MSSQLSERVER` Running. Why 2025, not
+  2022: the SQL Server 2022 SSEI bootstrapper is retired and failed with "This version of
+  the installer is no longer supported. Please download again from the download site."
+  (FatalActivityException). Blueprint does not pin a SQL Server version.
+- Configured: **Mixed Mode** (`LoginMode=2`), **TCP/IP enabled**, port **1433** listening,
+  `sa` enabled with the password taken from the local gitignored `.env` (value never
+  printed or recorded).
+- Empty **`bakas`** database created (0 user tables) — no migrations have been run yet.
+- Connection verified: PHP `sqlsrv` script connected to `master` and `bakas`, `@@VERSION`
+  = `Microsoft SQL Server 2025 (RTM) - 17.0.1000.7 (X64)`; `php artisan db:show` exit 0
+  - SQL Server 17.00.1000, Connection `sqlsrv`, Database `bakas`, Host `127.0.0.1`,
+  Port 1433, Username `sa`, Open Connections 1, Tables 0.
+- ODBC Driver 18 for SQL Server 18.7.1.1 installed (registry lists it).
+- Local-dev trust exception: ODBC 18's default encryption rejects SQL Server's self-signed
+  certificate, so the local gitignored `.env` sets `DB_TRUST_SERVER_CERTIFICATE=true`.
+  The committed config default stays `'false'` with `'encrypt' => 'yes'`; production must
+  use a trusted certificate.
 
 ## 18-table budget review (preliminary)
 
@@ -67,6 +79,4 @@ Fortify/Passkeys/Dompdf/QR/Pest are **not yet installed**, so no package table c
 
 ## Exact next step
 
-User installs SQL Server Developer + ODBC Driver 18 → agent re-runs Stage 0 connection
-verification → Stage 1 foundation (health/config) → Stage 2 SQL Server schema (15 tables,
-least-privilege logins, stored procedures) with the table-budget gate above.
+Stage 1 foundation (health/config) -> Stage 2 SQL Server schema (15 tables, least-privilege logins, stored procedures) with the table-budget gate above. SQL Server provisioning is complete; re-verification is no longer a dependency.
