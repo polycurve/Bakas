@@ -13,8 +13,8 @@ handling and tests work together (implementation prompt §6, Stage 10).
 | FR-01 | Authenticate user, protected session | Authentication | users | Login/session security tests | Partial (see Stage 3 auth status) |
 | FR-02 | Enroll and enforce staff MFA | MFA and Passkey Assurance | users | Staff blocked pre-TOTP tests | Partial (see Stage 3 auth status) |
 | FR-03 | Admin account management (no grade privileges) | User Administration | users, audit_logs | Allowlist/anti-escalation tests | Partial (see Stage 3 auth status) |
-| FR-04 | Departments, terms, subjects, sections | Academic Structure | academic_departments, academic_terms, subjects, class_sections | CRUD/uniqueness/scope tests | Not implemented |
-| FR-05 | Enrollments and rosters | Enrollment and Roster | enrollments | Duplicate/cross-section tests | Not implemented |
+| FR-04 | Departments, terms, subjects, sections | Academic Structure | academic_departments, academic_terms, subjects, class_sections | CRUD/uniqueness/scope tests | Partial (see Stage 4 status) |
+| FR-05 | Enrollments and rosters | Enrollment and Roster | enrollments | Duplicate/cross-section tests | Partial (see Stage 4 status) |
 | FR-06 | Versioned course grading formula | Gradebook and Formula Engine | grade_formula_versions | Weight=100.00 + immutability tests | Not implemented |
 | FR-07 | Component scores, provisional grade | Gradebook and Formula Engine | grade_entries | Bounds + conversion-boundary tests | Not implemented |
 | FR-08 | Submit/lock grade sheet with attestation | Submission and Attestation | grade_entries, grade_ledger, ledger_head | Atomicity/MFA/lock tests | Not implemented |
@@ -116,6 +116,37 @@ autocomplete attributes).
 - FR-04 … FR-20: **Not implemented at application level** (backing tables and save procedures
   exist from Stage 2/3D, but no screens, routes, policies, or application-layer tests yet).
   NFR rows unchanged.
+
+## Stage 4 status (2026-12-24)
+
+Role middleware app/Http/Middleware/EnsureUserHasRole.php; alias 'role' registered in bootstrap/app.php.
+Registrar routes guarded by middleware ['auth','session.policy','role:REGISTRAR'] under prefix /registrar (name
+prefix registrar.):
+
+- Departments: index/store/update via app/Http/Controllers/Registrar/DepartmentController.php → usp_SaveAcademicDepartment (audit DEPARTMENT_SAVED).
+- Terms: index/store/update via TermController → usp_SaveAcademicTerm (audit TERM_SAVED; created_by set; ends_on >= starts_on).
+- Subjects: index/store/update via SubjectController → usp_SaveSubject (audit SUBJECT_SAVED; units 0.01–999.99).
+- Sections: index/store/update via SectionController → usp_SaveClassSection (audit SECTION_SAVED; late_change_cutoff_utc >= grade_submission_deadline_utc; UTC-normalized datetime-local inputs).
+- Enrollments: GET/POST/PATCH under sections/{section}/enrollments → usp_SaveEnrollment (audit ENROLLMENT_SAVED; roster page; status update).
+
+Server-side validation: required/max lengths, enum statuses, exists checks, ordering comparisons, duplicate-code handling as field
+validation errors from procedure exceptions. Missing records → 404. No delete endpoints exist anywhere.
+
+Views: resources/views/registrar/{departments,terms,subjects,sections}/index.blade.php + sections/enrollments.blade.php (plain HTML
+extending layouts.app, inline forms with @csrf/@method('PATCH'), UTC note for deadlines); layouts/app.blade.php adds Registrar-only nav
+links (Departments, Terms, Subjects, Sections).
+
+Tests: tests/Feature/Registrar/AcademicStructureTest.php — 8 tests (non-registrar 403 for STUDENT/INSTRUCTOR/ADMINISTRATOR; index pages
+render empty and with data; create+update+duplicate-code rejection + audit DEPARTMENT_SAVED; term create+update+invalid date range rejected +
+created_by set; subject create+duplicate rejected; section create + roster + add enrollment + duplicate/non-student rejection + enrollment status
+update; cutoff-before-deadline rejected). Full suite php artisan test --compact → 66 passed, 368 assertions; Pint passed. bakas_test
+re-migrated + permissions + gate re-run after tests.
+
+Known gaps recorded in IMPLEMENTATION_STATUS.md: section-change reason capture not implemented (usp_SaveClassSection has no reason parameter);
+department deactivation reference checks not implemented (is_active simply updated); no uniqueness checks beyond DB/procedure errors.
+
+FR-06 … FR-20: **Not implemented at application level** (the usp_SaveGradeFormula / usp_SaveGradeDraft procedures exist at the DB layer
+from Stage 3D, but the formula engine UI and gradebook screens/routes remain not implemented). NFR rows unchanged.
 
 Stage 3E update (2026-12-24, commit 27b5788): FR-01/02/03 remain Partial but are now more
 complete — password reset (/password/email, /password/reset via the Password broker with the

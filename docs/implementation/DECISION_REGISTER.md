@@ -144,3 +144,12 @@ Nothing below is resolved by this document; implementation must keep gated items
 31. **[OPEN] session revocation of other sessions after password reset or admin MFA reset is not
     implemented.** Sessions are file-backed; no DB session table was added because the 18-table
     cap would be breached.
+32. **[OPEN] section-change reason capture.** Registry route PATCH /registrar/sections/{section}
+    mentions "section/deadline/status changes with reason and audit", but usp_SaveClassSection has no
+    reason parameter and the controller/view do not capture a reason; only procedure audit events exist.
+    Department deactivation reference checks are similarly not implemented — deactivation simply updates
+    is_active.
+33. **[NEW] Registrar routes guarded by role:REGISTRAR middleware.** All structure/roster writes go
+    through usp_Save* procedures; procedure errors surface as field validation errors; no delete
+    endpoints exist (historical records preserved); no uniqueness checks beyond DB constraints/procedure
+    errors.

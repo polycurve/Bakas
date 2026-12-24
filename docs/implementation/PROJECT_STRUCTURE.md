@@ -13,7 +13,10 @@ C:\laragon\www\Bakas\
 │                         Controllers/ProfileSecurityController.php;
 │                         Controllers/Admin/AdminUserController.php;
 │                         Controllers/Profile/PasskeyController.php;
-│                         Middleware/EnforceSessionPolicy.php (alias session.policy);
+│                         Controllers/Registrar/{DepartmentController,TermController,
+│                         SubjectController,SectionController}.php;
+│                         Middleware/{EnforceSessionPolicy.php (alias session.policy),
+│                         EnsureUserHasRole.php (alias role)};
 │                         Support/Auth/{AuthSession,TotpService,SqlRowVersion,
 │                         PasskeyStepUp}.php; Support/Audit/AuditLogger.php;
 │                         Providers/AppServiceProvider.php
@@ -48,7 +51,9 @@ C:\laragon\www\Bakas\
 │                         forgot-password,reset-password}.blade.php,
 │                         dashboard.blade.php, layouts/app.blade.php,
 │                         profile/security.blade.php,
-│                         admin/users/{index,create,show}.blade.php (plain HTML5,
+│                         admin/users/{index,create,show}.blade.php,
+│                         registrar/{departments,terms,subjects,sections}/index.blade.php,
+│                         registrar/sections/enrollments.blade.php (plain HTML5,
 │                         no @vite/CDN)
 ├── routes/               web.php etc. — /login GET+POST (login, login.store), /logout POST,
 │                         /security/first-login-password GET+POST,
@@ -67,7 +72,10 @@ C:\laragon\www\Bakas\
 │                         /admin/users GET|POST (admin.users.index/store),
 │                         /admin/users/create GET,
 │                         /admin/users/{user} GET|PATCH,
-│                         /admin/users/{user}/mfa-reset POST
+│                         /admin/users/{user}/mfa-reset POST,
+│                         /registrar GET prefix: departments|terms|subjects|sections
+│                         GET/POST + PATCH {id}; sections/{section}/enrollments
+│                         GET/POST + PATCH {enrollment}
 ├── storage/              logs/cache/framework (gitignored runtime dirs)
 ├── tests/                Feature tests: ExampleTest, HealthCheckTest (pass),
                           SchemaTest (5/5 pass RefreshDatabase SQL Server bakas_test),
@@ -86,7 +94,13 @@ C:\laragon\www\Bakas\
                           current_password + self-change blocked, MFA reset blocked without
                           step-up and succeeds with verified step-up; passkey role restriction,
                           registration options JSON, passkey destroy ownership 403/own delete,
-                          step-up conflict 409 without pending action; login audit events))
+                          step-up conflict 409 without pending action; login audit events),
+                          Registrar/AcademicStructureTest (8/8 pass — non-registrar 403,
+                          index pages empty/with data, department create+update+duplicate
+                          rejection + audit DEPARTMENT_SAVED, term create+update+invalid date
+                          range rejected + created_by, subject create+duplicate rejected,
+                          section create + roster + enrollment add/duplicate/non-student
+                          rejection + status update, cutoff-before-deadline rejected))
 ├── vendor/ node_modules/ Installed dependencies (gitignored)
 ├── .env                  LOCAL ONLY (gitignored) — runtime bakas_app_login (least privilege)
 ├── .env.example          Committed placeholders only (sqlsrv, empty credentials) — tracked

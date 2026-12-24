@@ -76,15 +76,25 @@ Stage 3E (2026-12-24, commit 27b5788):
 - Tests: tests/Feature/Auth/Stage3CompletionTest.php — 17 tests (password reset generic response + token, reset via procedure preserving TOTP, invalid token; profile page, password change, recovery code rotation, student TOTP enable/confirm/disable, staff TOTP endpoints rejected; non-admin admin-route 403, admin create + temp password + duplicate error, role change requires current_password + self-change blocked, MFA reset blocked without step-up and succeeds with verified step-up; passkey role restriction, registration options JSON, passkey destroy ownership 403/own delete, step-up conflict 409 without pending action; login audit events). Full suite: `php artisan test --compact` → 58 passed, 308 assertions; Pint passed. Test DB bakas_test re-migrated + permissions + gate re-run after tests.
 - Remaining Stage 3 gaps (open, NOT done): (1) WebAuthn browser ceremony JS (navigator.credentials.create/get + base64url helpers) not built — server endpoints/options generation exist and are tested, but no real authenticator registration/assertion has been executed; (2) passkey step-up is wired only for admin MFA reset; wiring for Registrar grade-change application and slip revocation comes in Stages 7–8; (3) session revocation of other devices/sessions after password reset or admin MFA reset is not implemented (file-backed sessions; no DB session table due to 18-table cap); (4) admin role/is_active changes use current-password confirmation as the fresh-auth step (not passkey step-up).
 
-## Stage 4 — Academic structure and enrollment: NOT STARTED
+## Stage 4 — Academic structure and enrollment: COMPLETE (with recorded gaps) (2026-12-24)
+
+Completed 2026-12-24 (commit 496cf36):
+- Role middleware app/Http/Middleware/EnsureUserHasRole.php; alias 'role' registered in bootstrap/app.php; registrar routes protected by middleware ['auth','session.policy','role:REGISTRAR'].
+- 4 controllers: app/Http/Controllers/Registrar/{DepartmentController,TermController,SubjectController,SectionController}.php.
+- 15 routes under prefix /registrar (name prefix registrar.): departments index/store/update; terms index/store/update; subjects index/store/update; sections index/store/update; sections/{section}/enrollments GET/POST/PATCH. Route params whereNumber; missing records 404.
+- Server-side validation: required/max lengths, enum statuses (terms DRAFT/ACTIVE/CLOSED; sections DRAFT/OPEN/LOCKED/CLOSED; enrollments ENROLLED/DROPPED/WITHDRAWN/COMPLETED), exists checks, ends_on after_or_equal starts_on, late_change_cutoff_utc after_or_equal grade_submission_deadline_utc (datetime-local inputs normalized UTC via Carbon::parse(...,'UTC')), units 0.01–999.99. All writes go through owner-executed procedures usp_SaveAcademicDepartment, usp_SaveAcademicTerm, usp_SaveSubject, usp_SaveClassSection, usp_SaveEnrollment (audit rows DEPARTMENT_SAVED, TERM_SAVED, SUBJECT_SAVED, SECTION_SAVED, ENROLLMENT_SAVED); procedure errors surface as field validation errors.
+- Views: resources/views/registrar/{departments,terms,subjects,sections}/index.blade.php + sections/enrollments.blade.php (plain HTML extending layouts.app, inline forms with @csrf/@method('PATCH'), UTC note for deadlines); resources/views/layouts/app.blade.php now includes Registrar-only nav links (Departments, Terms, Subjects, Sections).
+- Tests: tests/Feature/Registrar/AcademicStructureTest.php — 8 tests (non-registrar 403 for STUDENT/INSTRUCTOR/ADMINISTRATOR; index pages render empty and with data; create+update+duplicate-code rejection + audit DEPARTMENT_SAVED; term create+update+invalid date range rejected + created_by set; subject create+duplicate rejected; section create + roster + add enrollment + duplicate/non-student rejection + enrollment status update; cutoff-before-deadline rejected). Full suite php artisan test --compact → 66 passed, 368 assertions; Pint passed. bakas_test re-migrated + permissions + gate re-run after tests.
+- Known gaps (record honestly): (1) registry route PATCH /registrar/sections/{section} mentions "section/deadline/status changes with reason and audit" — usp_SaveClassSection has no reason parameter and controller/view do not capture a reason; only procedure audit events exist; (2) department deactivation reference checks (registry note) are not implemented — deactivation simply updates is_active; (3) no uniqueness checks beyond DB constraints/procedure errors.
+
+## Stage 5 — Formula engine and gradebook: NOT STARTED
 
 Next tasks:
-- Registrar structure CRUD screens/routes using the Save* academic procedures
-- Enrollments and roster management
-- Grade entry review/approval flows
-- Policies/tests for INC/DR and change-intake windows
-- Audit logging and ownership-chain verification
-- Passkey step-up integration for action-bound Registrar/Admin ops
+- Versioned course-level formula versions with weights validating to exactly 100.00 using decimal arithmetic, no intermediate rounding
+- Raw + normalized percentage calculation and SEAIT Table 7-2 conversion boundary tests
+- INC/DR mark_type handling on the gradebook UI
+- Instructor gradebook routes/screens using usp_SaveGradeFormula / usp_SaveGradeDraft
+- Policies/tests for formula immutability after submission
 
 ## Reporting rule
 
