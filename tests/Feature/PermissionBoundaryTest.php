@@ -48,14 +48,21 @@ class PermissionBoundaryTest extends TestCase
 
     private function applyProvisioningPermissions(): void
     {
-        $sql = file_get_contents(base_path('database/provisioning/02_configure_database.sql'));
+        $files = [
+            base_path('database/provisioning/02_configure_database.sql'),
+            base_path('database/provisioning/03_grant_application_execute.sql'),
+        ];
 
-        foreach (preg_split('/^\s*GO\s*$/mi', $sql) as $batch) {
-            if (trim($batch) === '') {
-                continue;
+        foreach ($files as $file) {
+            $sql = file_get_contents($file);
+
+            foreach (preg_split('/^\s*GO\s*$/mi', $sql) as $batch) {
+                if (trim($batch) === '') {
+                    continue;
+                }
+
+                DB::connection('sqlsrv_admin')->unprepared($batch);
             }
-
-            DB::connection('sqlsrv_admin')->unprepared($batch);
         }
     }
 
@@ -135,10 +142,6 @@ class PermissionBoundaryTest extends TestCase
 
     public function test_owner_executed_procedure_writes_through_ownership_chain_despite_deny(): void
     {
-        DB::connection('sqlsrv_admin')->statement(
-            'GRANT EXECUTE ON OBJECT::dbo.usp_AppendAuditLog TO [bakas_application_role];'
-        );
-
         $correlation = (string) Str::uuid();
 
         try {
@@ -168,9 +171,6 @@ class PermissionBoundaryTest extends TestCase
             $this->assertSame('OWNERSHIP_CHAIN_PROBE', $row->event_name);
         } finally {
             DB::connection('sqlsrv_admin')->statement(
-                'REVOKE EXECUTE ON OBJECT::dbo.usp_AppendAuditLog FROM [bakas_application_role];'
-            );
-            DB::connection('sqlsrv_admin')->statement(
                 'DELETE FROM dbo.audit_logs WHERE event_name = ? AND correlation_id = ?',
                 ['OWNERSHIP_CHAIN_PROBE', $correlation]
             );
@@ -179,10 +179,6 @@ class PermissionBoundaryTest extends TestCase
 
     public function test_audit_procedure_rejects_sensitive_keys_in_details_json(): void
     {
-        DB::connection('sqlsrv_admin')->statement(
-            'GRANT EXECUTE ON OBJECT::dbo.usp_AppendAuditLog TO [bakas_application_role];'
-        );
-
         try {
             DB::connection('sqlsrv_app')->statement(
                 "DECLARE @id BIGINT;
@@ -197,26 +193,39 @@ class PermissionBoundaryTest extends TestCase
             $this->fail('Audit procedure should reject forbidden sensitive keys.');
         } catch (QueryException $e) {
             $this->assertStringContainsString('forbidden sensitive key', strtolower($e->getMessage()));
-        } finally {
-            DB::connection('sqlsrv_admin')->statement(
-                'REVOKE EXECUTE ON OBJECT::dbo.usp_AppendAuditLog FROM [bakas_application_role];'
-            );
         }
     }
 
-    public function test_grant_gate_throws_when_required_procedures_are_missing(): void
+    public function test_gate_grants_execute_on_all_required_procedures_but_not_internal_ledger_append(): void
     {
-        $this->expectException(QueryException::class);
+        $required = [
+            'usp_ProvisionUser', 'usp_UpdateUserAccount', 'usp_SetUserTwoFactorSecret',
+            'usp_ConfirmUserTwoFactor', 'usp_ConsumeTotpStep', 'usp_DisableUserTwoFactor',
+            'usp_ResetUserMfa', 'usp_ReplaceRecoveryCodes', 'usp_UpdatePasswordHash',
+            'usp_UpdateLastLogin', 'usp_SaveAcademicDepartment', 'usp_SaveAcademicTerm',
+            'usp_SaveSubject', 'usp_SaveClassSection', 'usp_SaveEnrollment',
+            'usp_SaveGradeFormula', 'usp_SaveGradeDraft', 'usp_SubmitGradeSheet',
+            'usp_CreateGradeChangeRequest', 'usp_RecordGradeChangeDecision',
+            'usp_ApplyApprovedGradeChange', 'usp_IssueGradeSlip', 'usp_RevokeGradeSlip',
+            'usp_CreateGradeConcernTicket', 'usp_UpdateGradeConcernTicket', 'usp_AppendAuditLog',
+        ];
 
-        $sql = file_get_contents(base_path('database/provisioning/03_grant_application_execute.sql'));
+        $grants = collect(DB::connection('sqlsrv_admin')->select(
+            "SELECT OBJECT_NAME(major_id) AS proc_name
+             FROM sys.database_permissions
+             WHERE permission_name = 'EXECUTE'
+               AND state = 'G'
+               AND grantee_principal_id = DATABASE_PRINCIPAL_ID('bakas_application_role')"
+        ))->pluck('proc_name')->sort()->values()->all();
 
-        foreach (preg_split('/^\s*GO\s*$/mi', $sql) as $batch) {
-            if (trim($batch) === '') {
-                continue;
-            }
+        $this->assertCount(26, $required);
+        $this->assertContains('usp_AppendAuditLog', $grants);
 
-            DB::connection('sqlsrv_admin')->unprepared($batch);
+        foreach ($required as $proc) {
+            $this->assertContains($proc, $grants, "Missing EXECUTE grant on {$proc}");
         }
+
+        $this->assertNotContains('usp_AppendLedgerEvent', $grants);
     }
 
     public function test_runtime_pdo_session_has_quoted_identifier_on_for_filtered_indexes(): void
