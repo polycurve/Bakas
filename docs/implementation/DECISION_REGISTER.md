@@ -113,3 +113,23 @@ Nothing below is resolved by this document; implementation must keep gated items
     recovery_code, recovery_codes, private_key, session_token, session_id, verification_token,
     raw_token. THROW 51013 on any match. sqlcmd needs `-I` (QUOTED_IDENTIFIER ON) for DML on
     filtered-index tables; PDO sqlsrv session runs with QUOTED_IDENTIFIER=1 and ANSI_NULLS=1 (verified).
+24. **[RESOLVED 2026-12-24] auth package config.** Fortify features emptied, Fortify/Passkeys
+    package routes suppressed in AppServiceProvider::register (Fortify::ignoreRoutes(),
+    Passkeys::ignoreRoutes(), Passkeys::useUserModel(User::class)); package login/passwordless
+    passkey routes suppressed; passkeys table is the 18th physical table; remember-me disabled
+    (no remember_token column; rememberTokenName='' in User model).
+25. **[NEW] session/TOTP policy values in config/bakas.php.** Idle 30 min [PLAN], absolute
+    8h staff / 12h student [NEW], pending TTL 10 min, TOTP window 1, recovery codes 8,
+    password min 12, 5 failures/15 min.
+26. **[NEW] stored procedure conventions.** Parameters use hex strings for binary values
+    converted with `CONVERT(BINARY(n), @hex, 1)`; custom THROW codes 512xx (user/auth) and
+    513xx (academic/grade); tests needing procedure THROWs use DatabaseMigrations because
+    XACT_ABORT ON rolls back RefreshDatabase transactions.
+27. **[OPEN] passkey enrollment/step-up integration.** Package actions available; routes
+    suppressed; action-bound one-use step-up pending for Registrar apply/slip revoke/Admin
+    MFA reset.
+28. **[OPEN] remaining Stage 3 items.** Password recovery/reset routes (/password/email,
+    /password/reset); /profile/security page + PATCH /profile/security/password + recovery-code
+    rotation + optional student TOTP enable/confirm/disable; /admin/users account management
+    routes/UI; session revocation of other sessions on password reset/admin MFA reset not
+    implemented (file sessions).

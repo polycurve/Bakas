@@ -10,9 +10,9 @@ handling and tests work together (implementation prompt §6, Stage 10).
 
 | ID | Requirement | Planned module (registry) | Main tables | Planned evidence | Status |
 |---|---|---|---|---|---|
-| FR-01 | Authenticate user, protected session | Authentication | users | Login/session security tests | Not implemented |
-| FR-02 | Enroll and enforce staff MFA | MFA and Passkey Assurance | users | Staff blocked pre-TOTP tests | Not implemented |
-| FR-03 | Admin account management (no grade privileges) | User Administration | users, audit_logs | Allowlist/anti-escalation tests | Not implemented |
+| FR-01 | Authenticate user, protected session | Authentication | users | Login/session security tests | Partial (see Stage 3 auth status) |
+| FR-02 | Enroll and enforce staff MFA | MFA and Passkey Assurance | users | Staff blocked pre-TOTP tests | Partial (see Stage 3 auth status) |
+| FR-03 | Admin account management (no grade privileges) | User Administration | users, audit_logs | Allowlist/anti-escalation tests | Partial (see Stage 3 auth status) |
 | FR-04 | Departments, terms, subjects, sections | Academic Structure | academic_departments, academic_terms, subjects, class_sections | CRUD/uniqueness/scope tests | Not implemented |
 | FR-05 | Enrollments and rosters | Enrollment and Roster | enrollments | Duplicate/cross-section tests | Not implemented |
 | FR-06 | Versioned course grading formula | Gradebook and Formula Engine | grade_formula_versions | Weight=100.00 + immutability tests | Not implemented |
@@ -62,6 +62,7 @@ executed evidence recorded per stage.**
 Schema and least-privilege baseline exist; **no application-level requirement is implemented**.
 Tables exist, but the 25 caller-facing business procedures are still pending, so every
 FR row above stays **Not implemented** until its service, route, authorization and tests land.
+Resolved in Stage 3 — see Stage 3 auth status below.
 
 - Migrations (16 files, dependency order): `2026_12_24_000000_create_password_reset_tokens_table.php`
   (framework table), `000001_create_academic_departments`, `000002_create_users`,
@@ -84,3 +85,34 @@ FR row above stays **Not implemented** until its service, route, authorization a
   PDO sqlsrv session runs with QUOTED_IDENTIFIER=1 and ANSI_NULLS=1.
 - FR-01 … FR-20: **Not implemented at application level** (tables exist; business procedures
   and all application layers are pending). NFR rows unchanged.
+
+## Stage 3 auth status (2026-12-24)
+
+Framework security packages installed: laravel/fortify 1.45.0, laravel/passkeys 0.3.1,
+bacon/bacon-qr-code 3.1.1 (composer audit clean). config/fortify.php features emptied,
+home='/dashboard'; Fortify/Passkeys package login/passwordless passkey routes suppressed via
+Fortify::ignoreRoutes()/Passkeys::ignoreRoutes()/Passkeys::useUserModel(User::class) in
+AppServiceProvider::register(). Passkeys migration `2026_12_24_140817_create_passkeys_table.php`
+is the 18th physical table (cap reached). User model: PasskeyAuthenticatable + Fortify
+TwoFactorAuthenticatable, rememberTokenName='', CREATED_AT/UPDATED_AT = *_utc.
+View layer: resources/views/layouts/auth.blade.php + auth/{login,first-login-password,
+first-factor-enrollment,first-factor-enrollment-acknowledge,two-factor-challenge}.blade.php +
+dashboard.blade.php (plain HTML5, no @vite/CDN; visible focus, role=alert error boxes,
+autocomplete attributes).
+
+- FR-01 Authentication + protected session: **Partial** (Stage 3). Login flow implemented
+  (routes /login, /logout, /dashboard; middleware EnforceSessionPolicy: idle 30 min,
+  absolute lifetime 8h staff / 12h student non-sliding; generic invalid-credentials error,
+  inactive account rejected, rate limit after 5 failures, idle/absolute timeouts log out,
+  logout invalidates session). Evidence: tests/Feature/Auth/LoginFlowTest.php (16 tests,
+  part of 41 passed / 212 assertions full suite).
+- FR-02 Enroll and enforce staff MFA: **Partial** (Stage 3). Staff TOTP enrollment, challenge,
+  replay protection via usp_ConsumeTotpStep, recovery code single-use, first-login password
+  change implemented. Passkey step-up remains pending (routes suppressed).
+- FR-03 Admin account management: **Partial** (Stage 3). Procedures usp_ProvisionUser and
+  usp_UpdateUserAccount implemented (role allowlist, must_change_password=1, anti-self-escalation,
+  last-admin lockout, duplicate email check) plus tests/tests/Feature/UserAccountProceduresTest.php
+  (10 tests). Admin UI/routes remain pending.
+- FR-04 … FR-20: **Not implemented at application level** (backing tables and save procedures
+  exist from Stage 2/3D, but no screens, routes, policies, or application-layer tests yet).
+  NFR rows unchanged.

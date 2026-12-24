@@ -1,23 +1,35 @@
 # BAKAS — Project Structure (actual, Stage 0)
 
-Date: 2026-12-23. Fresh Laravel 13.49.0 skeleton + BOOST tooling. No BAKAS modules yet.
+Date: 2026-12-23. Fresh Laravel 13.49.0 skeleton + BOOST tooling. Stage 0 baseline; tree
+below updated through Stage 3 (2026-12-24): auth flow, user/account procedures, academic +
+grade procedures, 18 physical tables, 27 stored procedures.
 
 ```
 C:\laragon\www\Bakas\
-├── app/                  Laravel application code (skeleton: Models/, Http/, Providers/)
+├── app/                  Laravel application code
+│                         Controllers/Auth/{LoginController,FirstLoginPasswordController,
+│                         FirstFactorEnrollmentController,TwoFactorChallengeController}.php
+│                         + DashboardController; Middleware/EnforceSessionPolicy.php
+│                         (alias session.policy); Support/Auth/{AuthSession,TotpService,
+│                         SqlRowVersion}.php; Providers/AppServiceProvider.php
 ├── bootstrap/            app.php / providers.php registration (Laravel 11+ structure)
-├── config/               Laravel config (app, auth, database, session, ...)
+├── config/               Laravel config + BAKAS config/bakas.php (session/TOTP policy values),
+│                         config/fortify.php, config/passkeys.php
 ├── database/
 │   ├── migrations/       16 BAKAS table migrations `2026_12_24_000000..000015` plus
-│   │                     `2026_12_24_133259_create_core_ledger_audit_procedures.php`
+│   │                     `2026_12_24_133259_create_core_ledger_audit_procedures.php`,
+│   │                     `2026_12_24_140817_create_passkeys_table.php` (18th physical table),
+│   │                     `2026_12_24_142116_create_user_account_procedures.php` (10 procedures),
+│   │                     `2026_12_24_150943_create_academic_grade_procedures.php` (15 procedures)
 │   │                     (dependency order: password_reset_tokens, academic_departments,
 │   │                      users, academic_terms, subjects, class_sections, enrollments,
 │   │                      grade_formula_versions, grade_entries, grade_change_requests,
 │   │                      grade_change_approvals, grade_slips, grade_concern_tickets,
 │   │                      grade_ledger, ledger_head, audit_logs) — adapted to SQL Server
-│   │                     and verified on SQL Server 2025: 17 physical tables (15 app +
-│   │                      migrations + password_reset_tokens)
-│   ├── provisioning/     01_create_logins.sql, 02_configure_database.sql,
+│   │                     and verified on SQL Server 2025: 18 physical tables (15 app +
+│   │                      migrations + password_reset_tokens + passkeys)
+│   ├── provisioning/     01_create_logins.sql, 02_configure_database.sql (includes passkeys
+│   │                     GRANT SELECT,INSERT,UPDATE,DELETE to bakas_application_role),
 │   │                     03_grant_application_execute.sql + README.md
 │   ├── factories/ seeders/
 ├── docs/implementation/  Stage reports: ENVIRONMENT_BASELINE, STARTUP_REPORT,
@@ -25,13 +37,24 @@ C:\laragon\www\Bakas\
 │                         IMPLEMENTATION_STATUS, PROJECT_STRUCTURE
 ├── public/               Web root served by Apache (index.php). No reference
 │                         PDFs/DOCX/ZIP copies here — references live outside the webroot.
-├── resources/            Blade views / CSS / JS entrypoints (skeleton)
-├── routes/               web.php etc. (skeleton only, no BAKAS routes yet)
+├── resources/            Blade views: layouts/auth.blade.php,
+│                         auth/{login,first-login-password,first-factor-enrollment,
+│                         first-factor-enrollment-acknowledge,two-factor-challenge}.blade.php,
+│                         dashboard.blade.php (plain HTML5, no @vite/CDN)
+├── routes/               web.php etc. — /login GET+POST (login, login.store), /logout POST,
+│                         /security/first-login-password GET+POST,
+│                         /security/first-factor-enrollment GET + /confirm POST +
+│                         /acknowledge POST, /two-factor-challenge GET+POST, /dashboard GET
 ├── storage/              logs/cache/framework (gitignored runtime dirs)
 ├── tests/                Feature tests: ExampleTest, HealthCheckTest (pass),
                           SchemaTest (5/5 pass RefreshDatabase SQL Server bakas_test),
                           PermissionBoundaryTest (7/7 pass) — boundary + role CHECK + FK
-                          constraints + filtered indexes + ownership chain + forbidden keys
+                          constraints + filtered indexes + ownership chain + forbidden keys,
+                          UserAccountProceduresTest (10/10 pass, DatabaseMigrations),
+                          Auth/LoginFlowTest (16/16 pass — no enumeration, inactive rejected,
+                          rate limit after 5 failures, staff TOTP enroll + confirm +
+                          acknowledge, TOTP replay rejected, recovery-code single-use,
+                          first-login change forces fresh login, timeouts log out)
 ├── vendor/ node_modules/ Installed dependencies (gitignored)
 ├── .env                  LOCAL ONLY (gitignored) — runtime bakas_app_login (least privilege)
 ├── .env.example          Committed placeholders only (sqlsrv, empty credentials) — tracked
