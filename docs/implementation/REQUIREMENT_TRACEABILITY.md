@@ -56,3 +56,31 @@ session fixation, passkey replay/expiry tests; person-level maker-checker (`pers
 direct-SQL and stored-procedure permission negative tests; ledger tamper/concurrency tests;
 slip forgery/disclosure tests. **None implemented yet — all planned for Stages 3–9 with
 executed evidence recorded per stage.**
+
+## Stage 2 schema status (2026-12-24)
+
+Schema and least-privilege baseline exist; **no application-level requirement is implemented**.
+Tables exist, but the 25 caller-facing business procedures are still pending, so every
+FR row above stays **Not implemented** until its service, route, authorization and tests land.
+
+- Migrations (16 files, dependency order): `2026_12_24_000000_create_password_reset_tokens_table.php`
+  (framework table), `000001_create_academic_departments`, `000002_create_users`,
+  `000003_create_academic_terms`, `000004_create_subjects`, `000005_create_class_sections`,
+  `000006_create_enrollments`, `000007_create_grade_formula_versions`, `000008_create_grade_entries`,
+  `000009_create_grade_change_requests`, `000010_create_grade_change_approvals`,
+  `000011_create_grade_slips`, `000012_create_grade_concern_tickets`, `000013_create_grade_ledger`,
+  `000014_create_ledger_head`, `000015_create_audit_logs` — plus
+  `2026_12_24_133259_create_core_ledger_audit_procedures.php` (internal `usp_AppendLedgerEvent`,
+  owner-executed `usp_AppendAuditLog`). Verified on SQL Server 2025: 17 physical tables
+  (15 application + `migrations` + `password_reset_tokens`), 33 FKs, 26 CHECK constraints,
+  3 filtered unique indexes, 11 `rowversion` columns.
+- `tests/Feature/SchemaTest.php` (5 tests, pass via RefreshDatabase on `bakas_test`): table
+  list/count 17, `ledger_head` singleton row, filtered unique indexes present, `role_code`
+  CHECK rejects an unknown role, `entry_state`/`mark_type` remain separate concepts.
+- `tests/Feature/PermissionBoundaryTest.php` (7 tests, pass): runtime login may SELECT the 15
+  business tables only; INSERT/UPDATE/DELETE denied; internal `usp_AppendLedgerEvent` EXECUTE
+  denied; owner-executed `usp_AppendAuditLog` writes through the ownership chain; forbidden
+  sensitive keys in `details_json` rejected; grant gate throws when procedures are missing;
+  PDO sqlsrv session runs with QUOTED_IDENTIFIER=1 and ANSI_NULLS=1.
+- FR-01 … FR-20: **Not implemented at application level** (tables exist; business procedures
+  and all application layers are pending). NFR rows unchanged.

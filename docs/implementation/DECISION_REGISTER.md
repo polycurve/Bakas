@@ -96,3 +96,20 @@ Nothing below is resolved by this document; implementation must keep gated items
     restarted Apache. Verified: `curl http://bakas.test/` → HTTP 200;
     `curl http://bakas.test/health` → `{"status":"ok","app":"BAKAS","database":"ok","time_utc":"..."}`.
     Host config lives outside the repo (Laragon), so it is not versioned.
+21. **[NEW/OPEN] Caller-facing procedure bodies/signatures are not specified in the blueprint.** Procedures
+    will be implemented per stage as `usp_ProvisionUser … usp_UpdateGradeConcernTicket` (25 procedures;
+    with `usp_AppendAuditLog`/`usp_AppendLedgerEvent` that makes 26 total). Until all 26 exist the
+    `03_grant_application_execute.sql` gate throws Msg 51090 and blocks EXECUTE on `usp_AppendAuditLog`
+    too, so the runtime role stays SELECT-only on the 15 business tables plus CRUD on
+    `password_reset_tokens`. The internal `usp_AppendLedgerEvent` is deliberately never granted to the
+    application role and requires a caller-owned transaction.
+22. **[RESOLVED 2026-12-24] Local credential split.** Runtime login `bakas_app_login` (least privilege;
+    SELECT on 15 business tables only), migration login `bakas_migration_login` (db_owner on `bakas`,
+    dev only). Local env files `.env` (runtime), `.env.migration` (`php artisan migrate --env=migration`),
+    `.env.testing` (PHPUnit, DB `bakas_test`) are gitignored via the `.env.*` pattern with `!.env.example`
+    tracked; `BAKAS_SA_DB_PASSWORD` retained locally for sa, never printed or committed.
+23. **[NEW] `usp_AppendAuditLog` rejects a conservative forbidden sensitive-key list in `details_json`.**
+    FORBIDDEN keys: password, totp, totp_code, secret, two_factor_secret, two_factor_recovery_codes,
+    recovery_code, recovery_codes, private_key, session_token, session_id, verification_token,
+    raw_token. THROW 51013 on any match. sqlcmd needs `-I` (QUOTED_IDENTIFIER ON) for DML on
+    filtered-index tables; PDO sqlsrv session runs with QUOTED_IDENTIFIER=1 and ANSI_NULLS=1 (verified).

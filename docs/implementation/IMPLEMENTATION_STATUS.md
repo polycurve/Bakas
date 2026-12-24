@@ -44,14 +44,21 @@ Completed 2026-12-24:
 - .gitignore: added /.autohand/ (agent tooling scaffold); .autohand folder deleted.
 - IMPLEMENTATION_STATUS.md Stage 1 changes committed in the Stage 1 checkpoint (see git log).
 
-Stage 2 — SQL Server schema (15 tables in dependency order, stored procedures incl. internal usp_AppendLedgerEvent, separate migration/runtime logins, procedure-existence grant gate, permission negative tests, dependency gate before optional packages):
+## Stage 2 — SQL Server schema and least privilege: COMPLETE (2026-12-24)
 
-1. Create 15 application tables in dependency order, ensuring foreign-key feasibility on SQL Server; keep sessions/cache/jobs as file/file/sync (no tables).
-2. Add internal stored procedure `usp_AppendLedgerEvent` for ledger event appending.
-3. Set up separate migration/runtime logins with least-privilege grants; procedure-existence grant gate.
-4. Implement permission negative tests to verify denied access scenarios.
-5. Run dependency gate before optional package installations (Fortify/Passkeys/Alpine/Dompdf/Bacon QR/Pest).
-6. Final budget check: 15 application tables + migrations + password_reset_tokens + passkey package table ≤ 18.
+Completed 2026-12-24:
+- Migrations: 16 table migrations `database/migrations/2026_12_24_000000..000015` (dependency order: password_reset_tokens, academic_departments, users, academic_terms, subjects, class_sections, enrollments, grade_formula_versions, grade_entries, grade_change_requests, grade_change_approvals, grade_slips, grade_concern_tickets, grade_ledger, ledger_head, audit_logs) plus `2026_12_24_133259_create_core_ledger_audit_procedures.php`. Skeleton users migration deleted.
+- Executed: `php artisan migrate:fresh --force` on bakas_test and bakas → all migrations DONE. SQL verification: 17 tables (15 app + migrations + password_reset_tokens), ledger_head singleton row (head_id=1, last_sequence=0, last_hash NULL), 33 FKs, 26 CHECK constraints, 3 filtered unique indexes (UX_users_student_number_present, UX_grade_change_one_open_per_grade, UX_grade_slips_one_valid_per_student_term), 11 rowversion columns.
+- Core procedures (migration 133259): dbo.usp_AppendLedgerEvent — internal, NOT granted to app role; requires caller-owned transaction (THROW 51005 if @@TRANCOUNT=0), validates params/duplicate event, SELECT ledger_head WITH (UPDLOCK, HOLDLOCK) where head_id=1, rejects concurrent head change via @expected_previous_sequence (THROW 51004), inserts grade_ledger, updates ledger_head, OUTPUT @sequence_no. dbo.usp_AppendAuditLog — EXECUTE AS OWNER; validates required fields + ISJSON; rejects forbidden sensitive keys in details_json (THROW 51013; list: password, totp, totp_code, secret, two_factor_secret, two_factor_recovery_codes, recovery_code, recovery_codes, private_key, session_token, session_id, verification_token, raw_token); server time SYSUTCDATETIME(); correlation_id defaults NEWID(); OUTPUT @audit_log_id.
+- Provisioning: database/provisioning/01_create_logins.sql (logins bakas_app_login, bakas_migration_login with sqlcmd password variables), 02_configure_database.sql (users bakas_app/bakas_migration, role bakas_application_role, migration=db_owner dev only, GRANT SELECT on 15 business tables, GRANT CRUD on password_reset_tokens only, DENY INSERT/UPDATE/DELETE on 15 business tables), 03_grant_application_execute.sql (26-procedure gate; THROW 51090 if any missing; usp_AppendLedgerEvent intentionally excluded). README.md. Ran 01 once; ran 02 on bakas and bakas_test.
+- Local env (all gitignored via .env.* pattern): .env runtime uses bakas_app_login (least privilege) with BAKAS_MIGRATION_DB_* and BAKAS_SA_DB_PASSWORD kept locally; .env.migration for `php artisan migrate --env=migration`; .env.testing for PHPUnit (DB bakas_test, migration login, BAKAS_APP_DB_USERNAME/PASSWORD for boundary tests). `php artisan db:show` with runtime login: SQL Server 17, Connection sqlsrv, Database bakas, Username bakas_app_login, Tables 16 (migrations table hidden from runtime role).
+- Boundary verification (sqlcmd as bakas_app_login with -I i.e. QUOTED_IDENTIFIER ON): SELECT dbo.users OK; INSERT audit_logs denied (Msg 229); UPDATE users denied (Msg 229); DELETE ledger_head denied (Msg 229); EXEC usp_AppendLedgerEvent → EXECUTE permission denied (Msg 229). Gate on bakas → Msg 51090 thrown, no partial grants.
+- tests/Feature/SchemaTest.php (5 tests: table list/count 17, ledger_head singleton, filtered indexes, role CHECK rejects unknown role, entry_state/mark_type separation) — pass via RefreshDatabase on SQL Server bakas_test.
+- tests/Feature/PermissionBoundaryTest.php (7 tests, all pass): SELECT all 15 business tables allowed; INSERT/UPDATE/DELETE denied; internal usp_AppendLedgerEvent denied; owner-executed usp_AppendAuditLog writes via ownership chain despite DENY (test grants EXECUTE in test DB, verifies insert, revokes); forbidden sensitive keys rejected; grant gate throws when procedures missing; PDO session has QUOTED_IDENTIFIER=1 and ANSI_NULLS=1.
+- Executed: `php artisan test --compact` → 15 passed, 46 assertions; `vendor/bin/pint --dirty --format agent` passed.
+- Remaining for later stages: 25 caller-facing business procedures (usp_ProvisionUser ... usp_UpdateGradeConcernTicket) not yet implemented — docs name them but give no bodies; until all 26 exist the grant gate blocks EXECUTE (runtime role is currently SELECT-only + password_reset_tokens CRUD); passkeys package table pending (18th table slot).
+
+## Stage 3 — Authentication, accounts, authorization (Fortify routes/features, suppress public registration, admin account creation, first-login password change, staff TOTP, session controls, passkey enrollment/step-up, dependency gate §4.3 before optional packages)
 
 ## Reporting rule
 
