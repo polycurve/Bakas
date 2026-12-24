@@ -1,10 +1,14 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Auth\FirstFactorEnrollmentController;
 use App\Http\Controllers\Auth\FirstLoginPasswordController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Profile\PasskeyController;
+use App\Http\Controllers\ProfileSecurityController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -31,8 +35,7 @@ Route::get('/health', function () {
     ]);
 })->name('health');
 
-// Pre-authentication flows: a correct password only opens a short-lived
-// pending state; none of these routes create an authenticated guard session.
+// Pre-authentication and public account-recovery flows.
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
@@ -53,6 +56,17 @@ Route::middleware('guest')->group(function () {
         ->name('two-factor-challenge');
     Route::post('/two-factor-challenge', [TwoFactorChallengeController::class, 'store'])
         ->name('two-factor-challenge.store');
+
+    Route::get('/password/email', [PasswordResetController::class, 'showLinkRequestForm'])
+        ->name('password.request');
+    Route::post('/password/email', [PasswordResetController::class, 'sendResetLinkEmail'])
+        ->middleware('throttle:6,1')
+        ->name('password.email');
+
+    Route::get('/password/reset', [PasswordResetController::class, 'showResetForm'])
+        ->name('password.reset');
+    Route::post('/password/reset', [PasswordResetController::class, 'reset'])
+        ->name('password.update');
 });
 
 Route::middleware(['auth', 'session.policy'])->group(function () {
@@ -65,4 +79,50 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
 
         return redirect()->route('login');
     })->name('logout');
+
+    // Own account security settings.
+    Route::get('/profile/security', [ProfileSecurityController::class, 'show'])
+        ->name('profile.security');
+    Route::patch('/profile/security/password', [ProfileSecurityController::class, 'updatePassword'])
+        ->name('profile.security.password.update');
+    Route::post('/profile/security/recovery-codes/rotate', [ProfileSecurityController::class, 'rotateRecoveryCodes'])
+        ->name('profile.security.recovery-codes.rotate');
+    Route::post('/profile/security/totp/enrollment', [ProfileSecurityController::class, 'enrollTotp'])
+        ->name('profile.security.totp.enrollment');
+    Route::post('/profile/security/totp/confirm', [ProfileSecurityController::class, 'confirmTotp'])
+        ->name('profile.security.totp.confirm');
+    Route::delete('/profile/security/totp', [ProfileSecurityController::class, 'disableTotp'])
+        ->name('profile.security.totp.destroy');
+
+    // Registrar/Administrator passkey enrollment and action-bound step-up.
+    Route::get('/profile/security/passkeys', [PasskeyController::class, 'index'])
+        ->name('profile.security.passkeys.index');
+    Route::post('/profile/security/passkeys/options', [PasskeyController::class, 'options'])
+        ->name('profile.security.passkeys.options');
+    Route::post('/profile/security/passkeys/confirm/options', [PasskeyController::class, 'confirmOptions'])
+        ->name('profile.security.passkeys.confirm-options');
+    Route::post('/profile/security/passkeys/confirm', [PasskeyController::class, 'confirm'])
+        ->name('profile.security.passkeys.confirm');
+    Route::post('/profile/security/passkeys', [PasskeyController::class, 'store'])
+        ->name('profile.security.passkeys.store');
+    Route::delete('/profile/security/passkeys/{passkey}', [PasskeyController::class, 'destroy'])
+        ->whereNumber('passkey')
+        ->name('profile.security.passkeys.destroy');
+
+    // Administrator account management (metadata only; no grade data).
+    Route::get('/admin/users', [AdminUserController::class, 'index'])
+        ->name('admin.users.index');
+    Route::get('/admin/users/create', [AdminUserController::class, 'create'])
+        ->name('admin.users.create');
+    Route::post('/admin/users', [AdminUserController::class, 'store'])
+        ->name('admin.users.store');
+    Route::get('/admin/users/{user}', [AdminUserController::class, 'show'])
+        ->whereNumber('user')
+        ->name('admin.users.show');
+    Route::patch('/admin/users/{user}', [AdminUserController::class, 'update'])
+        ->whereNumber('user')
+        ->name('admin.users.update');
+    Route::post('/admin/users/{user}/mfa-reset', [AdminUserController::class, 'resetMfa'])
+        ->whereNumber('user')
+        ->name('admin.users.mfa-reset');
 });

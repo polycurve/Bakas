@@ -1,0 +1,48 @@
+@extends('layouts.app')
+
+@section('title', 'User accounts · BAKAS')
+
+@section('content')
+    <h1>User accounts</h1>
+
+    <p><a href="{{ route('admin.users.create') }}">Create account</a></p>
+
+    <form method="GET" action="{{ route('admin.users.index') }}">
+        <label for="q">Search accounts</label>
+        <input id="q" name="q" type="search" value="{{ request('q') }}">
+        <button type="submit">Search</button>
+    </form>
+
+    @if ($users->isEmpty())
+        <p>No accounts found.</p>
+    @else
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Display name</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Active</th>
+                    <th scope="col">Must change password</th>
+                    <th scope="col">Student number</th>
+                    <th scope="col">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($users as $user)
+                    <tr>
+                        <td>{{ $user->display_name }}</td>
+                        <td>{{ $user->email }}</td>
+                        <td>{{ $user->role_code }}</td>
+                        <td>{{ $user->is_active ? 'Yes' : 'No' }}</td>
+                        <td>{{ $user->must_change_password ? 'Yes' : 'No' }}</td>
+                        <td>{{ $user->student_number ?? '—' }}</td>
+                        <td><a href="{{ route('admin.users.show', $user) }}">View</a></td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+
+        {{ $users->links() }}
+    @endif
+@endsection

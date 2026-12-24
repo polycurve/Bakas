@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Audit\AuditLogger;
 use App\Support\Auth\AuthSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,7 +14,10 @@ use Illuminate\View\View;
 
 class LoginController extends Controller
 {
-    public function __construct(private readonly AuthSession $authSession) {}
+    public function __construct(
+        private readonly AuthSession $authSession,
+        private readonly AuditLogger $audit,
+    ) {}
 
     public function create(): View
     {
@@ -42,6 +46,7 @@ class LoginController extends Controller
         // whether the account is inactive.
         if (! $user || ! Hash::check($validated['password'], $user->password) || ! $user->is_active) {
             RateLimiter::hit($throttleKey, $decaySeconds);
+            $this->audit->log($user?->user_id, 'AUTH', 'LOGIN_FAILED', 'users', $user ? (string) $user->user_id : null, 'FAILURE');
 
             return back()->withInput($request->only('email'))
                 ->withErrors(['email' => 'These credentials do not match our records.']);

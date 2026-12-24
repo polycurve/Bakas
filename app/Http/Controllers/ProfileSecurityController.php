@@ -1,0 +1,200 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Support\Audit\AuditLogger;
+use App\Support\Auth\SqlRowVersion;
+use App\Support\Auth\TotpService;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+
+class ProfileSecurityController extends Controller
+{
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly TotpService $totp,
+    ) {}
+
+    public function show(Request $request): View
+    {
+        $user = $request->user();
+
+        $passkeys = in_array($user->role_code, ['REGISTRAR', 'ADMINISTRATOR'], true)
+            ? DB::table('passkeys')
+                ->where('user_id', $user->user_id)
+                ->orderBy('created_at')
+                ->get(['id', 'name', 'created_at', 'last_used_at'])
+            : collect();
+
+        return view('profile.security', [
+            'user' => $user,
+            'passkeys' => $passkeys,
+        ]);
+    }
+
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $minLength = (int) config('bakas.auth.password_min_length', 12);
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:'.$minLength, 'confirmed'],
+        ]);
+
+        if (! Hash::check($validated['current_password'], $user->password)) {
+            return back()->withErrors(['current_password' => 'The current password is incorrect.']);
+        }
+
+        if (Hash::check($validated['password'], $user->password)) {
+            return back()->withErrors(['password' => 'The new password must be different from the current password.']);
+        }
+
+        DB::statement(
+            'EXEC dbo.usp_UpdatePasswordHash @user_id = ?, @password_hash = ?, @actor_user_id = ?, @clear_must_change_password = ?',
+            [$user->user_id, Hash::make($validated['password']), $user->user_id, 1]
+        );
+
+        $this->audit->log($user->user_id, 'AUTH', 'PASSWORD_CHANGED', 'users', (string) $user->user_id);
+
+        return redirect()->route('profile.security')->with('status', 'Password changed.');
+    }
+
+    public function rotateRecoveryCodes(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $validated = $request->validate(['current_password' => ['required', 'string']]);
+
+        if (! Hash::check($validated['current_password'], $user->password)) {
+            return back()->withErrors(['current_password' => 'The current password is incorrect.']);
+        }
+
+        if ($user->two_factor_confirmed_at === null) {
+            return back()->withErrors(['recovery_codes' => 'Enable two-factor authentication before rotating recovery codes.']);
+        }
+
+        $codes = $this->generateRecoveryCodes();
+        $rowVersion = SqlRowVersion::hexForUser($user->user_id);
+
+        try {
+            DB::statement(
+                'DECLARE @rv BINARY(8) = CONVERT(BINARY(8), ?, 1);
+                 EXEC dbo.usp_ReplaceRecoveryCodes @actor_user_id = ?, @user_id = ?, @two_factor_recovery_codes = ?, @expected_row_version = @rv',
+                [$rowVersion, $user->user_id, $user->user_id, Crypt::encryptString((string) json_encode($codes))]
+            );
+        } catch (QueryException) {
+            return back()->withErrors(['recovery_codes' => 'Recovery codes changed concurrently. Please try again.']);
+        }
+
+        $this->audit->log($user->user_id, 'SECURITY', 'RECOVERY_CODES_ROTATED', 'users', (string) $user->user_id);
+
+        return redirect()->route('profile.security')
+            ->with('status', 'Recovery codes rotated. Save the new codes now; they are shown once.')
+            ->with('recovery_codes', $codes);
+    }
+
+    public function enrollTotp(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($user->role_code !== 'STUDENT') {
+            return back()->withErrors(['totp' => 'Staff accounts must keep TOTP enabled through first-factor enrollment.']);
+        }
+
+        if ($user->two_factor_confirmed_at !== null) {
+            return back()->withErrors(['totp' => 'TOTP is already enabled on this account.']);
+        }
+
+        $request->session()->put('totp_enrollment_secret', $this->totp->generateSecret());
+
+        return redirect()->route('profile.security');
+    }
+
+    public function confirmTotp(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($user->role_code !== 'STUDENT') {
+            return back()->withErrors(['totp' => 'Staff accounts must keep TOTP enabled through first-factor enrollment.']);
+        }
+
+        $validated = $request->validate(['code' => ['required', 'string', 'digits:6']]);
+        $secret = $request->session()->get('totp_enrollment_secret');
+
+        if (! is_string($secret) || $secret === '') {
+            return back()->withErrors(['code' => 'The enrollment session expired. Start TOTP enrollment again.']);
+        }
+
+        $step = $this->totp->verifyAndGetStep($secret, $validated['code']);
+
+        if ($step === null) {
+            return back()->withErrors(['code' => 'The authentication code is invalid.']);
+        }
+
+        DB::statement(
+            'EXEC dbo.usp_SetUserTwoFactorSecret @actor_user_id = ?, @user_id = ?, @two_factor_secret = ?',
+            [$user->user_id, $user->user_id, Crypt::encryptString($secret)]
+        );
+        DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$user->user_id, $step]);
+
+        $codes = $this->generateRecoveryCodes();
+        $rowVersion = SqlRowVersion::hexForUser($user->user_id);
+
+        DB::statement(
+            'DECLARE @rv BINARY(8) = CONVERT(BINARY(8), ?, 1);
+             EXEC dbo.usp_ConfirmUserTwoFactor @actor_user_id = ?, @user_id = ?, @two_factor_recovery_codes = ?, @expected_row_version = @rv',
+            [$rowVersion, $user->user_id, $user->user_id, Crypt::encryptString((string) json_encode($codes))]
+        );
+
+        $request->session()->forget('totp_enrollment_secret');
+
+        return redirect()->route('profile.security')
+            ->with('status', 'TOTP enabled. Save your recovery codes; they are shown once.')
+            ->with('recovery_codes', $codes);
+    }
+
+    public function disableTotp(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($user->role_code !== 'STUDENT') {
+            return back()->withErrors(['totp' => 'Staff accounts cannot disable TOTP.']);
+        }
+
+        $validated = $request->validate(['current_password' => ['required', 'string']]);
+
+        if (! Hash::check($validated['current_password'], $user->password)) {
+            return back()->withErrors(['current_password' => 'The current password is incorrect.']);
+        }
+
+        DB::statement(
+            'EXEC dbo.usp_DisableUserTwoFactor @actor_user_id = ?, @user_id = ?',
+            [$user->user_id, $user->user_id]
+        );
+
+        $request->session()->forget('totp_enrollment_secret');
+
+        return redirect()->route('profile.security')->with('status', 'TOTP disabled.');
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function generateRecoveryCodes(): array
+    {
+        $count = (int) config('bakas.auth.recovery_code_count', 8);
+        $codes = [];
+
+        for ($i = 0; $i < $count; $i++) {
+            $codes[] = strtoupper(Str::random(5).'-'.Str::random(5));
+        }
+
+        return $codes;
+    }
+}

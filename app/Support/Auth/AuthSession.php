@@ -3,12 +3,15 @@
 namespace App\Support\Auth;
 
 use App\Models\User;
+use App\Support\Audit\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class AuthSession
 {
+    public function __construct(private readonly AuditLogger $audit) {}
+
     public const STAGE_FIRST_LOGIN_PASSWORD = 'first_login_password';
 
     public const STAGE_FIRST_FACTOR_ENROLLMENT = 'first_factor_enrollment';
@@ -107,5 +110,7 @@ class AuthSession
         $request->session()->forget(['auth.pending', 'auth.enrollment']);
 
         DB::statement('EXEC dbo.usp_UpdateLastLogin @user_id = ?', [$user->user_id]);
+
+        $this->audit->log($user->user_id, 'AUTH', 'LOGIN_SUCCESS', 'users', (string) $user->user_id);
     }
 }

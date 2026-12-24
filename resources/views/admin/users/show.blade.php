@@ -1,0 +1,95 @@
+@extends('layouts.app')
+
+@section('title', 'User account · BAKAS')
+
+@section('content')
+    <h1>{{ $user->display_name }}</h1>
+
+    @if (session('temporary_password'))
+        <div role="status">
+            <p>Temporary password (shown once):</p>
+            <p><code>{{ session('temporary_password') }}</code></p>
+        </div>
+    @endif
+
+    <section class="panel" aria-labelledby="account-details-heading">
+        <h2 id="account-details-heading">Account details</h2>
+
+        <dl class="meta">
+            <dt>Display name</dt>
+            <dd>{{ $user->display_name }}</dd>
+            <dt>Email</dt>
+            <dd>{{ $user->email }}</dd>
+            <dt>Role</dt>
+            <dd>{{ $user->role_code }}</dd>
+            <dt>Active</dt>
+            <dd>{{ $user->is_active ? 'Yes' : 'No' }}</dd>
+            <dt>Must change password</dt>
+            <dd>{{ $user->must_change_password ? 'Yes' : 'No' }}</dd>
+            <dt>Student number</dt>
+            <dd>{{ $user->student_number ?? '—' }}</dd>
+            <dt>Last login (UTC)</dt>
+            <dd>{{ $user->last_login_at_utc ?? '—' }}</dd>
+        </dl>
+    </section>
+
+    <section class="panel" aria-labelledby="update-account-heading">
+        <h2 id="update-account-heading">Update account</h2>
+
+        <form method="POST" action="{{ route('admin.users.update', $user) }}">
+            @csrf
+            @method('PATCH')
+
+            <label for="email">Email address</label>
+            <input id="email" name="email" type="email" required value="{{ old('email', $user->email) }}">
+
+            <label for="display_name">Display name</label>
+            <input id="display_name" name="display_name" type="text" required value="{{ old('display_name', $user->display_name) }}">
+
+            <label for="role_code">Role</label>
+            <select id="role_code" name="role_code" required>
+                @foreach (['INSTRUCTOR', 'PROGRAM_HEAD', 'COLLEGE_DEAN', 'VPAA', 'REGISTRAR', 'STUDENT', 'ADMINISTRATOR', 'AUDITOR'] as $role)
+                    <option value="{{ $role }}" @selected(old('role_code', $user->role_code) === $role)>{{ $role }}</option>
+                @endforeach
+            </select>
+
+            <label for="is_active">Active status</label>
+            <select id="is_active" name="is_active" required>
+                <option value="1" @selected((string) old('is_active', (int) $user->is_active) === '1')>Active</option>
+                <option value="0" @selected((string) old('is_active', (int) $user->is_active) === '0')>Inactive</option>
+            </select>
+
+            <label for="student_number">Student number</label>
+            <input id="student_number" name="student_number" type="text" value="{{ old('student_number', $user->student_number) }}">
+
+            <label for="update_reason">Reason</label>
+            <input id="update_reason" name="reason" type="text" value="{{ old('reason') }}">
+
+            <label for="update_current_password">Your current password</label>
+            <input id="update_current_password" name="current_password" type="password" autocomplete="current-password">
+            <p class="note">Required when changing role or active status.</p>
+
+            <button type="submit">Save changes</button>
+        </form>
+    </section>
+
+    <section class="panel" aria-labelledby="reset-mfa-heading">
+        <h2 id="reset-mfa-heading">Reset MFA</h2>
+
+        <p class="note">
+            This clears the user's TOTP secret, recovery codes and registered passkeys. A reason is required,
+            and the action requires passkey step-up. The user must re-enroll MFA at their next sign-in.
+        </p>
+
+        <form method="POST" action="{{ route('admin.users.mfa-reset', $user) }}">
+            @csrf
+
+            <label for="mfa_reset_reason">Reason for MFA reset</label>
+            <input id="mfa_reset_reason" name="reason" type="text" required value="{{ old('reason') }}">
+
+            <button type="submit">Reset user MFA</button>
+        </form>
+    </section>
+
+    <p><a href="{{ route('admin.users.index') }}">Back to user accounts</a></p>
+@endsection

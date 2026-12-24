@@ -6,10 +6,12 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Passkeys\Contracts\PasskeyUser;
+use Laravel\Passkeys\Passkey;
 use Laravel\Passkeys\PasskeyAuthenticatable;
 
 #[Fillable(['display_name', 'email', 'password'])]
@@ -33,6 +35,17 @@ class User extends Authenticatable implements PasskeyUser
      * deliberately disabled (idle + absolute session limits instead).
      */
     protected $rememberTokenName = '';
+
+    /**
+     * Passkeys belong to users through the explicit user_id column (the
+     * Eloquent default would derive user_user_id from the user_id key name).
+     *
+     * @return HasMany<Passkey, $this>
+     */
+    public function passkeys(): HasMany
+    {
+        return $this->hasMany(Passkey::class, 'user_id');
+    }
 
     /**
      * Get the attributes that should be cast.
