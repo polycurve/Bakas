@@ -133,3 +133,14 @@ Nothing below is resolved by this document; implementation must keep gated items
     rotation + optional student TOTP enable/confirm/disable; /admin/users account management
     routes/UI; session revocation of other sessions on password reset/admin MFA reset not
     implemented (file sessions).
+29. **[NEW] admin role/active-status change requires current-password confirmation as the
+    fresh-authentication step.** Passkey step-up is used for admin MFA reset; admin account
+    edits re-verify via current password (fresh-auth) plus procedure-enforced blocks (own
+    role/active change, last-admin lockout).
+30. **[OPEN] WebAuthn browser ceremony JS not built; passkey step-up server endpoints and the
+    one-use step-up marker exist and are tested, but no real authenticator registration/assertion
+    ceremony has been executed. Step-up server wiring covers admin MFA reset only; wiring for
+    Registrar grade-change application and slip revocation is deferred to Stages 7–8.**
+31. **[OPEN] session revocation of other sessions after password reset or admin MFA reset is not
+    implemented.** Sessions are file-backed; no DB session table was added because the 18-table
+    cap would be breached.

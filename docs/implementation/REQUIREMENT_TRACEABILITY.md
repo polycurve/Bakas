@@ -116,3 +116,21 @@ autocomplete attributes).
 - FR-04 … FR-20: **Not implemented at application level** (backing tables and save procedures
   exist from Stage 2/3D, but no screens, routes, policies, or application-layer tests yet).
   NFR rows unchanged.
+
+Stage 3E update (2026-12-24, commit 27b5788): FR-01/02/03 remain Partial but are now more
+complete — password reset (/password/email, /password/reset via the Password broker with the
+hash persisted through usp_UpdatePasswordHash, generic email response, single-use token), profile
+security (/profile/security page + layouts/app.blade.php + PATCH password change via procedure,
+recovery-code rotation, student optional TOTP enable/confirm/disable, staff TOTP endpoints
+rejected), admin user management (/admin/users index/create/show/update via usp_ProvisionUser /
+usp_UpdateUserAccount with fresh-auth current_password + procedure-enforced blocks; MFA reset
+with passkey step-up), passkey endpoints + step-up marker service (registration options, store,
+ownership-gated delete, confirmation options/confirm for action step-up), and audit logging
+(AuditLogger wrapping usp_AppendAuditLog; AuthSession/AuthController/ProfileSecurityController /
+PasskeyController audit events). Evidence: tests/Feature/Auth/Stage3CompletionTest.php (17 tests);
+full suite `php artisan test --compact` → 58 passed, 308 assertions; Pint passed. Remaining gaps
+in Stage 3: WebAuthn browser ceremony JS not built (server endpoints/options exist but no real
+authenticator ceremony executed); passkey step-up wired only to admin MFA reset (grade-change
+apply / slip revoke wiring deferred to Stages 7–8); session revocation after password reset or
+admin MFA reset not implemented (file-backed sessions; 18-table cap); admin role/is_active
+changes use current-password confirmation rather than passkey step-up.

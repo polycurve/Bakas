@@ -8,10 +8,15 @@ grade procedures, 18 physical tables, 27 stored procedures.
 C:\laragon\www\Bakas\
 ├── app/                  Laravel application code
 │                         Controllers/Auth/{LoginController,FirstLoginPasswordController,
-│                         FirstFactorEnrollmentController,TwoFactorChallengeController}.php
-│                         + DashboardController; Middleware/EnforceSessionPolicy.php
-│                         (alias session.policy); Support/Auth/{AuthSession,TotpService,
-│                         SqlRowVersion}.php; Providers/AppServiceProvider.php
+│                         FirstFactorEnrollmentController,TwoFactorChallengeController,
+│                         PasswordResetController}.php + DashboardController;
+│                         Controllers/ProfileSecurityController.php;
+│                         Controllers/Admin/AdminUserController.php;
+│                         Controllers/Profile/PasskeyController.php;
+│                         Middleware/EnforceSessionPolicy.php (alias session.policy);
+│                         Support/Auth/{AuthSession,TotpService,SqlRowVersion,
+│                         PasskeyStepUp}.php; Support/Audit/AuditLogger.php;
+│                         Providers/AppServiceProvider.php
 ├── bootstrap/            app.php / providers.php registration (Laravel 11+ structure)
 ├── config/               Laravel config + BAKAS config/bakas.php (session/TOTP policy values),
 │                         config/fortify.php, config/passkeys.php
@@ -39,12 +44,30 @@ C:\laragon\www\Bakas\
 │                         PDFs/DOCX/ZIP copies here — references live outside the webroot.
 ├── resources/            Blade views: layouts/auth.blade.php,
 │                         auth/{login,first-login-password,first-factor-enrollment,
-│                         first-factor-enrollment-acknowledge,two-factor-challenge}.blade.php,
-│                         dashboard.blade.php (plain HTML5, no @vite/CDN)
+│                         first-factor-enrollment-acknowledge,two-factor-challenge,
+│                         forgot-password,reset-password}.blade.php,
+│                         dashboard.blade.php, layouts/app.blade.php,
+│                         profile/security.blade.php,
+│                         admin/users/{index,create,show}.blade.php (plain HTML5,
+│                         no @vite/CDN)
 ├── routes/               web.php etc. — /login GET+POST (login, login.store), /logout POST,
 │                         /security/first-login-password GET+POST,
 │                         /security/first-factor-enrollment GET + /confirm POST +
-│                         /acknowledge POST, /two-factor-challenge GET+POST, /dashboard GET
+│                         /acknowledge POST, /two-factor-challenge GET+POST, /dashboard GET,
+│                         /password/email GET+POST (password.request/password.email),
+│                         /password/reset GET+POST (password.reset/password.update),
+│                         /profile/security GET, /profile/security/password PATCH,
+│                         /profile/security/recovery-codes/rotate POST,
+│                         /profile/security/totp/enrollment|confirm POST,
+│                         /profile/security/totp DELETE,
+│                         /profile/security/passkeys/options POST,
+│                         /profile/security/passkeys POST | DELETE {passkey},
+│                         /profile/security/passkeys/confirm/options POST,
+│                         /profile/security/passkeys/confirm POST,
+│                         /admin/users GET|POST (admin.users.index/store),
+│                         /admin/users/create GET,
+│                         /admin/users/{user} GET|PATCH,
+│                         /admin/users/{user}/mfa-reset POST
 ├── storage/              logs/cache/framework (gitignored runtime dirs)
 ├── tests/                Feature tests: ExampleTest, HealthCheckTest (pass),
                           SchemaTest (5/5 pass RefreshDatabase SQL Server bakas_test),
@@ -54,7 +77,16 @@ C:\laragon\www\Bakas\
                           Auth/LoginFlowTest (16/16 pass — no enumeration, inactive rejected,
                           rate limit after 5 failures, staff TOTP enroll + confirm +
                           acknowledge, TOTP replay rejected, recovery-code single-use,
-                          first-login change forces fresh login, timeouts log out)
+                          first-login change forces fresh login, timeouts log out),
+                          Auth/Stage3CompletionTest (17/17 pass — password reset generic
+                          response + token + invalid token; profile page, password change,
+                          recovery code rotation, student TOTP enable/confirm/disable,
+                          staff TOTP endpoints rejected; non-admin admin-route 403, admin
+                          create + temp password + duplicate error, role change requires
+                          current_password + self-change blocked, MFA reset blocked without
+                          step-up and succeeds with verified step-up; passkey role restriction,
+                          registration options JSON, passkey destroy ownership 403/own delete,
+                          step-up conflict 409 without pending action; login audit events))
 ├── vendor/ node_modules/ Installed dependencies (gitignored)
 ├── .env                  LOCAL ONLY (gitignored) — runtime bakas_app_login (least privilege)
 ├── .env.example          Committed placeholders only (sqlsrv, empty credentials) — tracked
