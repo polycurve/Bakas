@@ -1,0 +1,75 @@
+@extends('layouts.app')
+
+@section('title', 'Section roster · BAKAS')
+
+@section('content')
+    <h1>Roster — {{ $section->section_code }}</h1>
+
+    <p>Subject: {{ $section->subject_code }} — Term: {{ $section->term_code }}</p>
+
+    @if (!empty($section->instructor_name))
+        <p>Instructor: {{ $section->instructor_name }}</p>
+    @endif
+
+    <form method="POST" action="{{ route('registrar.sections.enrollments.store', $section->section_id) }}">
+        @csrf
+
+        <label for="student_user_id">Student</label>
+        <select id="student_user_id" name="student_user_id" required>
+            <option value="" disabled {{ old('student_user_id') === null ? 'selected' : '' }}>— Select student —</option>
+            @foreach ($students as $s)
+                <option value="{{ $s->user_id }}" @selected(old('student_user_id') === $s->user_id)>{{ $s->display_name }} ({{ $s->student_number }})</option>
+            @endforeach
+        </select>
+
+        <label for="enrollment_status">Enrollment status</label>
+        <select id="enrollment_status" name="enrollment_status" required>
+            <option value="ENROLLED" @selected(old('enrollment_status') === 'ENROLLED')>ENROLLED</option>
+            <option value="DROPPED" @selected(old('enrollment_status') === 'DROPPED')>DROPPED</option>
+            <option value="WITHDRAWN" @selected(old('enrollment_status') === 'WITHDRAWN')>WITHDRAWN</option>
+            <option value="COMPLETED" @selected(old('enrollment_status') === 'COMPLETED')>COMPLETED</option>
+        </select>
+
+        <button type="submit">Add to roster</button>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Student</th>
+                <th scope="col">Student number</th>
+                <th scope="col">Status</th>
+                <th scope="col">Enrolled (UTC)</th>
+                <th scope="col">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach ($enrollments as $enrollment)
+                <tr>
+                    <td>{{ $enrollment->display_name }}</td>
+                    <td>{{ $enrollment->student_number ?? '—' }}</td>
+                    <td>{{ $enrollment->enrollment_status }}</td>
+                    <td>{{ $enrollment->enrolled_at_utc !== null ? str_replace(' ', 'T', substr((string) $enrollment->enrolled_at_utc, 0, 16)) : '—' }}</td>
+                    <td>
+                        <form method="POST" action="{{ route('registrar.sections.enrollments.update', [$section->section_id, $enrollment->enrollment_id]) }}">
+                            @method('PATCH')
+                            @csrf
+
+                            <label for="enrollment_status_{{ $enrollment->enrollment_id }}">Status</label>
+                            <select id="enrollment_status_{{ $enrollment->enrollment_id }}" name="enrollment_status" required>
+                                <option value="ENROLLED" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'ENROLLED')>ENROLLED</option>
+                                <option value="DROPPED" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'DROPPED')>DROPPED</option>
+                                <option value="WITHDRAWN" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'WITHDRAWN')>WITHDRAWN</option>
+                                <option value="COMPLETED" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'COMPLETED')>COMPLETED</option>
+                            </select>
+
+                            <button type="submit">Update</button>
+                        </form>
+                    </td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+
+    <p><a href="{{ route('registrar.sections.index') }}">Back to sections</a></p>
+@endsection

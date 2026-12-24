@@ -9,6 +9,10 @@ use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Profile\PasskeyController;
 use App\Http\Controllers\ProfileSecurityController;
+use App\Http\Controllers\Registrar\DepartmentController;
+use App\Http\Controllers\Registrar\SectionController;
+use App\Http\Controllers\Registrar\SubjectController;
+use App\Http\Controllers\Registrar\TermController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -125,4 +129,34 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
     Route::post('/admin/users/{user}/mfa-reset', [AdminUserController::class, 'resetMfa'])
         ->whereNumber('user')
         ->name('admin.users.mfa-reset');
+
+    // Registrar academic structure and enrollment (blueprint Stage 4 / route registry).
+    Route::middleware('role:REGISTRAR')->prefix('registrar')->name('registrar.')->group(function () {
+        Route::get('/departments', [DepartmentController::class, 'index'])->name('departments.index');
+        Route::post('/departments', [DepartmentController::class, 'store'])->name('departments.store');
+        Route::patch('/departments/{department}', [DepartmentController::class, 'update'])
+            ->whereNumber('department')->name('departments.update');
+
+        Route::get('/terms', [TermController::class, 'index'])->name('terms.index');
+        Route::post('/terms', [TermController::class, 'store'])->name('terms.store');
+        Route::patch('/terms/{term}', [TermController::class, 'update'])
+            ->whereNumber('term')->name('terms.update');
+
+        Route::get('/subjects', [SubjectController::class, 'index'])->name('subjects.index');
+        Route::post('/subjects', [SubjectController::class, 'store'])->name('subjects.store');
+        Route::patch('/subjects/{subject}', [SubjectController::class, 'update'])
+            ->whereNumber('subject')->name('subjects.update');
+
+        Route::get('/sections', [SectionController::class, 'index'])->name('sections.index');
+        Route::post('/sections', [SectionController::class, 'store'])->name('sections.store');
+        Route::patch('/sections/{section}', [SectionController::class, 'update'])
+            ->whereNumber('section')->name('sections.update');
+
+        Route::get('/sections/{section}/enrollments', [SectionController::class, 'enrollments'])
+            ->whereNumber('section')->name('sections.enrollments');
+        Route::post('/sections/{section}/enrollments', [SectionController::class, 'storeEnrollment'])
+            ->whereNumber('section')->name('sections.enrollments.store');
+        Route::patch('/sections/{section}/enrollments/{enrollment}', [SectionController::class, 'updateEnrollment'])
+            ->whereNumber('section')->whereNumber('enrollment')->name('sections.enrollments.update');
+    });
 });

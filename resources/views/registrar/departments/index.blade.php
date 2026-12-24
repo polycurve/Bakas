@@ -1,0 +1,76 @@
+@extends('layouts.app')
+
+@section('title', 'Departments · BAKAS')
+
+@section('content')
+    <h1>Academic departments</h1>
+
+    <form method="POST" action="{{ route('registrar.departments.store') }}">
+        @csrf
+
+        <label for="department_code">Department code</label>
+        <input id="department_code" name="department_code" type="text" required maxlength="30">
+
+        <label for="department_name">Department name</label>
+        <input id="department_name" name="department_name" type="text" required maxlength="160">
+
+        <label for="college_name">College name</label>
+        <input id="college_name" name="college_name" type="text" required maxlength="160">
+
+        <label for="parent_department_id">Parent department</label>
+        <select id="parent_department_id" name="parent_department_id" required>
+            <option value="" disabled {{ old('parent_department_id') === null ? 'selected' : '' }}>— Select parent —</option>
+            @foreach ($departments as $d)
+                <option value="{{ $d->department_id }}" @selected(old('parent_department_id') === $d->department_id)>{{ $d->department_code }} — {{ $d->department_name }}</option>
+            @endforeach
+        </select>
+
+        <label for="is_active">Active</label>
+        <select id="is_active" name="is_active" required>
+            <option value="1" {{ old('is_active') === null || old('is_active') === '1' ? 'selected' : '' }}>1 Active</option>
+            <option value="0" {{ old('is_active') === '0' ? 'selected' : '' }}>0 Inactive</option>
+        </select>
+
+        <button type="submit">Add department</button>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Code</th>
+                <th scope="col">Name</th>
+                <th scope="col">College</th>
+                <th scope="col">Active</th>
+                <th scope="col">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach ($departments as $department)
+                <tr>
+                    <td>{{ $department->department_code }}</td>
+                    <td>{{ $department->department_name }}</td>
+                    <td>{{ $department->college_name }}</td>
+                    <td>{{ $department->is_active ? 'Yes' : 'No' }}</td>
+                    <td>
+                        <form method="POST" action="{{ route('registrar.departments.update', $department->department_id) }}">
+                            @method('PATCH')
+                            @csrf
+
+                            <input type="hidden" name="department_code" value="{{ old('department_code', $department->department_code) }}">
+                            <input type="hidden" name="department_name" value="{{ old('department_name', $department->department_name) }}">
+                            <input type="hidden" name="college_name" value="{{ old('college_name', $department->college_name) }}">
+
+                            <label for="is_active_{{ $department->department_id }}">Active</label>
+                            <select name="is_active" id="is_active_{{ $department->department_id }}" required>
+                                <option value="1" {{ old('is_active') === '1' || (old('is_active') === null && $department->is_active == 1) ? 'selected' : '' }}>1 Active</option>
+                                <option value="0" {{ old('is_active') === '0' || (old('is_active') === null && $department->is_active == 0) ? 'selected' : '' }}>0 Inactive</option>
+                            </select>
+
+                            <button type="submit">Save</button>
+                        </form>
+                    </td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+@endsection
