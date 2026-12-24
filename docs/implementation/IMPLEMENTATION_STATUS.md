@@ -32,15 +32,26 @@ Completed 2026-12-23:
   Host `127.0.0.1`, Port 1433, Username `sa`, Open Connections 1, Tables 0. **No migrations
   run yet.**
 
-## Stage 1 — Laravel foundation: NOT STARTED (next after SQL Server verification)
+## Stage 1 — Laravel foundation: COMPLETE (verified 2026-12-24)
 
-Planned next concrete tasks:
+Completed 2026-12-24:
+- Foundation config/health checks on the skeleton; `.env`/secrets kept out of Git (gitignored .env with empty DB credentials).
+- Health route GET /health (named health) returns JSON {status, app, database, time_utc}; DB ping in try/catch → ok|unavailable.
+- Test: tests/Feature/HealthCheckTest.php asserts 200, status=ok, app=config('app.name'), database=ok, JSON structure.
+- Executed: vendor/bin/pint --dirty --format agent → passed; php artisan test --compact → 3 passed, 8 assertions (default ExampleTests + HealthCheckTest).
+- Laragon vhost created: C:\laragon\etc\apache2\sites-enabled\bakas.conf → ServerName bakas.test, DocumentRoot C:/laragon/www/Bakas/public; hosts entry 127.0.0.1 bakas.test added; Apache restarted; curl http://bakas.test/ → HTTP 200; curl http://bakas.test/health → {"status":"ok","app":"BAKAS","database":"ok","time_utc":"..."}.
+- Empty SQL Server database bakas_test created via sqlcmd; phpunit.xml uses sqlsrv, DB_CONNECTION=sqlsrv, DB_HOST=127.0.0.1, DB_PORT=1433, DB_DATABASE=bakas_test (SQLite :memory: lines removed).
+- .gitignore: added /.autohand/ (agent tooling scaffold); .autohand folder deleted.
+- IMPLEMENTATION_STATUS.md Stage 1 changes committed in the Stage 1 checkpoint (see git log).
 
-1. Foundation config/health checks on the skeleton; keep `.env`/secrets out of Git.
-2. Dependency gate (§4.3) for Fortify/Passkeys/Alpine/Dompdf/Bacon QR/Pest — inspect
-   metadata, migrations (18-table cap), advisories before any install.
-3. Then Stage 2 schema in registry dependency order (15 tables), with migration/rollback
-   documentation per table group.
+Stage 2 — SQL Server schema (15 tables in dependency order, stored procedures incl. internal usp_AppendLedgerEvent, separate migration/runtime logins, procedure-existence grant gate, permission negative tests, dependency gate before optional packages):
+
+1. Create 15 application tables in dependency order, ensuring foreign-key feasibility on SQL Server; keep sessions/cache/jobs as file/file/sync (no tables).
+2. Add internal stored procedure `usp_AppendLedgerEvent` for ledger event appending.
+3. Set up separate migration/runtime logins with least-privilege grants; procedure-existence grant gate.
+4. Implement permission negative tests to verify denied access scenarios.
+5. Run dependency gate before optional package installations (Fortify/Passkeys/Alpine/Dompdf/Bacon QR/Pest).
+6. Final budget check: 15 application tables + migrations + password_reset_tokens + passkey package table ≤ 18.
 
 ## Reporting rule
 

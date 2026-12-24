@@ -79,4 +79,6 @@ Fortify/Passkeys/Dompdf/QR/Pest are **not yet installed**, so no package table c
 
 ## Exact next step
 
-Stage 1 foundation (health/config) -> Stage 2 SQL Server schema (15 tables, least-privilege logins, stored procedures) with the table-budget gate above. SQL Server provisioning is complete; re-verification is no longer a dependency.
+Stage 1 is complete (foundation, health check, `bakas.test` vhost, test database `bakas_test`) → next is **Stage 2 SQL Server schema** (15 tables, least-privilege logins, stored procedures) with the table-budget gate above. SQL Server provisioning is complete; re-verification is no longer a dependency.
+
+Stage 1 completed 2026-12-24: Laragon vhost `bakas.test` → `public/` verified (HTTP 200, `/health` OK) and the 18-table budget partially adapted (skeleton sessions/cache/jobs migrations removed; see IMPLEMENTATION_STATUS.md Stage 1).

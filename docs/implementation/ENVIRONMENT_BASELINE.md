@@ -24,6 +24,8 @@ All results below are actual command output from this machine unless marked BLOC
 | `npm audit` (after `npm install`) | 0 vulnerabilities |
 | Resolved frontend deps | tailwindcss 4.3.5, @tailwindcss/vite 4.3.5, laravel-vite-plugin 3.2.2, vite 8.4.6 (blueprint targeted vite 8.4.5; actual resolved patch differs), concurrently 10.1.0. Alpine.js not yet installed. |
 | Skeleton smoke tests | `php artisan test` → 2 passed (default Laravel ExampleTests only; NOT SQL Server evidence) |
+| Local web host | Laragon vhost `bakas.test` → DocumentRoot `C:/laragon/www/Bakas/public`; `curl http://bakas.test/` → HTTP 200; `curl http://bakas.test/health` → `{"status":"ok","app":"BAKAS","database":"ok","time_utc":"..."}` (verified 2026-12-24). vhost file `C:\laragon\etc\apache2\sites-enabled\bakas.conf` plus hosts entry `127.0.0.1 bakas.test` — outside the repo, not versioned. |
+| Test database | SQL Server database `bakas_test` created via `sqlcmd`; `phpunit.xml` uses sqlsrv with `DB_CONNECTION=sqlsrv`, `DB_HOST=127.0.0.1`, `DB_PORT=1433`, `DB_DATABASE=bakas_test`; skeleton SQLite `:memory:` lines removed (verified 2026-12-24). Credentials/trust inherited from local gitignored `.env`. |
 
 ## SQL Server / PHP drivers
 

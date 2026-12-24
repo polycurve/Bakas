@@ -68,8 +68,15 @@ Nothing below is resolved by this document; implementation must keep gated items
     (`php_sqlsrv_84_ts_x64.dll`, `php_pdo_sqlsrv_84_ts_x64.dll`, SHA-256 verified), enabled
     in `php.ini` (backup kept). Extension load verified in CLI and Apache. Connection still
     [UNTESTED] pending items 13–14.
-16. **[NEW] Session/cache/queue drivers.** `.env.example` uses `file`/`file`/`sync` to protect
-    the 18-table cap. Confirm in Stage 2/3 whether blueprint accepts non-database drivers.
+16. **[RESOLVED 2026-12-24] Session/cache/queue drivers.** `.env.example` uses `file`/`file`/`sync` to protect
+    the 18-table cap; confirmed by removal of the skeleton sessions/cache/jobs migrations —
+    `database/migrations/0001_01_01_000000_create_users_table.php` now creates `users` +
+    `password_reset_tokens` only (sessions table creation/drop removed), and
+    `0001_01_01_000001_create_cache_table.php` and `0001_01_01_000002_create_jobs_table.php`
+    were deleted. Adapting the skeleton table migrations to the 18-table budget (the 2026-12-23
+    item 12 concern) is therefore partly done for sessions/cache/jobs. `users` + `password_reset_tokens` +
+    `migrations` = 3 framework-side tables, leaving 12 slots for the 15 application tables —
+    see STARTUP_REPORT budget review for reconciliation in Stage 2.
 17. **[FIXED 2026-12-23] Stale Laragon PHP profile.** Laragon profile pointed at deleted
     `php-8.3.30`; updated to `php-8.4.29-Win32-vs17-x64` and MySQL to `mysql-8.4.13.1-winx64`
     (backup kept). Verify on next Laragon start.
@@ -77,3 +84,15 @@ Nothing below is resolved by this document; implementation must keep gated items
     laravel-vite-plugin 3.2.2 / Alpine 3.17.6. Actual resolved: Tailwind 4.3.5, plugin 3.2.2,
     Vite 8.4.6. Alpine, Fortify, Passkeys, Dompdf, Bacon QR, Pest: not yet installed —
     each needs metadata/migration/security review before installation (§4.3 gate).
+19. **[RESOLVED 2026-12-24] Tests use SQL Server database `bakas_test`, no SQLite.**
+    `phpunit.xml` sets `DB_CONNECTION=sqlsrv`, `DB_HOST=127.0.0.1`, `DB_PORT=1433`,
+    `DB_DATABASE=bakas_test`; the skeleton SQLite `:memory:` lines were removed. An empty
+    SQL Server database `bakas_test` was created via `sqlcmd`. DB credentials/trust are
+    inherited from the local gitignored `.env`. `php artisan test --compact` → 3 passed,
+    8 assertions (default ExampleTests + HealthCheckTest).
+20. **[NEW] Local Laragon vhost `bakas.test`.** Created
+    `C:\laragon\etc\apache2\sites-enabled\bakas.conf` (`ServerName bakas.test`,
+    `DocumentRoot C:/laragon/www/Bakas/public`), added hosts entry `127.0.0.1 bakas.test`,
+    restarted Apache. Verified: `curl http://bakas.test/` → HTTP 200;
+    `curl http://bakas.test/health` → `{"status":"ok","app":"BAKAS","database":"ok","time_utc":"..."}`.
+    Host config lives outside the repo (Laragon), so it is not versioned.
