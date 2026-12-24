@@ -19,6 +19,10 @@ class User extends Authenticatable implements PasskeyUser
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
+    public const CREATED_AT = 'created_at_utc';
+
+    public const UPDATED_AT = 'updated_at_utc';
+
     /**
      * BAKAS users table primary key.
      */
