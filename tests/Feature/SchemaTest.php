@@ -11,7 +11,7 @@ class SchemaTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_canonical_bakas_tables_exist_and_physical_count_is_17(): void
+    public function test_canonical_bakas_tables_exist_and_physical_count_is_18(): void
     {
         $tables = collect(DB::select("SELECT name FROM sys.tables WHERE schema_id = SCHEMA_ID('dbo')"))
             ->pluck('name')
@@ -34,13 +34,14 @@ class SchemaTest extends TestCase
             'grade_slips',
             'ledger_head',
             'migrations',
+            'passkeys',
             'password_reset_tokens',
             'subjects',
             'users',
         ])->sort()->values()->all();
 
         $this->assertSame($expected, $tables);
-        $this->assertCount(17, $tables);
+        $this->assertCount(18, $tables);
     }
 
     public function test_ledger_head_singleton_is_initialized(): void

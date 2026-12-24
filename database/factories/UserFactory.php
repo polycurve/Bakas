@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
+ * Synthetic-data-only factory for BAKAS users.
+ *
  * @extends Factory<User>
  */
 class UserFactory extends Factory
@@ -25,21 +27,33 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
+            'person_key' => (string) Str::uuid(),
+            'display_name' => 'Synthetic '.fake()->name(),
             'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
+            'role_code' => 'STUDENT',
             'password' => static::$password ??= Hash::make('password'),
-            'remember_token' => Str::random(10),
+            'is_active' => true,
+            'must_change_password' => false,
         ];
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
+     * Mark the synthetic account as inactive.
      */
-    public function unverified(): static
+    public function inactive(): static
     {
         return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
+            'is_active' => false,
+        ]);
+    }
+
+    /**
+     * Mark the synthetic account as requiring a first-login password change.
+     */
+    public function mustChangePassword(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'must_change_password' => true,
         ]);
     }
 }

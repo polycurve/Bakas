@@ -55,9 +55,11 @@ GRANT SELECT ON dbo.grade_ledger TO [bakas_application_role];
 GRANT SELECT ON dbo.ledger_head TO [bakas_application_role];
 GRANT SELECT ON dbo.audit_logs TO [bakas_application_role];
 
--- Framework-support table used by password reset flows (pinned framework/package CRUD only).
+-- Framework/package-support tables: exactly the pinned framework/package CRUD operations.
+-- dbo.password_reset_tokens is used by password reset flows.
+-- dbo.passkeys is the laravel/passkeys credential table (18th physical table).
 GRANT SELECT, INSERT, UPDATE, DELETE ON dbo.password_reset_tokens TO [bakas_application_role];
--- dbo.passkeys (laravel/passkeys package table) is granted when the package migration is installed.
+GRANT SELECT, INSERT, UPDATE, DELETE ON dbo.passkeys TO [bakas_application_role];
 
 -- ---------------------------------------------------------------------------
 -- Direct business-table mutations are denied. Reviewed owner-executed

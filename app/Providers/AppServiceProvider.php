@@ -2,7 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Fortify\Fortify;
+use Laravel\Passkeys\Passkeys;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -11,7 +14,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Must run before FortifyServiceProvider::boot() registers routes.
+        // BAKAS defines its own authentication routes from the blueprint route
+        // registry. Suppress package-owned Fortify/Passkeys routes so passwordless
+        // passkey sign-in and generic package flows cannot bypass BAKAS policy.
+        Fortify::ignoreRoutes();
+        Passkeys::ignoreRoutes();
+        Passkeys::useUserModel(User::class);
     }
 
     /**
