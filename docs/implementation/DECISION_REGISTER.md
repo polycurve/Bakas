@@ -338,3 +338,49 @@ Nothing below is resolved by this document; implementation must keep gated items
     `EnrollmentUxTest` 4/37; `scripts/ci.ps1` fixed so all 5 steps run (browser smoke
     previously unreachable); suite 154 passed / 1116 assertions. Evidence:
     `VISUAL_VERIFICATION.md` addendum 6.
+57. **[FIXED/PROVEN 2026-12-25] Sprint A Batch A-1 (findings P2-01 containment, P0-01, P0-12,
+    P0-13, P0-03, P1-02, P1-04).** Branch `sprint-a-1`, checkpoint `checkpoint/pre-sprint-a`
+    at b6e9d05 (local only, no push).
+    - **P2-01 containment:** `tests/TestCase.php` refuses any DB name other than `bakas_test`
+      at application creation (before traits/`migrate:fresh`); `TestDatabaseGuardTest` 3/9.
+    - **P0-01:** `scripts/make-dev-accounts.php` refuses unless `APP_ENV=local`, DB_HOST in
+      localhost/127.0.0.1/::1, DB_DATABASE in allowlist `['bakas']`, no argv (rejects
+      `--password`), before connecting; per-account unique generated temp passwords; audit rows
+      `DEV_ACCOUNT_CREATED`/`DEV_ACCOUNT_RESET`; dev accounts rotated (old shared password
+      invalid on all 4; 4 unique new passwords not printed; 4 audit rows); guard tests 4/16.
+      Also fixed Pint-induced broken Kernel import in the script.
+    - **P0-12:** `RouteInventoryTest` 4 tests lock the exact 26-route auth surface, assert no
+      Fortify/Passkeys package routes or register/passwordless-passkey routes, and allowlist
+      vendor/closure routes (`up`, `storage/{path}`, `_boost/browser-logs`).
+    - **P0-13:** `usp_ProvisionUser` no longer accepts caller `@person_key` (server-generated
+      `NEWID()` only); tests 3/12 (direct EXEC rejected, unique server keys, HTTP-supplied
+      person_key ignored); existing helper fixture updated.
+    - **P0-03:** `PasskeyStepUp` binds verification options + marker to action/target/nonce/
+      user/expiry, consumes options atomically on first confirm attempt, rejects mismatches
+      with `PASSKEY_STEPUP_REJECTED` audit rows; controller confirmOptions/confirm updated;
+      marker requires matching user id; negative tests 5/45 (pending switch, expiry, wrong
+      user, replay, context mismatch, single-use consume); 4 existing test fixtures now carry
+      `user_id` marker field. Real ceremony still human-pending (P0-02).
+    - **P1-02:** enrollment confirm throttled (`enrollment-confirm:{user}|{ip}`, 5/15min
+      configurable), secret store + TOTP step consume + confirm wrapped in one `DB::transaction`
+      with QueryException -> validation error (rollback verified via fault-injection, retry
+      succeeds); `.env.example` `SESSION_ENCRYPT=true`, local `.env.testing` aligned; tests
+      4/38 incl. `test_env_example_enables_session_encryption_by_default`; QR from b6e9d05.
+    - **P1-04:** unknown-email login now always runs `Hash::check` against fixed cost-12 dummy
+      bcrypt hash; added account-level (`account_max_login_attempts` 10) and IP global
+      (`global_max_login_attempts` 100) throttles + `LOGIN_THROTTLED` audit; `AuditLogger`
+      captures `ip_address`, `user_agent` (512 cap) and lets DB generate correlation id,
+      passing them to `usp_AppendAuditLog`; audit events added for 2FA failures
+      (`TWO_FACTOR_FAILED` reasons), `RECOVERY_CODE_USED`, `PASSWORD_RESET_REQUESTED/COMPLETED/
+      FAILED`, `TOTP_ENROLLED`/`TOTP_DISABLED` (controller context), admin actions
+      `ADMIN_USER_PROVISIONED`/`ADMIN_USER_UPDATED`/`ADMIN_MFA_RESET`; tests 8/69.
+    - Verification: full suite **185 passed / 2800 assertions** (exit 0); composer audit clean;
+      npm audit 0; `pint --test` passed; `bakas_test` restored (18 tables, 27 procedures, 26
+      EXECUTE grants, `usp_AppendLedgerEvent` ungranted); runtime login boundary re-verified
+      (SELECT allowed; UPDATE ledger_head / DELETE users denied Msg 229; EXEC
+      usp_AppendLedgerEvent denied Msg 229). Evidence outside repo:
+      `C:\laragon\tmp\bakas-sprint-a-evidence\`.
+    - Caveats: dev DB `bakas` procedure `usp_ProvisionUser` still has old definition (no
+      migrations/DDL run against `bakas` per batch rules; migration source + `bakas_test`
+      carry the fix) — needs approved dev sync; P0-02 real ceremony still human-blocked;
+      Batch A-2 not started.
