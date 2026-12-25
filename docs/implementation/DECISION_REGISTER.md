@@ -206,11 +206,19 @@ Nothing below is resolved by this document; implementation must keep gated items
     verification); WebAuthn browser ceremony JS pending (step-up markers verified server-side in
     tests); slip signing key rotation not exercised; dev signing key in local gitignored env.
 46. **[OPEN] Stage 9 remaining items and Stage 10 pending.** Stage 9 (PARTIAL, commit 8955e1b)
-    delivered the ledger verification + auditor security-event views, but still open: private
-    evidence uploads (allowlisted formats, size limit, randomized names outside webroot, hash,
-    authorized download route, malware scanning where available); full 24-screen coverage audit +
+    delivered the ledger verification + auditor security-event views, but still open: malware
+    scanning of evidence uploads (not available on this machine; not wired — evidence uploads
+    themselves are implemented, see item 47); full 24-screen coverage audit +
     design-token/accessibility/responsive/keyboard/screen-reader pass; browser rendering tests and
     PDF/QR visual checks; SQL Server backup encryption/restore drill with synthetic data;
     log-redaction review. Stage 10 (final verification and handover: full suite + audits, fresh
     disposable-DB migration/seed/workflow/rollback test, docs, UAT matrix, known-limitations
     report) is NOT STARTED.
+47. **[NEW] evidence upload convention.** evidence_reference format 'ev1:<uuid>.<ext>:<sha256>';
+    files stored on local disk under storage/app/private/evidence (outside the webroot) with
+    randomized <uuid>.<ext> filenames; allowlist mimes:pdf,jpg,jpeg,png, max 5120 KB (5 MB);
+    plain text evidence_reference still accepted when no file is uploaded; download via
+    GET /changes/{changeRequest}/evidence (changes.evidence.download) authorized for requester,
+    PROGRAM_HEAD/COLLEGE_DEAN/VPAA/REGISTRAR, or the section instructor, with sha256
+    re-verification before streaming (409 on mismatch) and a SECURITY/EVIDENCE_DOWNLOADED audit
+    event. [OPEN] malware scanning is not available on this machine and is not wired.

@@ -373,4 +373,25 @@ design-token/accessibility/responsive/keyboard/screen-reader pass; browser rende
 PDF/QR visual checks; SQL Server backup encryption/restore drill with synthetic data;
 log-redaction review. FR-18 remains Not implemented (deadline/INC-DR tracker UI).
 
+Evidence uploads (Stage 9 update, 2026-12-24, commit 6439b11): private evidence uploads are now
+implemented — GradeChangeRequestController::store accepts an optional evidence_file
+(mimes:pdf,jpg,jpeg,png, max:5120 = 5 MB), stores it on local disk under
+storage/app/private/evidence (outside the webroot) with a randomized <uuid>.<ext> filename, and
+sets evidence_reference to 'ev1:<uuid>.<ext>:<sha256>'; a plain text evidence_reference is still
+accepted when no file is uploaded; disallowed extensions/oversize files fail validation with no
+grade_change_requests row created. New app/Http/Controllers/Changes/EvidenceController.php serves
+GET /changes/{changeRequest}/evidence (changes.evidence.download; auth + session.policy) for the
+requester, PROGRAM_HEAD/COLLEGE_DEAN/VPAA/REGISTRAR, or the section instructor (others 403); it
+parses the ev1 reference (filename regex ^[0-9a-f\-]{36}\.(pdf|jpe?g|png)$), returns 404 if no
+file/reference, re-verifies sha256 before streaming (409 on mismatch), and logs
+SECURITY/EVIDENCE_DOWNLOADED. The gradebook correction form now uploads multipart
+(enctype="multipart/form-data"; accept .pdf,.jpg,.jpeg,.png; max 5 MB note). Evidence:
+tests/Feature/Stage9/EvidenceUploadTest.php (3 tests / 16 assertions — upload → ev1 reference +
+file exists + sha256 matches; requester and Registrar download 200; unrelated student 403;
+tampered file 409; disallowed .php rejected; 6000 KB PDF rejected with no request row; request
+without a file → download 404). Full suite `php artisan test --compact` → 124 passed, 855
+assertions; Pint passed; bakas_test restored + provisioning + gate exit 0. This update supersedes
+the remaining-items list above: evidence uploads are now implemented; malware scanning remains not
+implemented (not available on this machine; not wired). Other remaining items unchanged.
+
 Stage 10 (final verification and handover): NOT STARTED.

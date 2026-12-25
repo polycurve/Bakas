@@ -20,7 +20,8 @@ C:\laragon\www\Bakas\
 │                         SubjectController,SectionController}.php;
 │                         Controllers/Instructor/GradebookController.php;
 │                         Controllers/Changes/{GradeChangeRequestController,
-│                         ChangeQueueController,ChangeApplicationController}.php;
+│                         ChangeQueueController,ChangeApplicationController,
+│                         EvidenceController}.php;
 │                         StudentPortalController.php; ConcernController.php;
 │                         SlipVerificationController.php; LedgerAuditController.php;
 │                         Controllers/Registrar/{...existing,SlipController}.php;
@@ -75,7 +76,8 @@ C:\laragon\www\Bakas\
 │                         registrar/sections/enrollments.blade.php,
 │                         instructor/sections/{index,formulas,gradebook}.blade.php
 │                         (gradebook includes the "Request correction" details form per
-│                         locked SUBMITTED/FINAL entry),
+│                         locked SUBMITTED/FINAL entry — multipart/form-data with optional
+│                         evidence file upload, accept .pdf,.jpg,.jpeg,.png, max 5 MB),
 │                         changes/{queue,show,registrar-approved}.blade.php,
 │                         student/grades/{index,history}.blade.php,
 │                         student/concerns/index.blade.php,
@@ -131,6 +133,10 @@ C:\laragon\www\Bakas\
 │                         (registrar.changes.approved),
 │                         /changes/{changeRequest}/apply POST (changes.apply — action-bound
 │                         one-use passkey step-up 'registrar.apply_grade_change'),
+│                         /changes/{changeRequest}/evidence GET
+│                         (changes.evidence.download — requester, PROGRAM_HEAD/COLLEGE_DEAN/
+│                         VPAA/REGISTRAR, or section instructor only; ev1 reference parsed,
+│                         sha256 re-verified before streaming, EVIDENCE_DOWNLOADED audit),
 │                         /student GET prefix: grades (student.grades.index),
 │                         grades/{entry}/history (student.grades.history owner-only),
 │                         concerns (student.concerns.index), slips (student.slips.index),
@@ -156,7 +162,9 @@ C:\laragon\www\Bakas\
 │                         /auditor/security-events GET (auditor.security-events,
 │                         role:AUDITOR — read-only redacted audit_logs list,
 │                         masked IP, paginated 50)
-├── storage/              logs/cache/framework (gitignored runtime dirs)
+├── storage/              logs/cache/framework (gitignored runtime dirs) — includes
+│                         app/private/evidence (randomized <uuid>.<ext> evidence uploads,
+│                         outside the webroot; sha256 recorded in the ev1 reference)
 ├── tests/                Feature tests: ExampleTest, HealthCheckTest (pass),
                           SchemaTest (5/5 pass RefreshDatabase SQL Server bakas_test),
                           PermissionBoundaryTest (7/7 pass) — boundary + role CHECK + FK
@@ -227,7 +235,12 @@ C:\laragon\www\Bakas\
                           ledger_head tamper → 'Chain INVALID', security-events shows
                           SYNTHETIC_PROBE_EVENT + masked IP 192.168.10.x without raw IP /
                           user_agent / details_json, registrar 403 on security-events,
-                          auditor 403 on /admin/users))
+                          auditor 403 on /admin/users),
+                          Stage9/EvidenceUploadTest (3 tests / 16 assertions — upload →
+                          ev1 reference + file exists + sha256 matches; requester and
+                          Registrar download 200; unrelated student 403; tampered file
+                          409; disallowed .php rejected; 6000 KB PDF rejected with no
+                          request row; no file → download 404))
 ├── vendor/ node_modules/ Installed dependencies (gitignored) — includes
 │                         barryvdh/laravel-dompdf 3.1.2 (composer audit clean;
 │                         no migrations added)
