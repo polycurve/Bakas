@@ -80,6 +80,15 @@
                 @if (auth()->user()->role_code === 'ADMINISTRATOR')
                     <a href="{{ route('admin.users.index') }}">Users</a>
                 @endif
+                @if (auth()->user()->role_code === 'REGISTRAR')
+                    <a href="{{ route('registrar.departments.index') }}">Departments</a>
+                    <a href="{{ route('registrar.terms.index') }}">Terms</a>
+                    <a href="{{ route('registrar.subjects.index') }}">Subjects</a>
+                    <a href="{{ route('registrar.sections.index') }}">Sections</a>
+                @endif
+                @if (auth()->user()->role_code === 'INSTRUCTOR')
+                    <a href="{{ route('instructor.sections.index') }}">My sections</a>
+                @endif
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit">Sign out</button>

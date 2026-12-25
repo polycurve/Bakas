@@ -569,7 +569,8 @@ BEGIN
         SET @definition_hash_update = CONVERT(BINARY(32), @definition_hash_hex, 1);
 
         UPDATE dbo.grade_formula_versions
-        SET definition_json = @definition_json,
+        SET formula_name = @formula_name,
+            definition_json = @definition_json,
             definition_hash = @definition_hash_update,
             effective_at_utc = @effective_at_utc,
             is_active = @is_active

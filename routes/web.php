@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Instructor\GradebookController;
 use App\Http\Controllers\Profile\PasskeyController;
 use App\Http\Controllers\ProfileSecurityController;
 use App\Http\Controllers\Registrar\DepartmentController;
@@ -158,5 +159,22 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
             ->whereNumber('section')->name('sections.enrollments.store');
         Route::patch('/sections/{section}/enrollments/{enrollment}', [SectionController::class, 'updateEnrollment'])
             ->whereNumber('section')->whereNumber('enrollment')->name('sections.enrollments.update');
+    });
+
+    // Instructor gradebook, formula versions and draft grade entries (Stage 5).
+    Route::middleware('role:INSTRUCTOR')->prefix('instructor')->name('instructor.')->group(function () {
+        Route::get('/sections', [GradebookController::class, 'sections'])->name('sections.index');
+        Route::get('/sections/{section}/gradebook', [GradebookController::class, 'gradebook'])
+            ->whereNumber('section')->name('sections.gradebook');
+        Route::get('/sections/{section}/formulas', [GradebookController::class, 'formulas'])
+            ->whereNumber('section')->name('sections.formulas.index');
+        Route::post('/sections/{section}/formulas', [GradebookController::class, 'storeFormula'])
+            ->whereNumber('section')->name('sections.formulas.store');
+        Route::patch('/formula-versions/{version}', [GradebookController::class, 'updateFormula'])
+            ->whereNumber('version')->name('formula-versions.update');
+        Route::put('/grade-entries/{entry}', [GradebookController::class, 'updateGradeEntry'])
+            ->whereNumber('entry')->name('grade-entries.update');
+        Route::put('/sections/{section}/enrollments/{enrollment}/grade-draft', [GradebookController::class, 'storeGradeDraft'])
+            ->whereNumber('section')->whereNumber('enrollment')->name('grade-drafts.store');
     });
 });
