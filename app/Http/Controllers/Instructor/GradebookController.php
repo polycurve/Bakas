@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Instructor;
 use App\Http\Controllers\Controller;
 use App\Support\Grades\FormulaEngine;
 use App\Support\Grades\GradeConverter;
+use App\Support\Ledger\GradeSubmissionService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ class GradebookController extends Controller
     public function __construct(
         private readonly FormulaEngine $engine,
         private readonly GradeConverter $converter,
+        private readonly GradeSubmissionService $submissions,
     ) {}
 
     public function sections(Request $request): View
@@ -178,6 +180,26 @@ class GradebookController extends Controller
         $this->saveFormula($request->user()->user_id, $version, $section, (int) $row->version_no, $validated['formula_name'], $definition);
 
         return redirect()->route('instructor.sections.formulas.index', $section)->with('status', 'Formula version updated.');
+    }
+
+    public function submit(Request $request, int $section): RedirectResponse
+    {
+        $this->instructorSection($request, $section);
+
+        $validated = $request->validate([
+            'attestation' => ['required', 'string', 'max:500'],
+            'totp_code' => ['required', 'string', 'digits:6'],
+        ]);
+
+        $count = $this->submissions->submit(
+            $request->user(),
+            $section,
+            $validated['attestation'],
+            $validated['totp_code'],
+        );
+
+        return redirect()->route('instructor.sections.gradebook', $section)
+            ->with('status', "Grade sheet submitted and locked ({$count} entries).");
     }
 
     public function updateGradeEntry(Request $request, int $entry): RedirectResponse

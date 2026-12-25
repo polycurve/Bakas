@@ -172,6 +172,8 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
             ->whereNumber('section')->name('sections.formulas.store');
         Route::patch('/formula-versions/{version}', [GradebookController::class, 'updateFormula'])
             ->whereNumber('version')->name('formula-versions.update');
+        Route::post('/sections/{section}/submit', [GradebookController::class, 'submit'])
+            ->whereNumber('section')->name('sections.submit');
         Route::put('/grade-entries/{entry}', [GradebookController::class, 'updateGradeEntry'])
             ->whereNumber('entry')->name('grade-entries.update');
         Route::put('/sections/{section}/enrollments/{enrollment}/grade-draft', [GradebookController::class, 'storeGradeDraft'])

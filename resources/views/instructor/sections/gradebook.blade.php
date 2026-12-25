@@ -75,4 +75,22 @@
             </table>
         @endif
     @endif
+
+    @if ($activeFormula)
+        <section class="panel" aria-labelledby="submit-heading">
+            <h2 id="submit-heading">Submit grade sheet</h2>
+            <p class="note">
+                Submission locks every draft grade in this section and appends one tamper-evident ledger event per grade entry in a single transaction.
+                It requires a fresh 6-digit TOTP code. After submission, changes require the grade-change workflow.
+            </p>
+            <form method="POST" action="{{ route('instructor.sections.submit', $section->section_id) }}">
+                @csrf
+                <label for="attestation">Attestation</label>
+                <textarea id="attestation" name="attestation" rows="3" required maxlength="500">{{ old('attestation') }}</textarea>
+                <label for="totp_code">Authentication code (fresh 6-digit TOTP)</label>
+                <input id="totp_code" name="totp_code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+                <button type="submit">Submit and lock grades</button>
+            </form>
+        </section>
+    @endif
 @endsection

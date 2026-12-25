@@ -29,4 +29,23 @@ return [
         'login_decay_minutes' => 15,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Tamper-evident grade ledger (blueprint §4.7)
+    |--------------------------------------------------------------------------
+    |
+    | Versioned HMAC-SHA-256 keys live outside SQL Server (deployment secrets
+    | or local gitignored env files) and are never stored in the database.
+    | Rotation adds a new key version and changes active_key_version; old
+    | events keep the key_version they were written with and are never rewritten.
+    |
+    */
+
+    'ledger' => [
+        'active_key_version' => env('LEDGER_HMAC_KEY_VERSION', 'v1'),
+        'keys' => [
+            'v1' => env('LEDGER_HMAC_KEY_V1'),
+        ],
+    ],
+
 ];
