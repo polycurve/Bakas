@@ -205,3 +205,12 @@ Nothing below is resolved by this document; implementation must keep gated items
     registrar.slips.issue only); Dompdf/QR rendering tested at %PDF level only (no visual/QR-scan
     verification); WebAuthn browser ceremony JS pending (step-up markers verified server-side in
     tests); slip signing key rotation not exercised; dev signing key in local gitignored env.
+46. **[OPEN] Stage 9 remaining items and Stage 10 pending.** Stage 9 (PARTIAL, commit 8955e1b)
+    delivered the ledger verification + auditor security-event views, but still open: private
+    evidence uploads (allowlisted formats, size limit, randomized names outside webroot, hash,
+    authorized download route, malware scanning where available); full 24-screen coverage audit +
+    design-token/accessibility/responsive/keyboard/screen-reader pass; browser rendering tests and
+    PDF/QR visual checks; SQL Server backup encryption/restore drill with synthetic data;
+    log-redaction review. Stage 10 (final verification and handover: full suite + audits, fresh
+    disposable-DB migration/seed/workflow/rollback test, docs, UAT matrix, known-limitations
+    report) is NOT STARTED.

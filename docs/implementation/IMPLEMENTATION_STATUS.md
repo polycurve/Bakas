@@ -130,15 +130,24 @@ Completed 2026-12-24 (commit 4b8cfba):
 - Tests: tests/Feature/Stage8/SlipsAndPortalTest.php — 5 tests / 68 assertions (student sees own grades; other student 403 on history; non-student 403 on student portal; concern create owner-only (other student 403); instructor responds RESOLVED with resolved_at_utc set and grade_entries unchanged; unrelated instructor 403 on ticket; student 403 PATCH; student slips pages + own PDF; service issue returns %PDF + verify URL, slip VALID v1 signing_key_version 'v1', SLIP_ISSUED ledger event, chain valid; public verify shows Valid, no-store/referrer-policy headers, body contains no student name/number/grades; unknown token Invalid; compare Match / No match; reissue → prior SUPERSEDED + new VALID v2; public statuses Superseded/Valid; revoke without step-up blocked (errors passkey); with verified one-use marker succeeds → REVOKED + SLIP_REVOKED ledger event, chain valid 3 events, public status Revoked; HTTP issue route returns application/pdf starting %PDF; own slip PDF OK; other student 403; student 403 on registrar slips). Full suite `php artisan test --compact` → 118 passed, 820 assertions; Pint passed; bakas_test restored + provisioning + gate exit 0.
 - Known gaps / notes: (1) WebAuthn browser ceremony JS still not built (step-up markers are server-side in tests); (2) PDF/QR tested only as output starting with %PDF (Dompdf + Bacon QR SVG embedded; no visual/QR-scan verification); (3) public compare uses plain-text SUBJECT_CODE GRADE lines (no JSON API); (4) slip PDF re-download routes (student/registrar) render without QR/verify URL because the raw token is never stored (verification link + QR delivered only once at issuance); (5) no slip-issue UI form (registry POST route only); (6) slip signing key in local gitignored env for dev; rotation not exercised; (7) public slip disclosure still requires SEAIT/Privacy Officer approval before institutional use.
 
-## Stage 9 — Audit, hardening, UI, and accessibility: NOT STARTED
+## Stage 9 — Audit, hardening, UI, and accessibility: PARTIAL (2026-12-24)
+
+Completed 2026-12-24 (commit 8955e1b):
+- Implemented: app/Http/Controllers/LedgerAuditController.php — verify() renders LedgerVerifier::report() (chain + reconciliation); securityEvents() lists audit_logs read-only with only metadata columns, masks the last octet of ip_address with 'x' (e.g. 192.168.10.55 -> 192.168.10.x), omits user_agent and details_json, paginates 50.
+- Routes: GET /registrar/ledger/verify (name registrar.ledger.verify; role:REGISTRAR); GET /auditor/ledger/verify (auditor.ledger.verify; role:AUDITOR); GET /auditor/security-events (auditor.security-events; role:AUDITOR).
+- Views: resources/views/ledger/verify.blade.php (ledger chain: status Chain valid/Chain INVALID, events checked, head sequence, head consistent, errors list; current-grade reconciliation: entries checked, mismatches table or none; note that the page never repairs data; mismatches are evidence for an authorized investigation); resources/views/auditor/security-events.blade.php (read-only redacted table: occurred UTC, category, event, target, result, actor user id, masked IP; pagination; empty state; redaction note).
+- Nav links in layouts/app.blade.php: REGISTRAR "Ledger verify"; AUDITOR "Ledger verify" + "Security events".
+- Tests: tests/Feature/Stage9/AuditViewsTest.php — 3 tests / 19 assertions (registrar and auditor ledger verify pages 200 'Chain valid'; instructor 403 on both; registrar 403 on auditor ledger; reconciliation mismatch reported as 'No ledger event exists for this submitted grade entry.' for a submitted entry without ledger event; ledger_head tamper → 'Chain INVALID'; auditor security-events shows SYNTHETIC_PROBE_EVENT and masked IP 192.168.10.x and does NOT contain raw IP 192.168.10.55, user_agent, or details_json; registrar 403 on /auditor/security-events; auditor 403 on /admin/users). Full suite `php artisan test --compact` → 121 passed, 839 assertions; Pint passed; bakas_test restored + provisioning + gate exit 0.
+- Remaining Stage 9 items (NOT implemented): private evidence uploads (allowlisted formats, size limit, randomized names outside webroot, hash, authorized download route, malware scanning where available); full 24-screen coverage audit + design-token/accessibility/responsive/keyboard/screen-reader pass; browser rendering tests and PDF/QR visual checks; SQL Server backup encryption/restore drill with synthetic data; log-redaction review.
+
+## Stage 10 — Final verification and handover: NOT STARTED
 
 Next tasks:
-- Auditor read-only redacted ledger/security-event views
-- Complete 24-screen registry coverage incl. ledger verification UI routes /registrar/ledger/verify & /auditor/ledger/verify using existing LedgerVerifier service
-- Design tokens, focus/keyboard, responsive layouts, form errors/empty states, screen-reader labels
-- Private evidence uploads allowlisted/randomized/hashed/authorized-download/malware-scan-where-available
-- Log redaction
-- Browser/PDF/QR/backup/restore tests with synthetic data
+- Full test suite, composer audit, npm audit, static analysis/formatters, SQL Server integration tests, UAT matrix
+- Fresh migration from empty disposable SQL Server DB + synthetic seed + full workflow + rollback/restore test
+- User/setup docs, env var reference, DB backup/restore guide, role guide, test evidence, known-limitations report
+- Update registry/traceability/decision register/README/implementation status
+- Do not mark features complete unless persistence+authorization+validation+audit/ledger+tests work
 
 ## Reporting rule
 

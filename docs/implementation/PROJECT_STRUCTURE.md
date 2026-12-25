@@ -1,10 +1,11 @@
 # BAKAS — Project Structure (actual, Stage 0)
 
 Date: 2026-12-23. Fresh Laravel 13.49.0 skeleton + BOOST tooling. Stage 0 baseline; tree
-below updated through Stage 8 (2026-12-24): auth flow, user/account procedures, academic +
+below updated through Stage 9 (2026-12-24): auth flow, user/account procedures, academic +
 grade procedures, 18 physical tables, 27 stored procedures, registrar structure CRUD,
 instructor gradebook + formula engine, tamper-evident grade submission + ledger,
-grade-correction approval workflow, student portal + grade slips + public verification.
+grade-correction approval workflow, student portal + grade slips + public verification,
+ledger verification + auditor security-event views (Stage 9 partial).
 
 ```
 C:\laragon\www\Bakas\
@@ -21,7 +22,7 @@ C:\laragon\www\Bakas\
 │                         Controllers/Changes/{GradeChangeRequestController,
 │                         ChangeQueueController,ChangeApplicationController}.php;
 │                         StudentPortalController.php; ConcernController.php;
-│                         SlipVerificationController.php;
+│                         SlipVerificationController.php; LedgerAuditController.php;
 │                         Controllers/Registrar/{...existing,SlipController}.php;
 │                         Middleware/{EnforceSessionPolicy.php (alias session.policy),
 │                         EnsureUserHasRole.php (alias role)};
@@ -82,8 +83,14 @@ C:\laragon\www\Bakas\
 │                         concerns/show.blade.php,
 │                         registrar/slips/index.blade.php,
 │                         slips/{verify,pdf}.blade.php (verify standalone public,
-│                         pdf = Dompdf template)
-│                         (plain HTML5, no @vite/CDN)
+│                         pdf = Dompdf template),
+│                         ledger/verify.blade.php (chain + reconciliation report;
+│                         never repairs data),
+│                         auditor/security-events.blade.php (read-only redacted
+│                         audit table: masked IP, no user_agent/details_json)
+│                         (plain HTML5, no @vite/CDN); layouts/app.blade.php nav
+│                         adds REGISTRAR "Ledger verify" and AUDITOR "Ledger verify"
+│                         + "Security events"
 ├── routes/               web.php etc. — /login GET+POST (login, login.store), /logout POST,
 │                         /security/first-login-password GET+POST,
 │                         /security/first-factor-enrollment GET + /confirm POST +
@@ -141,7 +148,14 @@ C:\laragon\www\Bakas\
 │                         /registrar/slips/{slip}/pdf GET (registrar.slips.pdf),
 │                         public /slips/verify/{token} GET (slips.verify.show) +
 │                         /slips/verify/{token}/compare POST (slips.verify.compare)
-│                         — throttle:30,1, no-store + no-referrer headers
+│                         — throttle:30,1, no-store + no-referrer headers,
+│                         /registrar/ledger/verify GET (registrar.ledger.verify,
+│                         role:REGISTRAR — LedgerVerifier report),
+│                         /auditor/ledger/verify GET (auditor.ledger.verify,
+│                         role:AUDITOR),
+│                         /auditor/security-events GET (auditor.security-events,
+│                         role:AUDITOR — read-only redacted audit_logs list,
+│                         masked IP, paginated 50)
 ├── storage/              logs/cache/framework (gitignored runtime dirs)
 ├── tests/                Feature tests: ExampleTest, HealthCheckTest (pass),
                           SchemaTest (5/5 pass RefreshDatabase SQL Server bakas_test),
@@ -205,7 +219,15 @@ C:\laragon\www\Bakas\
                           numbers/grades, unknown token Invalid, compare Match/No match,
                           reissue SUPERSEDED+VALID v2, revoke step-up gated → REVOKED +
                           SLIP_REVOKED event, HTTP issue application/pdf, registrar 403
-                          for students))
+                          for students),
+                          Stage9/AuditViewsTest (3 tests / 19 assertions — registrar +
+                          auditor verify pages 200 'Chain valid', instructor 403 on both,
+                          registrar 403 on auditor ledger, reconciliation mismatch
+                          'No ledger event exists for this submitted grade entry.',
+                          ledger_head tamper → 'Chain INVALID', security-events shows
+                          SYNTHETIC_PROBE_EVENT + masked IP 192.168.10.x without raw IP /
+                          user_agent / details_json, registrar 403 on security-events,
+                          auditor 403 on /admin/users))
 ├── vendor/ node_modules/ Installed dependencies (gitignored) — includes
 │                         barryvdh/laravel-dompdf 3.1.2 (composer audit clean;
 │                         no migrations added)

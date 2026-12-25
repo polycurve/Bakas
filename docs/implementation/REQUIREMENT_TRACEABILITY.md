@@ -28,8 +28,8 @@ handling and tests work together (implementation prompt §6, Stage 10).
 | FR-16 | Public slip verification | Public Verification | grade_slips (hash only) | Disclosure/rate-limit tests | Partial (see Stage 8 status) |
 | FR-17 | Grade concerns | Concern Ticketing | grade_concern_tickets | Ownership/no-grade-mutation tests | Partial (see Stage 8 status) |
 | FR-18 | Deadlines / INC-DR tracker | Deadline and Incomplete Mark Tracker | class_sections, grade_entries | No-invented-INC-policy tests | Not implemented |
-| FR-19 | Ledger verification + reconciliation | Integrity Ledger | grade_ledger, ledger_head | Chain/current-state mismatch tests | Not implemented |
-| FR-20 | Audit events + restore evidence | Security Monitoring and Recovery | audit_logs | Read-only audit + restore drill | Not implemented |
+| FR-19 | Ledger verification + reconciliation | Integrity Ledger | grade_ledger, ledger_head | Chain/current-state mismatch tests | Partial (see Stage 9 status) |
+| FR-20 | Audit events + restore evidence | Security Monitoring and Recovery | audit_logs | Read-only audit + restore drill | Partial (see Stage 9 status) |
 
 ## Non-functional requirements
 
@@ -338,3 +338,39 @@ exercised; public disclosure approval pending.
 
 FR-18 … FR-20: **Not implemented at application level** (deadline/INC-DR tracker UI, ledger
 verification UI routes, and audit/restore screens remain pending — Stage 9). NFR rows unchanged.
+
+## Stage 9 status (2026-12-24)
+
+FR-19 Ledger verification + reconciliation: **Partial** (Stage 9, commit 8955e1b).
+app/Http/Controllers/LedgerAuditController.php: verify() renders LedgerVerifier::report() (chain +
+reconciliation) at GET /registrar/ledger/verify (registrar.ledger.verify; role:REGISTRAR) and
+GET /auditor/ledger/verify (auditor.ledger.verify; role:AUDITOR). View
+resources/views/ledger/verify.blade.php shows chain status (Chain valid / Chain INVALID), events
+checked, head sequence, head consistency and an errors list; plus current-grade reconciliation
+(entries checked, mismatches table or none) with a note that the page never repairs data —
+mismatches are evidence for an authorized investigation. layouts/app.blade.php nav adds REGISTRAR
+"Ledger verify" and AUDITOR "Ledger verify".
+
+FR-20 Audit events + restore evidence: **Partial** (Stage 9). securityEvents() lists audit_logs
+read-only at GET /auditor/security-events (auditor.security-events; role:AUDITOR) with only
+metadata columns, the last IP octet masked with 'x' (192.168.10.55 → 192.168.10.x), user_agent and
+details_json omitted, paginated 50. View resources/views/auditor/security-events.blade.php
+(read-only redacted table, pagination, empty state, redaction note). Audit event writing itself
+has been in place since Stage 2 (usp_AppendAuditLog) and Stages 3–8 (AUTH/USER/DEPARTMENT/TERM/
+SUBJECT/SECTION/ENROLLMENT/FORMULA/CHANGE/SLIP/CONCERN/PASSWORD/RECOVERY/PASSKEY events).
+
+Evidence: tests/Feature/Stage9/AuditViewsTest.php (3 tests / 19 assertions — registrar and auditor
+verify pages 200 'Chain valid'; instructor 403 on both; registrar 403 on auditor ledger;
+reconciliation mismatch reported as 'No ledger event exists for this submitted grade entry.' for a
+submitted entry without a ledger event; ledger_head tamper → 'Chain INVALID'; security-events shows
+SYNTHETIC_PROBE_EVENT with masked IP 192.168.10.x and does NOT contain the raw IP 192.168.10.55,
+user_agent, or details_json; registrar 403 on /auditor/security-events; auditor 403 on /admin/users).
+Full suite `php artisan test --compact` → 121 passed, 839 assertions; Pint passed; bakas_test
+restored + provisioning + gate exit 0. Remaining Stage 9 items (NOT implemented): private evidence
+uploads (allowlisted formats, size limit, randomized names outside webroot, hash, authorized
+download route, malware scanning where available); full 24-screen coverage audit +
+design-token/accessibility/responsive/keyboard/screen-reader pass; browser rendering tests and
+PDF/QR visual checks; SQL Server backup encryption/restore drill with synthetic data;
+log-redaction review. FR-18 remains Not implemented (deadline/INC-DR tracker UI).
+
+Stage 10 (final verification and handover): NOT STARTED.
