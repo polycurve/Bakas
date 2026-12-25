@@ -182,3 +182,28 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
   (18/27, head 0) → cleanup.
 - `scripts/ci.ps1` executed exit 0: Pint --test, full suite **143 passed, 1043 assertions**,
   composer audit, bakas_test restore, browser smoke. `bakas_test` restored (18/27, 26 grants).
+
+## Addendum 5 (2026-12-25) — Auth + landing designs
+
+- `/` no longer serves Laravel's default welcome page: `welcome.blade.php` is now a BAKAS
+  landing page (forest header + Sign in/Open dashboard chip, eyebrow chip, hero headline
+  "Grades you can verify. Changes you can trace.", lede + CTA, three feature cards, privacy
+  callout, prototype footer). Verified in headless Chrome at 1280 and 500, axe-core 0
+  violations, 360px no page overflow (scrollWidth 345 ≤ 360).
+- `layouts/auth.blade.php` redesigned as the branded split screen: left Deep Forest Green
+  identity panel (shield-check mark, BAKAS wordmark, promise line, three principles,
+  prototype foot; ≤560px / 44%) + centered white form card on the right; collapses to a
+  compact green header below 900px. All auth screens (login, forgot/reset, 2FA, first-login,
+  first-factor enrollment) inherit it.
+- `auth/login.blade.php`: email field, password field with Show/Hide toggle
+  (`data-password-toggle`, `aria-pressed` false↔true, label Show/Hide password, focus returns
+  to field — exercised live in Chromium: type password→text→password, attributes and text
+  all flipped correctly), Sign in button, Forgot-password link, staff security guidance.
+  Axe-core 0 violations on `/login` and `/`. 360px no overflow (scrollWidth 360).
+- Tests: `tests/Feature/Stage10/AuthDesignTest.php` 3 tests / 25 assertions (landing
+  branded + CTA links; login identity mark, toggle attrs, recovery link, help text; other
+  auth pages share the shell).
+- Screenshots refreshed: `docs/assets/login.png`, `docs/assets/landing.png`,
+  `docs/assets/login-mobile.png` (all visually inspected). `scripts/ci.ps1` re-run exit 0:
+  **146 tests / 1068 assertions**, Pint test-mode passed, composer audit clean, bakas_test
+  restored, browser smoke passed.

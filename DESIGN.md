@@ -3,7 +3,8 @@
 Source of truth for the BAKAS user interface. Tokens and rules below are the
 blueprint design system (Sections 8–9 of the final blueprint) **as implemented**
 in the shared stylesheets: `resources/views/layouts/app.blade.php` (authenticated
-shell), `resources/views/layouts/auth.blade.php` (sign-in flows), and
+shell), `resources/views/layouts/auth.blade.php` (split-screen sign-in flows),
+`resources/views/welcome.blade.php` (public landing page), and
 `resources/views/slips/verify.blade.php` (standalone public page). The printed
 slip PDF (`resources/views/slips/pdf.blade.php`) intentionally keeps its own
 print stylesheet. Implementation note: the blueprint names Tailwind CSS as the
@@ -92,8 +93,26 @@ not used on cards or tables.
   the page sideways. At 360px there is no page-level horizontal overflow
   (measured in Chromium; headless-Chrome 360px screenshots are cropped by
   Chrome's minimum window width and are not used as evidence).
-- **Sign-in flows:** one centered white card (max 420px, 14px radius) on the
-  pale canvas — nothing competes with the task.
+- **Sign-in flows (branded split screen):** at desktop width the screen is
+  split — a Deep Forest Green identity panel on the left (max 560px / 44%:
+  shield-check brand mark in a Brand 700 tile, BAKAS wordmark, promise line,
+  three check-marked principles, "Institutional prototype · synthetic data
+  only" foot) and one white form card (max 420px, 14px radius) centered on the
+  pale canvas at right. The sign-in card carries the email field, a password
+  field with an accessible **Show/Hide** toggle (`aria-pressed` +
+  `aria-label` swap, focus returns to the field), the primary Sign in button,
+  a "Forgot your password?" link, and staff security guidance. Below 900px the
+  identity panel compresses to a short green header (mark, wordmark, promise
+  line) above the card. Verified 1280px and 500px screenshots, 360px no page
+  overflow, axe 0 violations.
+- **Public landing page (`/`):** Deep Forest Green header with the brand
+  lockup and a white "Sign in" chip (or "Open dashboard" when signed in); a
+  pale-canvas hero with an uppercase eyebrow chip, a two-line editorial
+  headline, lede paragraph and primary CTA; three equal white feature cards
+  (Sealed grade ledger / Multi-person corrections / Verifiable grade slips)
+  each with a Brand-Mist icon tile; a brand-bordered privacy callout; and a
+  quiet footer stating the prototype scope. Single column below 860px.
+  Verified axe 0 violations, 360px no overflow.
 - **Public verification:** one centered card (max 480px) optimized for a phone
   scanning a QR code, with the status announced via `role=status`.
 - **Spacing rhythm:** 4px micro-gaps, 8–12px field rhythm, 16–24px card

@@ -11,8 +11,12 @@ publicly — by scanning a QR code — without exposing any personal grade infor
 BAKAS was built as an academic prototype from a design blueprint grounded in the SEAIT
 Student Handbook (2026), using synthetic data only.
 
+![BAKAS landing page](docs/assets/landing.png)
+*The BAKAS landing page.*
+
 ![BAKAS sign-in page](docs/assets/login.png)
-*Sign-in, with staff two-factor authentication at first sign-in.*
+*Sign-in: branded identity panel alongside the sign-in card, password show/hide, recovery link
+and security guidance.*
 
 ## What BAKAS does
 
@@ -121,7 +125,7 @@ the site. Then open `http://bakas.test/health` — it should report the database
 BAKAS is a **working prototype using synthetic data only**. The full grade lifecycle —
 structure, gradebook, attested submission, corrections, student portal, slips with public
 verification, ledger verification, and audit views — is implemented and covered by an
-automated test suite (143 tests). It is **not production-ready or certified**: several
+automated test suite (146 tests). It is **not production-ready or certified**: several
 institutional policy decisions remain open (for example grade-rounding confirmation,
 incomplete-mark rules, and approval for public slip disclosure), and final human testing
 with a real authenticator and screen reader is still pending. See

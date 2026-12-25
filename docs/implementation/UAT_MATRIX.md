@@ -4,7 +4,7 @@ Date: 2026-12-25. Automated UAT evidence mapped to executable tests. **This is a
 verification with synthetic data, not human user-acceptance sign-off.** Human UAT with SEAIT
 personnel remains a prerequisite before institutional use.
 
-Full suite after this matrix: `php artisan test --compact` → **143 passed, 1043 assertions**
+Full suite after this matrix: `php artisan test --compact` → **146 passed, 1068 assertions**
 (SQL Server `bakas_test`, exit 0); Pint passed; `composer audit` clean; `npm audit` 0.
 
 ## End-to-end lifecycle drill

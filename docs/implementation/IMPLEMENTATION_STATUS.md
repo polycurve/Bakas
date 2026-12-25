@@ -195,6 +195,13 @@ Completed 2026-12-24 (commit 8955e1b):
 - Local CI gate `scripts/ci.ps1` (Pint --test, php artisan test --compact, composer audit, bakas_test migrate+02+03, browser smoke) executed end-to-end exit 0.
 - Suite: `php artisan test --compact` → 143 passed, 1043 assertions; Pint passed; bakas_test restored (18/27, 26 grants). Decision register items 36/40/45 annotated resolved + item 54; STAGE_AUDIT gaps 1–3, 6–7 resolved.
 
+## Addendum 6 — auth + landing designs (2026-12-25)
+
+- Public landing page: `welcome.blade.php` replaced (Laravel default removed) with a BAKAS-branded page in the design system (header with Sign in / Open dashboard, hero, 3 feature cards, privacy callout, prototype footer).
+- `layouts/auth.blade.php` redesigned: split-screen branded shell (forest-green identity panel: shield-check mark, wordmark, promise, 3 principles, prototype foot) + form card; collapses <900px. All auth views inherit it.
+- `auth/login.blade.php`: identity mark panel, email, password with accessible Show/Hide toggle (aria-pressed/aria-label), Sign in, Forgot-password link, staff security guidance. Toggle verified live in Chromium; axe 0 violations on `/` and `/login`; 360px no overflow on both.
+- Tests: `Stage10/AuthDesignTest` 3/25. Screenshots refreshed: docs/assets/{landing,login,login-mobile}.png. `scripts/ci.ps1` re-run exit 0 → 146 tests / 1068 assertions; bakas_test restored (18/27, 26 grants). DESIGN.md updated (split-screen auth, landing).
+
 Next tasks (remaining, not yet executed):
 - Human UAT with SEAIT reviewers using the checklist in UAT_MATRIX.md (auth, real authenticator TOTP, real passkey ceremony over HTTPS/localhost, phone QR scan, compare)
 - Manual screen-reader audit at 360px + desktop (axe + keyboard + screenshots done; screen reader itself not exercised); automated browser-rendering suite in CI

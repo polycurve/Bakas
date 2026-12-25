@@ -18,7 +18,7 @@ independently re-verifies them and records what is still missing.
 | Stored procedures | 27 (26 caller-facing + internal `usp_AppendLedgerEvent`) |
 | Migrations applied | 20 |
 | Seeded users in dev DB | 0 (first administrator is bootstrapped per `SETUP_GUIDE.md` §8) |
-| Test suite | 143 passed, 1043 assertions (after the 2026-12-25 solo pass — §6 re-run note) |
+| Test suite | 146 passed, 1068 assertions (after the auth/landing design pass — §6 re-run note) |
 
 ## 1. Stage-by-stage verdicts
 
@@ -70,7 +70,7 @@ Every one of the 24 registry screens has a functional equivalent:
 
 | # | Screen | Implemented as |
 |---|---|---|
-| 01 Login | `auth/login` | Full |
+| 01 Login | `auth/login` | Full (branded split-screen shell, identity mark, show/hide password toggle, forgot link, help text; `AuthDesignTest`; landing page at `/` likewise branded) |
 | 02 2FA challenge | `auth/two-factor-challenge` | Full |
 | 03 Password recovery | `auth/forgot-password`, `auth/reset-password` | Full |
 | 04 First-login / MFA gate | `auth/first-login-password`, `auth/first-factor-enrollment` (+acknowledge) | Full (two-step) |
@@ -106,8 +106,11 @@ recorded in `DESIGN.md`: centralized CSS instead of Tailwind utilities (no
 runtime build), system font stack instead of Poppins (blueprint-sanctioned
 fallback), no Lucide iconography yet, status chips limited to alerts and the
 verify page (text-first everywhere else), simplified mobile collapse (no
-drawer). A visual redesign pass (icons, chips, structured formula editor,
-dedicated attestation screen, slip-issue form) is the recommended next UI task.
+drawer). A visual redesign pass (icons, chips, dedicated attestation screen) is the
+recommended next UI task. Later on 2026-12-25 the two public entry points were designed:
+`/` is now a branded BAKAS landing page (previously Laravel's default welcome page) and the
+auth flows use a branded split-screen shell (identity panel + form card, show/hide password,
+forgot link, security help) — see `DESIGN.md` §5 and `AuthDesignTest`.
 
 ## 4. Implementation gaps found by this audit — status after the 2026-12-25 solo pass
 
@@ -155,6 +158,6 @@ Commands behind this audit: `php artisan route:list --except-vendor` (89 at firs
 90 after the slip issue form route),
 view/controller inventories, `sqlcmd` object counts on `bakas`, headless-Chrome
 screenshots + axe-core runs (see `VISUAL_VERIFICATION.md`), and
-`php artisan test --compact`. Suite count cited (143 tests / 1043 assertions) is from
-`scripts/ci.ps1` (exit 0) after the 2026-12-25 solo pass that resolved gaps 1–3 and 6–7
-(commit messages for that pass).
+`php artisan test --compact`. Suite count cited (146 tests / 1068 assertions) is from
+`scripts/ci.ps1` (exit 0) after the 2026-12-25 solo pass (gaps 1–3, 6–7) and the
+auth/landing design pass (`AuthDesignTest`).
