@@ -10,7 +10,7 @@ independently re-verifies them and records what is still missing.
 
 | Item | Verified value |
 |---|---|
-| Application routes (`route:list --except-vendor`) | 89 |
+| Application routes (`route:list --except-vendor`) | 90 (89 at first audit + `POST /registrar/slips` issue form) |
 | Blade view files | 39 |
 | Controllers | 24 concrete + base |
 | Support/domain classes | 13 (Auth ×4, Grades ×2, Ledger ×4, Slips, Audit, Evidence) |
@@ -18,7 +18,7 @@ independently re-verifies them and records what is still missing.
 | Stored procedures | 27 (26 caller-facing + internal `usp_AppendLedgerEvent`) |
 | Migrations applied | 20 |
 | Seeded users in dev DB | 0 (first administrator is bootstrapped per `SETUP_GUIDE.md` §8) |
-| Test suite | 141 passed, 1017 assertions (see §6 re-run note) |
+| Test suite | 143 passed, 1043 assertions (after the 2026-12-25 solo pass — §6 re-run note) |
 
 ## 1. Stage-by-stage verdicts
 
@@ -83,7 +83,7 @@ Every one of the 24 registry screens has a functional equivalent:
 | 11 Section + deadline management | `registrar/sections` (+ FR-18 tracker) | Full |
 | 12 Roster and enrollment | `registrar/sections/enrollments` | Full |
 | 13 Instructor gradebook | `instructor/sections/gradebook` | Full |
-| 14 Encoding + formula configuration | gradebook (encoding) + `instructor/sections/formulas` | Partial: formula editor is a validated JSON textarea, not a structured component editor |
+| 14 Encoding + formula configuration | gradebook (encoding) + `instructor/sections/formulas` | Full (structured component editor rows + add/remove + weight-total guard + JSON preview, `<noscript>` fallback) |
 | 15 Submission + attestation | Submission panel inside the gradebook | Partial: embedded in screen 13, not a separate confirmation screen |
 | 16 Grade-change request | Correction forms in gradebook | Full |
 | 17 PH recommendation queue | `changes/queue` (PH) | Full |
@@ -91,7 +91,7 @@ Every one of the 24 registry screens has a functional equivalent:
 | 19 Registrar execution | `changes/registrar-approved` | Full (+ step-up partial) |
 | 20 Student portal + history | `student/grades/index|history` | Full |
 | 21 Concern tickets | `student/concerns`, `concerns/show` | Full |
-| 22 Slip management/issuance | `registrar/slips`, `student/slips` | Partial: issuance is POST-route only (no issue form); re-downloads omit QR by design |
+| 22 Slip management/issuance | `registrar/slips`, `student/slips` | Full: issue form (student + term) on `registrar/slips` calling `POST /registrar/slips`; re-downloads omit QR by design (raw token never stored) |
 | 23 Public verification | `slips/verify` | Full (status-colored per §9.6) |
 | 24 Ledger verification + audit explorer | `ledger/verify`, `auditor/security-events` | Full |
 
@@ -109,25 +109,34 @@ verify page (text-first everywhere else), simplified mobile collapse (no
 drawer). A visual redesign pass (icons, chips, structured formula editor,
 dedicated attestation screen, slip-issue form) is the recommended next UI task.
 
-## 4. Implementation gaps found by this audit
+## 4. Implementation gaps found by this audit — status after the 2026-12-25 solo pass
 
-1. **`GRADE_CHANGE_APPROVED` ledger event not emitted** (FR-13/Stage 7). Blueprint
-   ledger-event registry includes it; decisions live in `grade_change_approvals`
-   + audit only. Fix: append the event in the approval transaction (Dean/VPAA
-   approve paths) using the existing chain-append pattern; update workflow tests
-   (event counts 1→2 on the happy path). Small, well-understood change.
-2. **Slip issuance has no UI form** (Screen 22). Add student/term selectors to
-   `registrar/slips/index` posting to the existing issue route.
-3. **Formula editor is a JSON textarea** (Screen 14). Structured per-component
-   editor is a frontend enhancement; validation already server-side.
-4. **Attestation is embedded, not a dedicated confirmation screen** (Screen 15).
-   Functionally complete; blueprint screen fidelity only.
-5. **Design polish**: Lucide icons, status chips beyond alerts/verify, drawer
-   navigation on tablets — cosmetic, planned per `DESIGN.md` deviations.
-6. **Human-gated items** (unchanged): real-authenticator WebAuthn ceremony,
-   manual screen-reader audit, human UAT sign-off, SEAIT policy gates
-   (rounding, INC rules, slip-disclosure privacy approval, Program Head mapping),
-   off-host restore with exported certificate, production-rate load testing.
+1. **`GRADE_CHANGE_APPROVED` ledger event not emitted** — **RESOLVED 2026-12-25.** Final
+   Dean/VPAA APPROVE now appends the event in the same transaction inside
+   `usp_RecordGradeChangeDecision` (ownership chain, optional ledger params). Workflow + E2E
+   tests assert the 3-event happy chain GRADE_SUBMITTED → GRADE_CHANGE_APPROVED →
+   GRADE_CHANGE_APPLIED. `totp_action_hash` binding remains a separate `[OPEN]` item.
+2. **Slip issuance has no UI form** — **RESOLVED 2026-12-25.** `POST /registrar/slips`
+   (`registrar.slips.store`) + "Issue a grade slip" form (student/term selectors, PDF opens in
+   a new tab) on `registrar/slips/index`; `SlipsAndPortalTest` 6 tests.
+3. **Formula editor is a JSON textarea** — **RESOLVED 2026-12-25.** Structured component rows
+   (add/remove, code/label/max/weight, weight total in exact hundredths with submit guard, JSON
+   preview) in `partials/formula-components.blade.php` + `public/js/formula-editor.js`, with a
+   `<noscript>` JSON fallback; server validation unchanged; browser-verified JS logic.
+4. **Attestation is embedded, not a dedicated confirmation screen** (Screen 15) — open,
+   cosmetic (functionally complete).
+5. **Design polish** (Lucide icons, status chips beyond alerts/verify, tablet drawer) — open,
+   cosmetic, per `DESIGN.md` deviations.
+6. **Certificate-portability restore drill** — **EXECUTED 2026-12-25** (export cert+key → drop
+   cert → restore fails → re-import → verify + disposable restore 18/27 → cleanup; see
+   `BACKUP_RESTORE_DRILL.md`). Off-host *second-server* restore still not executed.
+7. Local CI gate `scripts/ci.ps1` (Pint test-mode, suite, composer audit, test-DB restore,
+   browser smoke) — **EXECUTED exit 0**. An independently configured runner (GitHub Actions)
+   is still open.
+8. **Human-gated / open (unchanged):** real-authenticator WebAuthn ceremony, manual
+   screen-reader audit, human UAT sign-off, SEAIT policy gates (rounding, INC rules,
+   slip-disclosure privacy approval, Program Head mapping), production-rate load testing,
+   `totp_action_hash` binding, cross-device session revocation, true second-host restore.
 
 ## 5. Cross-cutting checks re-verified
 
@@ -142,10 +151,10 @@ dedicated attestation screen, slip-issue form) is the recommended next UI task.
 
 ## 6. Method and re-run note
 
-Commands behind this audit: `php artisan route:list --except-vendor` (89),
+Commands behind this audit: `php artisan route:list --except-vendor` (89 at first audit,
+90 after the slip issue form route),
 view/controller inventories, `sqlcmd` object counts on `bakas`, headless-Chrome
 screenshots + axe-core runs (see `VISUAL_VERIFICATION.md`), and
-`php artisan test --compact`. Suite count cited (141 tests / 1017 assertions) is
-from the run immediately before this audit's design changes; the suite was
-re-run after the restyle with the same count unless a failure was found and fixed
-(see commit message for this audit).
+`php artisan test --compact`. Suite count cited (143 tests / 1043 assertions) is from
+`scripts/ci.ps1` (exit 0) after the 2026-12-25 solo pass that resolved gaps 1–3 and 6–7
+(commit messages for that pass).

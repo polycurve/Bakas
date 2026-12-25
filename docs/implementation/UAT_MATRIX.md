@@ -4,7 +4,7 @@ Date: 2026-12-25. Automated UAT evidence mapped to executable tests. **This is a
 verification with synthetic data, not human user-acceptance sign-off.** Human UAT with SEAIT
 personnel remains a prerequisite before institutional use.
 
-Full suite after this matrix: `php artisan test --compact` → **141 passed, 1017 assertions**
+Full suite after this matrix: `php artisan test --compact` → **143 passed, 1043 assertions**
 (SQL Server `bakas_test`, exit 0); Pint passed; `composer audit` clean; `npm audit` 0.
 
 ## End-to-end lifecycle drill
@@ -42,7 +42,7 @@ continuous HTTP lifecycle on a freshly migrated database (also executed against 
 | FR-10 | Program Head recommendation | `Changes/GradeChangeWorkflowTest` | Implemented |
 | FR-11 | College Dean approval | `Changes/GradeChangeWorkflowTest` | Implemented |
 | FR-12 | VPAA post-deadline decision | `Changes/GradeChangeWorkflowTest` | Implemented |
-| FR-13 | Apply approved correction | `Changes/GradeChangeWorkflowTest`, `EndToEndWorkflowTest` | Implemented (GRADE_CHANGE_APPROVED ledger event not emitted — recorded) |
+| FR-13 | Apply approved correction | `Changes/GradeChangeWorkflowTest`, `EndToEndWorkflowTest` | Implemented (GRADE_CHANGE_APPROVED ledger event now emitted on final approval; `totp_action_hash` binding still NULL) |
 | FR-14 | Student own grades/history | `Stage8/SlipsAndPortalTest` (5), `EndToEndWorkflowTest` | Implemented |
 | FR-15 | Issue term grade slip | `Stage8/SlipsAndPortalTest`, `EndToEndWorkflowTest` | Implemented (no issue UI form; re-download omits QR — recorded) |
 | FR-16 | Public slip verification | `Stage8/SlipsAndPortalTest`, `EndToEndWorkflowTest` | Implemented (minimal disclosure; SEAIT/Privacy approval pending) |

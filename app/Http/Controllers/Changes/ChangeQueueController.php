@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Changes;
 
 use App\Http\Controllers\Controller;
 use App\Support\Auth\TotpService;
+use App\Support\Ledger\CanonicalJson;
+use App\Support\Ledger\LedgerCrypto;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -11,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -47,7 +50,10 @@ class ChangeQueueController extends Controller
         's.college_dean_user_id',
     ];
 
-    public function __construct(private readonly TotpService $totp) {}
+    public function __construct(
+        private readonly TotpService $totp,
+        private readonly LedgerCrypto $crypto,
+    ) {}
 
     public function programHead(Request $request): View
     {
@@ -202,17 +208,101 @@ class ChangeQueueController extends Controller
 
         $verifiedAtDb = Carbon::now('UTC')->format('Y-m-d H:i:s.u');
 
+        // Final approval (College Dean / VPAA APPROVE) seals a
+        // GRADE_CHANGE_APPROVED ledger event inside the same transaction;
+        // usp_RecordGradeChangeDecision appends it via the ownership chain,
+        // mirroring usp_ApplyApprovedGradeChange. RECOMMEND/REJECT append
+        // nothing (decisions still recorded in grade_change_approvals).
+        $ledgerEvent = null;
+
+        if ($validated['decision'] === 'APPROVE') {
+            $row = DB::table('grade_change_requests as r')
+                ->join('grade_entries as ge', 'ge.grade_entry_id', '=', 'r.grade_entry_id')
+                ->join('enrollments as e', 'e.enrollment_id', '=', 'ge.enrollment_id')
+                ->where('r.change_request_id', $changeRequest)
+                ->first([
+                    'r.grade_entry_id',
+                    'r.proposed_mark_type',
+                    'r.proposed_percentage_raw',
+                    'r.proposed_percentage_normalized',
+                    'r.proposed_grade',
+                    'ge.entry_state',
+                    'e.enrollment_id',
+                ]);
+
+            abort_if($row === null, 404);
+
+            $head = DB::selectOne('SELECT last_sequence, last_hash FROM dbo.ledger_head WHERE head_id = 1');
+            $sequence = ((int) ($head->last_sequence ?? 0)) + 1;
+            $previousHash = is_string($head->last_hash ?? null) && strlen((string) $head->last_hash) === 32
+                ? (string) $head->last_hash
+                : LedgerCrypto::ZERO_HASH;
+
+            $keyVersion = $this->crypto->activeKeyVersion();
+            $now = Carbon::now('UTC');
+
+            $payload = [
+                'change_request_id' => $changeRequest,
+                'grade_entry_id' => (int) $row->grade_entry_id,
+                'enrollment_id' => (int) $row->enrollment_id,
+                'decision' => 'APPROVE',
+                'approver_role_code' => (string) $user->role_code,
+                'mark_type' => (string) $row->proposed_mark_type,
+                'percentage_raw' => $row->proposed_percentage_raw !== null ? (string) $row->proposed_percentage_raw : null,
+                'percentage_normalized' => $row->proposed_percentage_normalized !== null ? (string) $row->proposed_percentage_normalized : null,
+                'seait_grade' => $row->proposed_grade !== null ? (string) $row->proposed_grade : null,
+                'entry_state' => (string) $row->entry_state,
+            ];
+
+            $envelope = [
+                'schema_version' => LedgerCrypto::SCHEMA_VERSION,
+                'sequence_no' => $sequence,
+                'event_id' => (string) Str::uuid(),
+                'event_type' => 'GRADE_CHANGE_APPROVED',
+                'aggregate_type' => 'grade_entry',
+                'aggregate_id' => (int) $row->grade_entry_id,
+                'actor_user_id' => (int) $user->user_id,
+                'recorded_at_utc' => $now->format('Y-m-d\TH:i:s.u\Z'),
+                'key_version' => $keyVersion,
+                'payload' => $payload,
+            ];
+
+            $canonicalBytes = CanonicalJson::encode($envelope);
+
+            $ledgerEvent = [
+                'event_id' => $envelope['event_id'],
+                'recorded_at_db' => $now->format('Y-m-d H:i:s.u'),
+                'canonical_hex' => '0x'.bin2hex($canonicalBytes),
+                'entry_hash_hex' => '0x'.bin2hex($this->crypto->entryHash($keyVersion, $previousHash, $canonicalBytes)),
+                'key_version' => $keyVersion,
+                'expected_previous_sequence' => $sequence - 1,
+            ];
+        }
+
         try {
-            DB::transaction(function () use ($user, $changeRequest, $validated, $step, $verifiedAtDb): void {
+            DB::transaction(function () use ($user, $changeRequest, $validated, $step, $verifiedAtDb, $ledgerEvent): void {
                 DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$user->user_id, $step]);
 
                 DB::select(
                     'DECLARE @id BIGINT;
                      EXEC dbo.usp_RecordGradeChangeDecision
                         @actor_user_id = ?, @change_request_id = ?, @decision = ?, @decision_reason = ?, @totp_verified_at_utc = ?,
-                        @totp_action_hash = NULL, @approval_id = @id OUTPUT;
+                        @totp_action_hash = NULL, @event_id = ?, @recorded_at_utc = ?, @canonical_event_bytes_hex = ?,
+                        @entry_hash_hex = ?, @key_version = ?, @expected_previous_sequence = ?, @approval_id = @id OUTPUT;
                      SELECT @id AS approval_id;',
-                    [$user->user_id, $changeRequest, $validated['decision'], $validated['decision_reason'], $verifiedAtDb]
+                    [
+                        $user->user_id,
+                        $changeRequest,
+                        $validated['decision'],
+                        $validated['decision_reason'],
+                        $verifiedAtDb,
+                        $ledgerEvent['event_id'] ?? null,
+                        $ledgerEvent['recorded_at_db'] ?? null,
+                        $ledgerEvent['canonical_hex'] ?? null,
+                        $ledgerEvent['entry_hash_hex'] ?? null,
+                        $ledgerEvent['key_version'] ?? null,
+                        $ledgerEvent['expected_previous_sequence'] ?? null,
+                    ]
                 );
             });
         } catch (QueryException $e) {
@@ -224,6 +314,10 @@ class ChangeQueueController extends Controller
 
             if (str_contains($message, 'Maker-checker')) {
                 throw ValidationException::withMessages(['decision' => 'Maker-checker violation: the requester cannot decide their own request.']);
+            }
+
+            if (str_contains($message, 'Ledger head changed concurrently')) {
+                throw ValidationException::withMessages(['decision' => 'The ledger was updated concurrently. Please try again.']);
             }
 
             if (str_contains($message, 'already recorded a decision')) {

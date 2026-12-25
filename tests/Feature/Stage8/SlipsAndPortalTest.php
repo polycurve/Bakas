@@ -309,4 +309,40 @@ class SlipsAndPortalTest extends TestCase
             ->get('/student/slips/'.$slipId.'/pdf')->assertForbidden();
         $this->actingAs($ctx['student'])->withSession($this->activeSession())->get('/registrar/slips')->assertForbidden();
     }
+
+    public function test_registrar_can_issue_a_slip_from_the_slips_page_form(): void
+    {
+        $ctx = $this->buildScenario();
+        $registrar = $this->makeUser('REGISTRAR');
+
+        $this->actingAs($registrar)->withSession($this->activeSession())
+            ->get('/registrar/slips')
+            ->assertOk()
+            ->assertSee('Issue a grade slip')
+            ->assertSee('name="student_user_id"', false)
+            ->assertSee('name="term_id"', false);
+
+        $response = $this->actingAs($registrar)->withSession($this->activeSession())
+            ->post('/registrar/slips', [
+                'student_user_id' => $ctx['student']->user_id,
+                'term_id' => $ctx['termId'],
+            ]);
+
+        $response->assertOk();
+        $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+        $this->assertDatabaseHas('grade_slips', [
+            'student_user_id' => $ctx['student']->user_id,
+            'term_id' => $ctx['termId'],
+            'slip_status' => 'VALID',
+            'version_no' => 1,
+        ]);
+
+        // A non-student selection is rejected by validation.
+        $this->actingAs($registrar)->withSession($this->activeSession())
+            ->post('/registrar/slips', [
+                'student_user_id' => $registrar->user_id,
+                'term_id' => $ctx['termId'],
+            ])->assertSessionHasErrors('student_user_id');
+    }
 }

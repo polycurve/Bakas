@@ -121,7 +121,7 @@ the site. Then open `http://bakas.test/health` — it should report the database
 BAKAS is a **working prototype using synthetic data only**. The full grade lifecycle —
 structure, gradebook, attested submission, corrections, student portal, slips with public
 verification, ledger verification, and audit views — is implemented and covered by an
-automated test suite (141 tests). It is **not production-ready or certified**: several
+automated test suite (143 tests). It is **not production-ready or certified**: several
 institutional policy decisions remain open (for example grade-rounding confirmation,
 incomplete-mark rules, and approval for public slip disclosure), and final human testing
 with a real authenticator and screen reader is still pending. See

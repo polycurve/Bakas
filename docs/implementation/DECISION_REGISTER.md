@@ -162,9 +162,12 @@ Nothing below is resolved by this document; implementation must keep gated items
     version 'SEAIT-T7-2-HALFUP-V1'. ROUND_HALF_UP to one decimal remains [OPEN]/[NEW] pending
     Registrar confirmation (see gate item 2).
 36. **[OPEN] gradebook UI limitations.** Formula editor is a JSON textarea (no per-component dynamic
-    UI); multiple formula versions can remain is_active=1 and the gradebook picks the highest
+    UI) — **superseded 2026-12-25: structured component editor (rows + add/remove + weight total
+    + JSON preview) implemented in `public/js/formula-editor.js` + `formulas.blade.php` with a
+    `<noscript>` JSON textarea fallback; server contract unchanged; test
+    `GradebookTest::test_formulas_page_offers_structured_component_editor`**; multiple formula versions can remain is_active=1 and the gradebook picks the highest
     version_no; locked_at_utc is only checked, never set by the procedure; GWA/honors calculation
-    deferred (policy pending per blueprint); grade submission not wired to UI (Stage 6).
+    deferred (policy pending per blueprint); grade submission wired in Stage 6.
 37. **[NEW] ledger envelope conventions.** Schema name 'BAKAS-LEDGER-EVENT-V1'; domain prefix
     "BAKAS-LEDGER-V1\n"; entryHash = HMAC-SHA-256(key, prefix || P32 || "\n" || canonical bytes);
     genesis previous_hash = 32 zero bytes; GRADE_SUBMITTED payload fields grade_entry_id/
@@ -178,10 +181,17 @@ Nothing below is resolved by this document; implementation must keep gated items
     tests; GRADE_CHANGE_APPROVED/APPLIED and slip ledger events pending Stages 7–8; grade entries
     remain SUBMITTED after sheet submission (no invented automatic FINAL release per the [OPEN]
     SUBMITTED-vs-FINAL decision, item 10).
-40. **[OPEN] GRADE_CHANGE_APPROVED ledger event is not emitted.** Approval decisions are recorded in
-    grade_change_approvals + audit_logs instead; only GRADE_CHANGE_APPLIED is appended to the ledger
-    (inside usp_ApplyApprovedGradeChange). Approvals' totp_action_hash is passed NULL (the fresh TOTP
-    timestamp is recorded; action-hash binding is not computed).
+40. **[RESOLVED 2026-12-25] GRADE_CHANGE_APPROVED ledger event.** Final approval (College Dean /
+    VPAA APPROVE) now seals a `GRADE_CHANGE_APPROVED` event inside the same transaction:
+    `usp_RecordGradeChangeDecision` gained optional ledger parameters and appends via
+    `dbo.usp_AppendLedgerEvent` through the ownership chain (mirroring
+    `usp_ApplyApprovedGradeChange`; runtime login still cannot execute the appender).
+    RECOMMEND/REJECT append nothing. Payload: change_request_id, grade_entry_id, enrollment_id,
+    decision, approver_role_code, mark_type, proposed values, entry_state. `totp_action_hash`
+    remains NULL (fresh TOTP timestamp is recorded; action-hash binding not computed — still
+    [OPEN] separately). Happy-path ledger is now GRADE_SUBMITTED → GRADE_CHANGE_APPROVED →
+    GRADE_CHANGE_APPLIED (verified in GradeChangeWorkflowTest incl. VPAA route, and
+    EndToEndWorkflowTest).
 41. **[OPEN] change-request evidence is a text reference only** (evidence_reference field; private
     evidence upload with malware scan is Stage 9). WebAuthn browser ceremony JS still not built — the
     step-up marker is verified server-side in tests only.
@@ -201,10 +211,11 @@ Nothing below is resolved by this document; implementation must keep gated items
     GRADE" lines; no grades, names, or student numbers are published; throttle:30,1 and
     Cache-Control no-store / Referrer-Policy no-referrer headers. SEAIT/Privacy Officer approval
     (gate item 9) is still required before institutional use.
-45. **[OPEN] slip delivery and rendering limitations.** No slip-issue UI form (registry POST route
-    registrar.slips.issue only); Dompdf/QR rendering tested at %PDF level only (no visual/QR-scan
-    verification); WebAuthn browser ceremony JS pending (step-up markers verified server-side in
-    tests); slip signing key rotation not exercised; dev signing key in local gitignored env.
+45. **[OPEN] slip delivery and rendering limitations.** No slip-issue UI form — **superseded
+    2026-12-25: `POST /registrar/slips` (`registrar.slips.store`) + "Issue a grade slip" form
+    (student + term dropdowns, PDF opens in a new tab) on `registrar/slips/index`; test in
+    `SlipsAndPortalTest::test_registrar_can_issue_a_slip_from_the_slips_page_form`**; Dompdf/QR rendering was verified visually + decoded by zxing-cpp and QR is now a GD PNG
+    (`VISUAL_VERIFICATION.md`); WebAuthn browser ceremony JS built; slip signing key rotation not exercised; dev signing key in local gitignored env.
 46. **[OPEN] Stage 9 remaining items and Stage 10 pending.** Stage 9 (PARTIAL, commit 8955e1b)
     delivered the ledger verification + auditor security-event views, but still open: malware
     scanning of evidence uploads (not available on this machine; not wired — evidence uploads
@@ -284,3 +295,26 @@ Nothing below is resolved by this document; implementation must keep gated items
     Headless-Chrome browser smoke is repeatable via `scripts/browser-smoke.ps1` (exit 0
     locally). Still open: real-authenticator ceremony, manual screen-reader audit, CI
     browser suite, off-host restore, production-rate load test, human UAT.
+54. **[NEW] Solo pass 2026-12-25 (items 36/40/45 resolved + cert-portability drill + CI gate).**
+    - `GRADE_CHANGE_APPROVED` ledger event emitted on final Dean/VPAA APPROVE inside
+      `usp_RecordGradeChangeDecision` (same transaction, ownership chain; optional params keep
+      existing callers/no-event RECOMMEND valid). Workflow + E2E tests assert the 3-event happy
+      chain (SUBMITTED → APPROVED → APPLIED). `totp_action_hash` binding still [OPEN] (item 40).
+    - Slip issue form + `POST /registrar/slips` (`registrar.slips.store`) shipped.
+    - Structured formula editor (rows, add/remove, weight total in integer hundredths, JSON
+      preview, noscript fallback; JS verified in Chromium: 30/30/40 → 10000 hundredths,
+      33.33/33.33/33.34 → 10000, blank rows skipped).
+    - **Certificate-portability restore drill executed** (see `BACKUP_RESTORE_DRILL.md` addendum):
+      fresh AES-256 encrypted backup → export cert + private key (password never recorded) →
+      DROP CERTIFICATE → VERIFYONLY fails with "Cannot find server certificate …" (expected) →
+      CREATE CERTIFICATE FROM FILE + PRIVATE KEY from the exported files → verify valid →
+      restore to disposable DB (18 tables / 27 procedures, head 0) → dropped. Temp cert export
+      files + .bak removed (needed SQL Server–owned file deletion via xp_cmdshell temporarily
+      enabled, then disabled: `value_in_use = 0`; password stash deleted before file deletion).
+    - **`scripts/ci.ps1`** local CI gate executed end-to-end, exit 0: Pint test-mode, full
+      PHPUnit suite, composer audit, bakas_test migrate + provisioning 02 + gate 03, browser
+      smoke (headless Chrome). Suite after pass: **143 tests / 1043 assertions**.
+    - Still human-gated/open: real-authenticator WebAuthn ceremony, manual screen-reader
+      audit, human UAT sign-off, SEAIT policy gates (rounding, INC rules, slip-disclosure
+      privacy approval, PH mapping), independently configured CI runner, production-rate load
+      test, `totp_action_hash` binding, cross-device session revocation.

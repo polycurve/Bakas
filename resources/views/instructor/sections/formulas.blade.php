@@ -12,20 +12,38 @@
     <p class="note">
         Conversion assumption: ROUND_HALF_UP to one decimal (tentative; Registrar confirmation pending).
         A formula version locks once any grade using it is submitted — create a new version instead of
-        editing a locked one.
+        editing a locked one. Component weights must total exactly 100.00%.
     </p>
 
     @if (isset($section))
         <p><a href="{{ route('instructor.sections.gradebook', $section->section_id) }}">Back to gradebook</a></p>
 
-        <form method="POST" action="{{ route('instructor.sections.formulas.store', $section->section_id) }}">
+        @php
+            $defaultDefinition = '{"formula_type":"WEIGHTED_COMPONENTS","components":[{"code":"QUIZZES","label":"Quizzes","maximum_score":"100.00","weight_percent":"30.00"},{"code":"OUTPUTS","label":"Outputs","maximum_score":"100.00","weight_percent":"30.00"},{"code":"EXAMS","label":"Exams","maximum_score":"100.00","weight_percent":"40.00"}]}';
+            $decodedCreate = json_decode((string) old('definition_json', $defaultDefinition), true);
+            $createComponents = is_array($decodedCreate['components'] ?? null) ? $decodedCreate['components'] : [];
+            if ($createComponents === []) {
+                $createComponents = [['code' => '', 'label' => '', 'maximum_score' => '', 'weight_percent' => '']];
+            }
+        @endphp
+
+        <form method="POST" action="{{ route('instructor.sections.formulas.store', $section->section_id) }}" data-formula-editor>
             @csrf
 
             <label for="formula_name">Formula name</label>
             <input id="formula_name" name="formula_name" type="text" required maxlength="120" value="{{ old('formula_name') }}">
 
-            <label for="definition_json">Definition (JSON)</label>
-            <textarea id="definition_json" name="definition_json" required rows="10">{{ old('definition_json', '{"formula_type":"WEIGHTED_COMPONENTS","components":[{"code":"QUIZZES","label":"Quizzes","maximum_score":"100.00","weight_percent":"30.00"},{"code":"OUTPUTS","label":"Outputs","maximum_score":"100.00","weight_percent":"30.00"},{"code":"EXAMS","label":"Exams","maximum_score":"100.00","weight_percent":"40.00"}]}') }}</textarea>
+            @include('instructor.sections.partials.formula-components', [
+                'components' => $createComponents,
+                'idPrefix' => 'create',
+            ])
+
+            <input type="hidden" name="definition_json" value="{{ old('definition_json', $defaultDefinition) }}">
+
+            <noscript>
+                <label for="definition_json">Definition (JSON)</label>
+                <textarea id="definition_json" name="definition_json" required rows="10">{{ old('definition_json', $defaultDefinition) }}</textarea>
+            </noscript>
 
             <button type="submit">Create formula version</button>
         </form>
@@ -44,7 +62,15 @@
             <pre>{{ $version->definition_json }}</pre>
 
             @if ($version->editable)
-                <form method="POST" action="{{ route('instructor.formula-versions.update', $version->formula_version_id) }}">
+                @php
+                    $decodedVersion = json_decode((string) old('definition_json', $version->definition_json), true);
+                    $versionComponents = is_array($decodedVersion['components'] ?? null) ? $decodedVersion['components'] : [];
+                    if ($versionComponents === []) {
+                        $versionComponents = [['code' => '', 'label' => '', 'maximum_score' => '', 'weight_percent' => '']];
+                    }
+                @endphp
+
+                <form method="POST" action="{{ route('instructor.formula-versions.update', $version->formula_version_id) }}" data-formula-editor>
                     @method('PATCH')
                     @csrf
 
@@ -52,13 +78,28 @@
                     <input id="formula_name_{{ $version->formula_version_id }}" name="formula_name" type="text"
                            required maxlength="120" value="{{ old('formula_name', $version->formula_name) }}">
 
-                    <label for="definition_json_{{ $version->formula_version_id }}">Definition (JSON)</label>
-                    <textarea id="definition_json_{{ $version->formula_version_id }}" name="definition_json"
-                              required rows="8">{{ old('definition_json', $version->definition_json) }}</textarea>
+                    @include('instructor.sections.partials.formula-components', [
+                        'components' => $versionComponents,
+                        'idPrefix' => 'version_'.$version->formula_version_id,
+                    ])
+
+                    <input type="hidden" name="definition_json" value="{{ old('definition_json', $version->definition_json) }}">
+
+                    <noscript>
+                        <label for="definition_json_{{ $version->formula_version_id }}">Definition (JSON)</label>
+                        <textarea id="definition_json_{{ $version->formula_version_id }}" name="definition_json"
+                                  required rows="8">{{ old('definition_json', $version->definition_json) }}</textarea>
+                    </noscript>
 
                     <button type="submit">Save version</button>
                 </form>
             @endif
         @endforeach
     @endif
+
+    @once
+        @push('scripts')
+            <script src="{{ asset('js/formula-editor.js') }}" defer></script>
+        @endpush
+    @endonce
 @endsection

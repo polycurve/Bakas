@@ -167,3 +167,18 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
   manual captures). Usable in CI on any Chrome-equipped runner.
 - **Suite after addendum 3:** `php artisan test --compact` → **141 passed, 1017 assertions**;
   Pint passed; `bakas_test` restored (18 tables / 27 procedures, 26 grants).
+
+## Addendum 4 (2026-12-25 solo pass)
+
+- GRADE_CHANGE_APPROVED ledger event now emitted on final Dean/VPAA approval (same transaction
+  in `usp_RecordGradeChangeDecision`, ownership chain); tests assert SUBMITTED → APPROVED →
+  APPLIED.
+- Slip issue UI form (`POST /registrar/slips`) and structured formula editor (component rows,
+  weight-total guard in integer hundredths, JSON preview, noscript fallback) shipped; editor JS
+  verified in Chromium (`BakasFormula.buildDefinition` skips blank rows; 30/30/40 → 10000;
+  33.33/33.33/33.34 → 10000).
+- Certificate-portability restore drill executed (see `BACKUP_RESTORE_DRILL.md`): backup →
+  export cert+key → drop cert → verify fails → re-import → verify valid → disposable restore
+  (18/27, head 0) → cleanup.
+- `scripts/ci.ps1` executed exit 0: Pint --test, full suite **143 passed, 1043 assertions**,
+  composer audit, bakas_test restore, browser smoke. `bakas_test` restored (18/27, 26 grants).

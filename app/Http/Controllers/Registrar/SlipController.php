@@ -9,6 +9,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class SlipController extends Controller
@@ -33,7 +35,17 @@ class SlipController extends Controller
                 'gs.revocation_reason',
             ]);
 
-        return view('registrar.slips.index', ['slips' => $slips]);
+        return view('registrar.slips.index', [
+            'slips' => $slips,
+            'students' => DB::table('users')
+                ->where('role_code', 'STUDENT')
+                ->where('is_active', 1)
+                ->orderBy('display_name')
+                ->get(['user_id', 'display_name', 'student_number']),
+            'terms' => DB::table('academic_terms')
+                ->orderByDesc('starts_on')
+                ->get(['term_id', 'term_code', 'semester_name']),
+        ]);
     }
 
     /**
@@ -42,7 +54,34 @@ class SlipController extends Controller
      */
     public function issue(Request $request, int $student, int $term): Response
     {
-        $result = $this->slips->issue($request->user(), $student, $term);
+        return $this->issueResponse($request, $student, $term);
+    }
+
+    /**
+     * Form convenience endpoint for the slips page (same issuance as
+     * issue(), selected by student/term dropdowns instead of URL params).
+     */
+    public function store(Request $request): Response
+    {
+        $validated = $request->validate([
+            'student_user_id' => ['required', 'integer', Rule::exists('users', 'user_id')->where('role_code', 'STUDENT')],
+            'term_id' => ['required', 'integer', 'exists:academic_terms,term_id'],
+        ]);
+
+        return $this->issueResponse($request, (int) $validated['student_user_id'], (int) $validated['term_id']);
+    }
+
+    private function issueResponse(Request $request, int $student, int $term): Response
+    {
+        try {
+            $result = $this->slips->issue($request->user(), $student, $term);
+        } catch (ValidationException $e) {
+            $messages = $e->errors();
+            if (isset($messages['student'])) {
+                throw ValidationException::withMessages(['student_user_id' => $messages['student']]);
+            }
+            throw $e;
+        }
 
         return response($result['pdf'], 200, [
             'Content-Type' => 'application/pdf',

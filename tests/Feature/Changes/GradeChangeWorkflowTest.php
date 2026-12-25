@@ -199,6 +199,16 @@ class GradeChangeWorkflowTest extends TestCase
         $this->decide($ctx['dean'], 'college-dean-decision', $requestId, 'APPROVE')->assertRedirect(route('changes.show', $requestId));
         $this->assertSame('APPROVED', DB::table('grade_change_requests')->where('change_request_id', $requestId)->value('request_status'));
 
+        // Final approval seals a GRADE_CHANGE_APPROVED ledger event (seq 1);
+        // the earlier RECOMMEND appended nothing.
+        $approvedEvents = DB::table('grade_ledger')->orderBy('sequence_no')->get();
+        $this->assertCount(1, $approvedEvents);
+        $this->assertSame('GRADE_CHANGE_APPROVED', $approvedEvents[0]->event_type);
+        $this->assertSame(1, (int) $approvedEvents[0]->sequence_no);
+        $this->assertSame($ctx['entryId'], (int) $approvedEvents[0]->aggregate_id);
+        $approvedChain = app(LedgerVerifier::class)->verifyChain();
+        $this->assertTrue($approvedChain['valid'], implode(' | ', $approvedChain['errors']));
+
         $approvals = DB::table('grade_change_approvals')->where('change_request_id', $requestId)->orderBy('step_no')->get();
         $this->assertCount(2, $approvals);
         $this->assertSame('PROGRAM_HEAD', $approvals[0]->required_role_code);
@@ -242,9 +252,12 @@ class GradeChangeWorkflowTest extends TestCase
         $this->assertSame('1.4', (string) $entry->seait_grade);
 
         $ledger = DB::table('grade_ledger')->orderBy('sequence_no')->get();
-        $this->assertCount(1, $ledger);
-        $this->assertSame('GRADE_CHANGE_APPLIED', $ledger[0]->event_type);
-        $this->assertSame($ctx['entryId'], (int) $ledger[0]->aggregate_id);
+        $this->assertCount(2, $ledger);
+        $this->assertSame('GRADE_CHANGE_APPROVED', $ledger[0]->event_type);
+        $this->assertSame(1, (int) $ledger[0]->sequence_no);
+        $this->assertSame('GRADE_CHANGE_APPLIED', $ledger[1]->event_type);
+        $this->assertSame(2, (int) $ledger[1]->sequence_no);
+        $this->assertSame($ctx['entryId'], (int) $ledger[1]->aggregate_id);
 
         $chain = app(LedgerVerifier::class)->verifyChain();
         $this->assertTrue($chain['valid'], implode(' | ', $chain['errors']));
@@ -271,6 +284,7 @@ class GradeChangeWorkflowTest extends TestCase
         $approval = DB::table('grade_change_approvals')->where('change_request_id', $requestId)->first();
         $this->assertSame('VPAA', $approval->required_role_code);
         $this->assertSame('APPROVE', $approval->decision);
+        $this->assertDatabaseHas('grade_ledger', ['event_type' => 'GRADE_CHANGE_APPROVED', 'aggregate_id' => $ctx['entryId']]);
     }
 
     public function test_new_requests_are_rejected_after_the_intake_cutoff(): void

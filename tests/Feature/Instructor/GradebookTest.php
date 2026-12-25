@@ -358,4 +358,18 @@ class GradebookTest extends TestCase
             ['mark_type' => 'NUMERIC', 'scores' => ['QUIZZES' => '80', 'OUTPUTS' => '90', 'EXAMS' => '95']]
         )->assertForbidden();
     }
+
+    public function test_formulas_page_offers_structured_component_editor(): void
+    {
+        $ctx = $this->buildSection();
+
+        $this->actingAs($ctx['instructor'])->withSession($this->activeSession())
+            ->get('/instructor/sections/'.$ctx['sectionId'].'/formulas')
+            ->assertOk()
+            ->assertSee('Add component')
+            ->assertSee('data-formula-editor', false)
+            ->assertSee('data-component-row', false)
+            ->assertSee('formula-editor.js', false)
+            ->assertSee('data-weight-total', false);
+    }
 }

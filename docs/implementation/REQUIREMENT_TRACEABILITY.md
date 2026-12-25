@@ -22,9 +22,9 @@ handling and tests work together (implementation prompt §6, Stage 10).
 | FR-10 | Program Head recommendation (pre-deadline) | Academic Approval | grade_change_approvals | Scope/separation tests | Implemented (Stage 7) |
 | FR-11 | College Dean approval (pre-deadline) | Academic Approval | grade_change_approvals | Fresh-TOTP/independence tests | Implemented (Stage 7) |
 | FR-12 | VPAA post-deadline decision | Academic Approval | grade_change_approvals | Intake-cutoff/fresh-TOTP tests | Implemented (Stage 7) |
-| FR-13 | Apply fully approved correction | Grade Application | grade_entries, grade_ledger | Transaction/rowversion/ledger tests | Implemented (GRADE_CHANGE_APPROVED event omitted — Stage 7) |
+| FR-13 | Apply fully approved correction | Grade Application | grade_entries, grade_ledger | Transaction/rowversion/ledger tests | Implemented (GRADE_CHANGE_APPROVED now emitted on final approval; `totp_action_hash` binding NULL) |
 | FR-14 | Student sees own grades/history | Student Grade Portal | grade_entries (scoped) | IDOR/ownership tests | Implemented (Stage 8) |
-| FR-15 | Issue term grade slip | Grade Slip Service | grade_slips | One-current-valid-slip tests | Implemented (no issue UI form; re-download omits QR — Stage 8) |
+| FR-15 | Issue term grade slip | Grade Slip Service | grade_slips | One-current-valid-slip tests | Implemented (slip-issue form at `/registrar/slips`; re-download omits QR) |
 | FR-16 | Public slip verification | Public Verification | grade_slips (hash only) | Disclosure/rate-limit tests | Implemented (SEAIT/Privacy approval pending — Stage 8) |
 | FR-17 | Grade concerns | Concern Ticketing | grade_concern_tickets | Ownership/no-grade-mutation tests | Implemented (Stage 8) |
 | FR-18 | Deadlines / INC-DR tracker | Deadline and Incomplete Mark Tracker | class_sections, grade_entries | No-invented-INC-policy tests | Implemented alert-only (Stage 10 addendum; no INC completion policy invented) |
@@ -437,3 +437,13 @@ implemented (not available on this machine; not wired). Other remaining items un
   no cross-device session revocation; `GRADE_CHANGE_APPROVED` ledger event not emitted;
   off-host restore with exported certificate not executed; human UAT not signed off; policy
   gates `[OPEN]` in `DECISION_REGISTER.md` (items 1–50).
+
+## Addendum 5 - 2026-12-25 solo pass (supersedes several "still open" notes above)
+
+- GRADE_CHANGE_APPROVED ledger event implemented (final Dean/VPAA APPROVE, same transaction, inside usp_RecordGradeChangeDecision; workflow and end-to-end tests assert the 3-event chain SUBMITTED->APPROVED->APPLIED). The older "not emitted" notes in Stage 7 and Stage 10 sections are historical.
+- Slip issue form + POST /registrar/slips shipped (SlipsAndPortalTest 6 tests).
+- Structured formula editor shipped (formula-editor.js + formula-components partial; noscript fallback); server formula contract unchanged.
+- Certificate-portability restore drill executed (export cert+key -> drop cert -> verify fails -> re-import -> verify valid -> disposable restore 18 tables / 27 procedures; see BACKUP_RESTORE_DRILL.md).
+- scripts/ci.ps1 local CI gate executed exit 0 (Pint test-mode, 143 tests / 1043 assertions, composer audit, test-DB restore, browser smoke).
+- Evidence upload scanning wired behind BAKAS_EVIDENCE_SCAN_COMMAND (fail-closed; MALWARE_SCANNING.md); config:cache concurrency mitigation proven (SETUP_GUIDE §7).
+- Still open: real-authenticator WebAuthn ceremony, manual screen-reader audit, human UAT sign-off, SEAIT policy gates, true second-host restore, production-rate load testing, totp_action_hash binding, cross-device session revocation, independent CI runner. See DECISION_REGISTER.md items 51-54.

@@ -1182,6 +1182,12 @@ CREATE OR ALTER PROCEDURE dbo.usp_RecordGradeChangeDecision
     @decision_reason NVARCHAR(2000),
     @totp_verified_at_utc DATETIME2(6),
     @totp_action_hash BINARY(32) = NULL,
+    @event_id UNIQUEIDENTIFIER = NULL,
+    @recorded_at_utc DATETIME2(6) = NULL,
+    @canonical_event_bytes_hex NVARCHAR(MAX) = NULL,
+    @entry_hash_hex NVARCHAR(70) = NULL,
+    @key_version VARCHAR(30) = NULL,
+    @expected_previous_sequence BIGINT = NULL,
     @approval_id BIGINT = NULL OUTPUT
 WITH EXECUTE AS OWNER
 AS
@@ -1203,6 +1209,9 @@ BEGIN
     DECLARE @expected_decision VARCHAR(16);
     DECLARE @next_status VARCHAR(20);
     DECLARE @audit_id BIGINT;
+    DECLARE @seq BIGINT;
+    DECLARE @converted_canonical VARBINARY(MAX);
+    DECLARE @converted_entry_hash BINARY(32);
 
     SELECT @actor_role = role_code,
            @actor_person_key = person_key
@@ -1370,6 +1379,34 @@ BEGIN
     UPDATE dbo.grade_change_requests
     SET request_status = @next_status
     WHERE change_request_id = @change_request_id;
+
+    -- Final approval seals a GRADE_CHANGE_APPROVED ledger event in the same
+    -- transaction (appended via the ownership chain, mirroring
+    -- usp_ApplyApprovedGradeChange). RECOMMEND/REJECT append nothing.
+    IF @decision = 'APPROVE'
+    BEGIN
+        IF @event_id IS NULL OR @recorded_at_utc IS NULL OR @canonical_event_bytes_hex IS NULL
+           OR @entry_hash_hex IS NULL OR @key_version IS NULL OR @expected_previous_sequence IS NULL
+        BEGIN
+            ;THROW 51326, 'Ledger event parameters are required when approving a grade change.', 1;
+        END;
+
+        SET @converted_canonical = CONVERT(VARBINARY(MAX), @canonical_event_bytes_hex, 1);
+        SET @converted_entry_hash = CONVERT(BINARY(32), @entry_hash_hex, 1);
+
+        EXEC dbo.usp_AppendLedgerEvent
+            @event_id = @event_id,
+            @event_type = 'GRADE_CHANGE_APPROVED',
+            @aggregate_type = 'grade_entry',
+            @aggregate_id = @grade_entry_id,
+            @actor_user_id = @actor_user_id,
+            @recorded_at_utc = @recorded_at_utc,
+            @canonical_event_bytes = @converted_canonical,
+            @entry_hash = @converted_entry_hash,
+            @key_version = @key_version,
+            @expected_previous_sequence = @expected_previous_sequence,
+            @sequence_no = @seq OUTPUT;
+    END;
 
     DECLARE @v_target NVARCHAR(100);
     DECLARE @v_details NVARCHAR(MAX);

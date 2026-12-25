@@ -265,6 +265,7 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
     // Registrar grade slips: list, issue, revoke, PDF.
     Route::middleware('role:REGISTRAR')->group(function () {
         Route::get('/registrar/slips', [SlipController::class, 'index'])->name('registrar.slips.index');
+        Route::post('/registrar/slips', [SlipController::class, 'store'])->name('registrar.slips.store');
         Route::post('/registrar/students/{student}/terms/{term}/slips', [SlipController::class, 'issue'])
             ->whereNumber('student')->whereNumber('term')->name('registrar.slips.issue');
         Route::post('/registrar/slips/{slip}/revoke', [SlipController::class, 'revoke'])

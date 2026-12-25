@@ -313,16 +313,17 @@ class EndToEndWorkflowTest extends TestCase
 
         $chain = app(LedgerVerifier::class)->verifyChain();
         $this->assertTrue($chain['valid'], implode(' | ', $chain['errors']));
-        $this->assertSame(2, $chain['events_checked']);
+        $this->assertSame(3, $chain['events_checked']); // SUBMITTED + APPROVED + APPLIED
 
         $reconciliation = app(LedgerVerifier::class)->reconcileCurrentGrades();
         $this->assertSame([], $reconciliation['mismatches']);
 
-        // Student history shows both ledger events for the corrected entry.
+        // Student history shows all ledger events for the corrected entry.
         $this->actingAs($student)->withSession($this->activeSession())
             ->get('/student/grades/'.$entryId.'/history')
             ->assertOk()
             ->assertSee('GRADE_SUBMITTED')
+            ->assertSee('GRADE_CHANGE_APPROVED')
             ->assertSee('GRADE_CHANGE_APPLIED');
 
         // 8. Registrar issues a slip (HTTP PDF stream) and a token-bearing slip for
@@ -362,7 +363,7 @@ class EndToEndWorkflowTest extends TestCase
         // Final chain still valid across all events.
         $finalChain = app(LedgerVerifier::class)->verifyChain();
         $this->assertTrue($finalChain['valid'], implode(' | ', $finalChain['errors']));
-        $this->assertGreaterThanOrEqual(4, $finalChain['events_checked']);
+        $this->assertGreaterThanOrEqual(5, $finalChain['events_checked']);
 
         Storage::disk('local')->delete('evidence/'.$evidenceFileName);
     }

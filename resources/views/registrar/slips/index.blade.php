@@ -5,6 +5,42 @@
 @section('content')
     <h1>Grade slips</h1>
 
+    <section class="panel" aria-labelledby="issue-slip-heading">
+        <h2 id="issue-slip-heading">Issue a grade slip</h2>
+
+        <p class="note">
+            Issuing downloads a PDF slip with its one-time verification link and QR code —
+            that link is shown only in this download. Issuing a new slip supersedes the
+            student's previous valid slip for the term.
+        </p>
+
+        <form method="POST" action="{{ route('registrar.slips.store') }}" target="_blank">
+            @csrf
+
+            <label for="issue_student_user_id">Student</label>
+            <select id="issue_student_user_id" name="student_user_id" required>
+                <option value="">Select a student</option>
+                @foreach ($students as $student)
+                    <option value="{{ $student->user_id }}" @selected((string) old('student_user_id') === (string) $student->user_id)>
+                        {{ $student->display_name }} ({{ $student->student_number ?? 'no student number' }})
+                    </option>
+                @endforeach
+            </select>
+
+            <label for="issue_term_id">Term</label>
+            <select id="issue_term_id" name="term_id" required>
+                <option value="">Select a term</option>
+                @foreach ($terms as $term)
+                    <option value="{{ $term->term_id }}" @selected((string) old('term_id') === (string) $term->term_id)>
+                        {{ $term->term_code }} — {{ $term->semester_name }}
+                    </option>
+                @endforeach
+            </select>
+
+            <button type="submit">Issue grade slip</button>
+        </form>
+    </section>
+
     @if ($slips->isEmpty())
         <p>No grade slips issued yet.</p>
     @else

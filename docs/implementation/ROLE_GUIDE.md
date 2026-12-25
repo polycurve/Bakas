@@ -26,8 +26,9 @@ Date: 2026-12-25. Companion to `FINAL_HANDOVER.md` and `SETUP_GUIDE.md`. Routes 
 
 - **My sections** → `/instructor/sections` (only sections where `instructor_user_id` = you).
 - **Formula versions** → `/instructor/sections/{section}/formulas`: create/update
-  `WEIGHTED_COMPONENTS` JSON (unique component codes, weights must total exactly 100.00).
-  A version becomes non-editable once any SUBMITTED/FINAL entry uses it.
+  `WEIGHTED_COMPONENTS` via the structured component editor (code/label/maximum/weight rows;
+  add/remove; weight total guarded to exactly 100.00%; JSON preview; `<noscript>` JSON
+  textarea fallback). A version becomes non-editable once any SUBMITTED/FINAL entry uses it.
 - **Gradebook** → `/instructor/sections/{section}/gradebook`: save drafts (NUMERIC scores per
   component → raw % scale 8, normalized % 1 decimal, SEAIT Table 7-2 grade; INC/DR store no
   numeric grade).
@@ -72,8 +73,9 @@ Date: 2026-12-25. Companion to `FINAL_HANDOVER.md` and `SETUP_GUIDE.md`. Routes 
   `POST /changes/{id}/apply` — requires an action-bound, one-use **passkey step-up** marker
   (`registrar.apply_grade_change`). Applies atomically, appends `GRADE_CHANGE_APPLIED`, supersedes
   valid slips.
-- Grade slips: `/registrar/slips`; issue `POST /registrar/students/{student}/terms/{term}/slips`
-  (streams PDF with QR + verification link once); revoke `POST /registrar/slips/{slip}/revoke`
+- Grade slips: `/registrar/slips`; issue from the "Issue a grade slip" form (student + term
+  selectors → `POST /registrar/slips`) or `POST /registrar/students/{student}/terms/{term}/slips`
+  (both stream a PDF with QR + verification link once); revoke `POST /registrar/slips/{slip}/revoke`
   (reason + passkey step-up marker `registrar.revoke_slip`); re-download PDF at
   `/registrar/slips/{slip}/pdf` (no QR/verify link on re-download).
 - Ledger verify: `/registrar/ledger/verify` — chain validity + current-grade reconciliation

@@ -65,10 +65,12 @@ C:\laragon\www\Bakas\
 │                         IMPLEMENTATION_STATUS, PROJECT_STRUCTURE, FINAL_HANDOVER,
 │                         BACKUP_RESTORE_DRILL, DISPOSABLE_DB_DRILL, UAT_MATRIX,
 │                         SETUP_GUIDE, ROLE_GUIDE, VISUAL_VERIFICATION, MALWARE_SCANNING
-├── public/               Web root served by Apache (index.php + js/passkey-ceremony.js).
+├── public/               Web root served by Apache (index.php + js/passkey-ceremony.js +
+│                         js/formula-editor.js).
 │                         No reference
 │                         PDFs/DOCX/ZIP copies here — references live outside the webroot.
-├── scripts/              browser-smoke.ps1 (headless-Chrome rendering smoke check)
+├── scripts/              browser-smoke.ps1 (headless-Chrome rendering smoke check),
+│                         ci.ps1 (local CI gate: Pint test + suite + audit + DB restore + smoke)
 ├── resources/            Blade views: layouts/auth.blade.php,
 │                         auth/{login,first-login-password,first-factor-enrollment,
 │                         first-factor-enrollment-acknowledge,two-factor-challenge,
@@ -257,8 +259,11 @@ C:\laragon\www\Bakas\
                           with verify URL, none without; visual/decode verified),
                           Stage10/DeadlineTrackerTest (4 tests / 31 assertions — FR-18
                           deadlines + INC register, late flags, role scoping, 403s),
-                          Stage10/EvidenceScanWiringTest (5 tests / 16 assertions — scanner
-                          disabled/clean/infected/broken/missing-placeholder, fail-closed))
+                          Stage10/EvidenceScanWiringTest (5 tests / 16 assertions - scanner
+                          disabled/clean/infected/broken/missing-placeholder, fail-closed);
+                          updated 2026-12-25: GradeChangeWorkflowTest 8/94 (APPROVED ledger
+                          event), SlipsAndPortalTest 6/78 (issue form), GradebookTest 10/92
+                          (structured editor), EndToEndWorkflowTest 1/87 (3-event chain))
 ├── vendor/ node_modules/ Installed dependencies (gitignored) — includes
 │                         barryvdh/laravel-dompdf 3.1.2 (composer audit clean;
 │                         no migrations added)
