@@ -235,6 +235,7 @@ class GradeChangeWorkflowTest extends TestCase
                 'action' => PasskeyStepUp::ACTION_REGISTRAR_APPLY_CHANGE,
                 'target_id' => (string) $requestId,
                 'nonce' => 'synthetic-nonce',
+                'user_id' => $registrar->user_id,
                 'expires_at' => time() + 300,
                 'verified' => true,
             ],

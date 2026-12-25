@@ -313,6 +313,7 @@ class Stage3CompletionTest extends TestCase
                 'action' => 'admin.mfa_reset',
                 'target_id' => (string) $target->user_id,
                 'nonce' => 'synthetic-nonce',
+                'user_id' => $admin->user_id,
                 'expires_at' => time() + 300,
                 'verified' => true,
             ],

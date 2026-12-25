@@ -265,6 +265,7 @@ class SlipsAndPortalTest extends TestCase
                 'action' => PasskeyStepUp::ACTION_REGISTRAR_REVOKE_SLIP,
                 'target_id' => (string) $second['slip_id'],
                 'nonce' => 'synthetic-nonce',
+                'user_id' => $registrar->user_id,
                 'expires_at' => time() + 300,
                 'verified' => true,
             ],

@@ -121,7 +121,9 @@ class PasskeyController extends Controller
 
         $options = $generate($request->user());
 
-        $request->session()->put('passkey.verification_options', WebAuthn::toJson($options));
+        if (! $this->stepUp->storeVerificationOptions($request, WebAuthn::toJson($options))) {
+            return response()->json(['message' => 'No pending step-up action.'], 409);
+        }
 
         return response()->json([
             'options' => WebAuthn::toBrowserArray($options),
@@ -133,27 +135,73 @@ class PasskeyController extends Controller
         $this->ensureAllowedRole($request);
 
         if (! $this->stepUp->hasPending($request)) {
+            $this->audit->log(
+                $request->user()->user_id,
+                'SECURITY',
+                'PASSKEY_STEPUP_REJECTED',
+                'passkey_step_up',
+                null,
+                'FAILURE',
+                ['reason' => 'no_pending_step_up'],
+            );
+
             return response()->json(['message' => 'No pending step-up action.'], 409);
         }
 
         $request->validate(['credential' => ['required', 'array']]);
 
-        $serializedOptions = $request->session()->pull('passkey.verification_options');
+        $pulled = $this->stepUp->pullVerificationOptions($request);
 
-        if (! is_string($serializedOptions) || $serializedOptions === '') {
-            return response()->json(['message' => 'Passkey verification session expired. Please try again.'], 422);
+        if ($pulled['options'] === null) {
+            $this->audit->log(
+                $request->user()->user_id,
+                'SECURITY',
+                'PASSKEY_STEPUP_REJECTED',
+                'passkey_step_up',
+                null,
+                'FAILURE',
+                ['reason' => (string) $pulled['error']],
+            );
+
+            return response()->json([
+                'message' => 'Passkey verification context is no longer valid. Start the protected action again.',
+            ], 409);
         }
 
         try {
             $credential = WebAuthn::fromJson((string) json_encode($request->input('credential')), PublicKeyCredential::class);
-            $options = WebAuthn::fromJson($serializedOptions, PublicKeyCredentialRequestOptions::class);
+            $options = WebAuthn::fromJson($pulled['options'], PublicKeyCredentialRequestOptions::class);
 
             $verify($credential, $options, $request->user());
         } catch (Throwable) {
+            $this->audit->log(
+                $request->user()->user_id,
+                'SECURITY',
+                'PASSKEY_STEPUP_REJECTED',
+                'passkey_step_up',
+                null,
+                'FAILURE',
+                ['reason' => 'verification_failed'],
+            );
+
             return response()->json(['message' => 'Passkey verification failed.'], 422);
         }
 
-        $this->stepUp->markVerified($request);
+        if (! $this->stepUp->markVerified($request, $pulled['nonce'])) {
+            $this->audit->log(
+                $request->user()->user_id,
+                'SECURITY',
+                'PASSKEY_STEPUP_REJECTED',
+                'passkey_step_up',
+                null,
+                'FAILURE',
+                ['reason' => 'context_changed_during_verification'],
+            );
+
+            return response()->json([
+                'message' => 'Passkey verification context is no longer valid. Start the protected action again.',
+            ], 409);
+        }
 
         return response()->json(['verified' => true]);
     }
