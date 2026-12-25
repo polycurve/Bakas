@@ -23,7 +23,7 @@ slips with QR public verification, and read-only auditor views.
 
 - **18 physical tables** (15 business + `migrations` + `password_reset_tokens` + `passkeys`),
   **27 stored procedures** (26 caller-facing + internal `usp_AppendLedgerEvent`)
-- **`php artisan test --compact` → 136 passed, 1001 assertions** on SQL Server
+- **`php artisan test --compact` → 141 passed, 1017 assertions** on SQL Server
 - `vendor/bin/pint --dirty --format agent` passed; `composer audit` clean; `npm audit` 0
 - Least-privilege SQL role: SELECT + DENY direct DML on business tables; EXECUTE granted on
   exactly the 26 caller-facing procedures via the grant gate
@@ -86,8 +86,9 @@ Health check: `GET /health` → `{"status":"ok","app":"BAKAS","database":"ok","t
   against a real authenticator yet — it needs a secure context (HTTPS or localhost). Slip PDF
   QR codes are GD-rasterized PNGs, visually inspected and machine-decoded (see
   `docs/implementation/VISUAL_VERIFICATION.md`).
-- No malware scanning of evidence uploads (allowlist, 5 MB limit, randomized names outside
-  webroot, sha256 re-verified on download).
+- Evidence uploads are malware-scanned when `BAKAS_EVIDENCE_SCAN_COMMAND` is configured
+  (fail-closed `EvidenceScanner`; disabled by default — set it in production). Allowlist,
+  5 MB limit, randomized names outside webroot, sha256 re-verified on download always apply.
 - No session revocation on other devices after password reset / admin MFA reset (file-backed
   sessions; no session table due to the 18-table cap).
 - `GRADE_CHANGE_APPROVED` ledger event is not emitted (approvals live in
@@ -96,8 +97,8 @@ Health check: `GET /health` → `{"status":"ok","app":"BAKAS","database":"ok","t
   gates remain `[OPEN]` in `DECISION_REGISTER.md`.
 - No manual screen-reader audit (axe-core checks pass on sampled pages; see
   `docs/implementation/VISUAL_VERIFICATION.md`), no load/scale test at production rates, no
-  off-host restore with exported certificate. Malware scanning of evidence uploads is available
-  as a Defender operator procedure (`MALWARE_SCANNING.md`), not yet wired into the upload flow.
+  off-host restore with exported certificate. Production must run `php artisan config:cache`
+  (mitigates a verified concurrent-request defect on Windows/Apache; see `SETUP_GUIDE.md` §7).
 - FR-18 deadlines / INC tracker is implemented alert-only (Registrar/Instructor/Student
   deadline views + INC register; no INC completion policy invented).
 - No git remote configured; nothing pushed.

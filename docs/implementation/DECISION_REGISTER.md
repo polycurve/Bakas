@@ -271,3 +271,16 @@ Nothing below is resolved by this document; implementation must keep gated items
     investigate before production (config:cache / non-Windows stack); malware scanning is
     available via Windows Defender MpCmdRun (EICAR-verified) as an operator procedure
     (`MALWARE_SCANNING.md`), in-app wiring still open. Evidence: `VISUAL_VERIFICATION.md`.
+53. **[NEW] Evidence scan wired + config-cache mitigation proven (2026-12-25).** Malware
+    scanning is now wired into evidence upload behind `BAKAS_EVIDENCE_SCAN_COMMAND`
+    (fail-closed, audit `EVIDENCE_SCAN_REJECTED`); disabled by default so production MUST
+    configure it (Defender template on Windows, ClamAV wrapper mapping exit 1->2 on Linux).
+    Live finding: MpCmdRun false-cleans forward-slash paths ("was skipped", exit 0) — service
+    normalizes separators on Windows and treats skip-output as unavailable; real-Defender
+    proof clean/infected both correct through the service. The concurrent
+    `MissingAppKeyException` defect is mitigated by `php artisan config:cache` (baseline
+    5/60 HTTP 500 -> cached 60/60 and 200/200, zero new log errors; cache cleared after the
+    experiment). SETUP_GUIDE §7 now requires config caching in deployed environments.
+    Headless-Chrome browser smoke is repeatable via `scripts/browser-smoke.ps1` (exit 0
+    locally). Still open: real-authenticator ceremony, manual screen-reader audit, CI
+    browser suite, off-host restore, production-rate load test, human UAT.

@@ -61,4 +61,21 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Evidence upload malware scanning (optional, fail-closed when configured)
+    |--------------------------------------------------------------------------
+    |
+    | scan_command is a command template; {file} is replaced with the escaped
+    | uploaded-file path. Wrapper exit codes: 0 clean, 2 infected, anything
+    | else unavailable (upload rejected). Unset = disabled (allowlist, size
+    | limit and sha256 protections only). See MALWARE_SCANNING.md.
+    |
+    */
+
+    'evidence' => [
+        'scan_command' => env('BAKAS_EVIDENCE_SCAN_COMMAND'),
+        'scan_timeout_seconds' => (int) env('BAKAS_EVIDENCE_SCAN_TIMEOUT_SECONDS', 60),
+    ],
+
 ];

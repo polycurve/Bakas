@@ -4,7 +4,7 @@ Date: 2026-12-25. Automated UAT evidence mapped to executable tests. **This is a
 verification with synthetic data, not human user-acceptance sign-off.** Human UAT with SEAIT
 personnel remains a prerequisite before institutional use.
 
-Full suite after this matrix: `php artisan test --compact` → **136 passed, 1001 assertions**
+Full suite after this matrix: `php artisan test --compact` → **141 passed, 1017 assertions**
 (SQL Server `bakas_test`, exit 0); Pint passed; `composer audit` clean; `npm audit` 0.
 
 ## End-to-end lifecycle drill
@@ -66,7 +66,7 @@ Other suites: `SchemaTest` (5), `PermissionBoundaryTest` (7), `UserAccountProced
 | NFR-01 / NFR-09 / NFR-10 performance, browsers, scale | Sequential probe ≈390–490ms steady; concurrent probe (10 workers×100, dev Apache): /health 84/100 ok p95 2576ms, /login 88/100 p95 1682ms, public verify mostly 429 by design (throttle:30,1); intermittent `MissingAppKeyException` 500s under concurrency on Laragon/Windows (sequential unaffected) — see `VISUAL_VERIFICATION.md`. Ledger `verifyChain()`: 1k events ≈95ms, 5k ≈235ms warm (100k ≈5s linear projection, not executed). Headless-Chrome screenshots 1280/500 verified; axe-core 0 violations on 6 pages | **Not measured at scale / NFR-01 not claimed** (dev-machine evidence only; concurrency defect open; no automated browser-rendering suite) |
 | NFR-11 Privacy | Synthetic data only; public verify shows validity only | Verified by tests |
 | NFR-12 Security checklist | Permission boundary, sensitive-key redaction, log-redaction scan (0 `Log::`/`logger(`/`error_log(` in app) | Partial — no formal OWASP ASVS 5.0 audit |
-| Controls needing manual/external work | Malware scanning (unavailable), human UAT, SEAIT policy approvals, hidden grading UI check | **Open** |
+| Controls needing manual/external work | Malware scanning wired config-gated (`EvidenceScanWiringTest` 5 tests + real Defender proof; `MALWARE_SCANNING.md`), human UAT, SEAIT policy approvals, hidden grading UI check | **Open** (human items) |
 
 ## Human UAT checklist (not yet executed — for SEAIT reviewers)
 

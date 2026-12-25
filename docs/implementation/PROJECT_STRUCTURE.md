@@ -68,6 +68,7 @@ C:\laragon\www\Bakas\
 ├── public/               Web root served by Apache (index.php + js/passkey-ceremony.js).
 │                         No reference
 │                         PDFs/DOCX/ZIP copies here — references live outside the webroot.
+├── scripts/              browser-smoke.ps1 (headless-Chrome rendering smoke check)
 ├── resources/            Blade views: layouts/auth.blade.php,
 │                         auth/{login,first-login-password,first-factor-enrollment,
 │                         first-factor-enrollment-acknowledge,two-factor-challenge,
@@ -255,7 +256,9 @@ C:\laragon\www\Bakas\
                           Stage10/SlipPdfQrTest (2 tests — slip PDF embeds QR image XObject
                           with verify URL, none without; visual/decode verified),
                           Stage10/DeadlineTrackerTest (4 tests / 31 assertions — FR-18
-                          deadlines + INC register, late flags, role scoping, 403s))
+                          deadlines + INC register, late flags, role scoping, 403s),
+                          Stage10/EvidenceScanWiringTest (5 tests / 16 assertions — scanner
+                          disabled/clean/infected/broken/missing-placeholder, fail-closed))
 ├── vendor/ node_modules/ Installed dependencies (gitignored) — includes
 │                         barryvdh/laravel-dompdf 3.1.2 (composer audit clean;
 │                         no migrations added)

@@ -109,6 +109,21 @@ curl.exe -s http://bakas.test/health
 # {"status":"ok","app":"BAKAS","database":"ok","time_utc":"..."}
 ```
 
+### Production: cache the configuration (required on Windows/Apache)
+
+```powershell
+php artisan config:cache
+```
+
+Verified 2026-12-25: without config cache, concurrent requests on
+Laragon/Apache-Windows intermittently 500 with `MissingAppKeyException`
+(5/60 at 10-way concurrency; suspected concurrent `.env` read contention).
+With `config:cache`: 60/60 and 200/200 OK, zero new errors. Run
+`php artisan config:clear` before changing env values (keys, DB credentials,
+scan command), then re-cache. Local development may run uncached; any
+deployed instance must cache. Browser smoke check (any CI/dev machine with
+Chrome): `powershell -File scripts\browser-smoke.ps1`.
+
 ## 8. First administrator account
 
 There is no default account. Provision the first Administrator directly in SQL (one-time

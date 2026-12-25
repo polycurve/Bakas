@@ -143,3 +143,27 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
   detected, exit 2). Operator procedure in `MALWARE_SCANNING.md`; in-app wiring remains open.
 - **Suite after this addendum:** `php artisan test --compact` → **136 passed, 1001 assertions**
   (adds `DeadlineTrackerTest` 4/31); Pint passed.
+
+## Addendum 3 (2026-12-25): scanner wiring, MissingAppKey experiment, browser-smoke script
+
+- **Evidence malware scanning wired in-app** (`EvidenceScanner`, `BAKAS_EVIDENCE_SCAN_COMMAND`):
+  scans the uploaded temp file before any row/stored file; exit 0 clean / 2 infected / other
+  unavailable → fail-closed rejection + `EVIDENCE_SCAN_REJECTED` audit. Live Defender proof
+  through the service initially returned a **false clean** for EICAR: MpCmdRun *skips*
+  forward-slash paths, prints "was skipped", exits 0. Fixed by Windows path normalization +
+  treating exit-0-with-"was skipped" as unavailable; re-proof: clean=`clean`, EICAR=`infected`.
+  Tests: `EvidenceScanWiringTest` 5/16 assertions. Details: `MALWARE_SCANNING.md`.
+- **MissingAppKey concurrency experiment (conclusive):** baseline 10-way probe reproduced
+  5×HTTP 500 / 60 requests (log `MissingAppKeyException` +4). After `php artisan config:cache`:
+  60/60 OK, **zero** new log errors. Cache then cleared (`config:clear`, `/login` 200 after).
+  Larger cached probe (10 workers × 100): `/health` 100/100 (avg 1503ms, p95 1897ms),
+  `/login` 100/100 (avg 1376ms, p95 1640ms) on this dev machine. Production rule added to
+  `SETUP_GUIDE.md` §7: always `config:cache` in deployed environments (re-cache after env
+  changes). Root cause at the PHP/Windows level (concurrent `.env` reads) remains a hypothesis;
+  the mitigation is proven empirically.
+- **Browser-smoke script:** `scripts/browser-smoke.ps1` (headless Chrome screenshots of
+  `/login` 1280/500 + public verify, `/health` check, exit-code contract, no new dependencies).
+  Ran locally: all checks PASS, exit 0 (screenshot bytes 12632 / 9968 / 13068, identical to the
+  manual captures). Usable in CI on any Chrome-equipped runner.
+- **Suite after addendum 3:** `php artisan test --compact` → **141 passed, 1017 assertions**;
+  Pint passed; `bakas_test` restored (18 tables / 27 procedures, 26 grants).

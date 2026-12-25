@@ -172,10 +172,17 @@ Completed 2026-12-24 (commit 8955e1b):
 - Ledger timing (synthetic valid chained events, bakas_test, purged after): 1,000 events verifyChain ≈91–109ms ×3; 5,000 events ≈229–243ms warm (500ms cold). Linear projection for 100k ≈5s (<30s target) — projection only, verifier full-table loads; 100k not executed.
 - Malware scanning: Defender `MpCmdRun -ScanType 3` verified (clean file exit 0; EICAR test file detected `Virus:DOS/EICAR_Test_File` exit 2). Operator procedure + limitations in `MALWARE_SCANNING.md`; in-app wiring still open.
 
+## Stage 9/10 addendum 3 — evidence scan wiring, config-cache mitigation, browser-smoke script (2026-12-25)
+
+- Malware scanning wired into evidence uploads: `App\Support\Evidence\EvidenceScanner` (config `bakas.evidence.scan_command` ← `BAKAS_EVIDENCE_SCAN_COMMAND`, timeout `BAKAS_EVIDENCE_SCAN_TIMEOUT_SECONDS` default 60). Contract: exit 0 clean / 2 infected / else unavailable → fail-closed rejection before any DB row or stored file; audit `SECURITY/EVIDENCE_SCAN_REJECTED`. Disabled by default (previous behaviour). Live-Defender proof caught a false-clean trap (MpCmdRun skips forward-slash paths, exit 0 + "was skipped"); fixed via Windows separator normalization + skip-output guard; service proof clean→`clean`, EICAR→`infected`. Tests: `EvidenceScanWiringTest` 5/16; existing `EvidenceUploadTest` still passes. Docs: `MALWARE_SCANNING.md` rewritten.
+- MissingAppKey concurrency experiment: baseline 10-way probe 5×500/60 (+4 log errors); with `php artisan config:cache` 60/60 OK zero new errors; larger cached probe 10×100: /health 100/100 p95 1897ms, /login 100/100 p95 1640ms (dev machine). Cache cleared after experiment (`/login` 200 verified). Production rule recorded in `SETUP_GUIDE.md` §7 (always config:cache when deployed; clear+recache on env change).
+- Browser-rendering smoke formalized: `scripts/browser-smoke.ps1` (headless Chrome, /health + 3 screenshots, exit-code contract) — ran locally all PASS exit 0. No new dependencies.
+- Suite: `php artisan test --compact` → 141 passed, 1017 assertions; Pint passed; bakas_test restored (18/27, 26 grants); decision register item 53.
+
 Next tasks (remaining, not yet executed):
 - Human UAT with SEAIT reviewers using the checklist in UAT_MATRIX.md (auth, real authenticator TOTP, real passkey ceremony over HTTPS/localhost, phone QR scan, compare)
 - Manual screen-reader audit at 360px + desktop (axe + keyboard + screenshots done; screen reader itself not exercised); automated browser-rendering suite in CI
-- Wire malware scanning into evidence upload flow (Defender procedure proven — MALWARE_SCANNING.md); off-host restore drill with exported certificate; investigate MissingAppKey concurrency defect on Windows/Apache; load test at scale (NFR-01/10)
+- Malware scanning is wired into uploads behind `BAKAS_EVIDENCE_SCAN_COMMAND` (set it in production — MALWARE_SCANNING.md); off-host restore drill with exported certificate; investigate MissingAppKey concurrency root cause beyond the proven `config:cache` mitigation; load test at scale (NFR-01/10)
 - Resolve [OPEN] policy gates in DECISION_REGISTER.md with SEAIT
 - Do not mark features complete unless persistence+authorization+validation+audit/ledger+tests work
 

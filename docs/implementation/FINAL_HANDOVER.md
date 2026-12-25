@@ -10,7 +10,7 @@ Git: local `master` only — **no remote, nothing pushed**.
   (`127.0.0.1:1433`, database `bakas`; test DB `bakas_test`; ODBC Driver 18; msphpsql 5.14.0).
 - **18 physical tables** (15 application + `migrations` + `password_reset_tokens` + `passkeys`)
   and **27 stored procedures** (26 caller-facing + internal `usp_AppendLedgerEvent`).
-- Test suite: `php artisan test --compact` → **136 passed, 1001 assertions** (all on SQL Server).
+- Test suite: `php artisan test --compact` → **141 passed, 1017 assertions** (all on SQL Server).
 - `composer audit`: no advisories; `npm audit`: 0 vulnerabilities; Pint passed.
 - Latest code commits: Stages 0–8 complete (with recorded gaps); Stage 9 core done
   (ledger/auditor views, evidence uploads, encrypted backup/restore drill, log-redaction review,
@@ -90,8 +90,11 @@ Auditor: `/auditor/ledger/verify`, `/auditor/security-events`.
   2026-12-25). Slip PDF QR codes are now GD-rasterized PNGs (visual + decode verified; the
   previous inline-SVG QR was silently missing from Dompdf output — see
   `VISUAL_VERIFICATION.md`).
-- No malware scanning (not available on this machine); evidence uploads are allowlisted,
-  size-limited, randomized, stored outside webroot, sha256-verified on download.
+- Evidence uploads are malware-scanned when `BAKAS_EVIDENCE_SCAN_COMMAND` is configured
+  (`EvidenceScanner` service, fail-closed: infected/unavailable reject before any row or stored
+  file exists, audit `EVIDENCE_SCAN_REJECTED`); it is disabled by default — production must set
+  the command (e.g. Defender MpCmdRun). Allowlist, 5 MB limit, randomized names outside
+  webroot, and sha256 verification on download always apply.
 - Session revocation of other devices after password reset/MFA reset not implemented
   (file-backed sessions; adding a sessions table would breach the 18-table cap).
 - `GRADE_CHANGE_APPROVED` ledger event not emitted (approvals recorded in
@@ -100,13 +103,13 @@ Auditor: `/auditor/ledger/verify`, `/auditor/security-events`.
   version_no selected); GWA/honors deferred.
 - Stage 9/10 still open: manual screen-reader audit (axe-core 0 violations on 6 pages +
   static label/lang scan + keyboard/360px checks + headless-Chrome screenshots passed; see
-  `VISUAL_VERIFICATION.md`), automated browser-rendering suite in CI, malware-scan wiring into
-  uploads (Defender operator procedure proven — `MALWARE_SCANNING.md`), off-host restore with
+  `VISUAL_VERIFICATION.md`), automated browser-rendering suite in CI (manual
+  `scripts/browser-smoke.ps1` provided), off-host restore with
   exported certificate, load/scale testing at production rates (dev-machine probes + ledger
-  timing recorded; intermittent `MissingAppKeyException` 500s under 10-way concurrency on
-  Laragon/Windows to investigate), real-authenticator WebAuthn ceremony (secure-context
-  localhost proof done), human UAT sign-off (automated UAT matrix passed). FR-18
-  deadlines/INC tracker is implemented alert-only (`/registrar/deadlines`,
+  timing recorded; `MissingAppKeyException` concurrency defect mitigated by production
+  `config:cache` — verified 200/200, see `SETUP_GUIDE.md` §7), real-authenticator WebAuthn
+  ceremony (secure-context localhost proof done), human UAT sign-off (automated UAT matrix
+  passed). FR-18 deadlines/INC tracker is implemented alert-only (`/registrar/deadlines`,
   `/instructor/deadlines`, `/student/deadlines`).
 - Automated Stage 10 evidence: `EndToEndWorkflowTest` (1 test / 86 assertions) and
   `DISPOSABLE_DB_DRILL.md`; human UAT checklist in `UAT_MATRIX.md` not executed.

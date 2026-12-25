@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Changes;
 
 use App\Http\Controllers\Controller;
+use App\Support\Audit\AuditLogger;
+use App\Support\Evidence\EvidenceScanner;
 use App\Support\Grades\FormulaEngine;
 use App\Support\Grades\GradeConverter;
 use Illuminate\Database\QueryException;
@@ -19,6 +21,8 @@ class GradeChangeRequestController extends Controller
     public function __construct(
         private readonly FormulaEngine $engine,
         private readonly GradeConverter $converter,
+        private readonly EvidenceScanner $scanner,
+        private readonly AuditLogger $audit,
     ) {}
 
     public function store(Request $request, int $entry): RedirectResponse
@@ -59,6 +63,31 @@ class GradeChangeRequestController extends Controller
 
             if (! in_array($extension, ['pdf', 'jpg', 'jpeg', 'png'], true)) {
                 throw ValidationException::withMessages(['evidence_file' => 'Evidence file type is not allowed.']);
+            }
+
+            // Malware scan (fail-closed when a scanner is configured): scan
+            // the uploaded temp file before any row or stored file exists.
+            $scanResult = $this->scanner->scan((string) $evidenceUpload->getRealPath());
+
+            if ($scanResult === EvidenceScanner::INFECTED || $scanResult === EvidenceScanner::UNAVAILABLE) {
+                $this->audit->log(
+                    (int) $request->user()->user_id,
+                    'SECURITY',
+                    'EVIDENCE_SCAN_REJECTED',
+                    'grade_change_requests',
+                    null,
+                    'FAILURE',
+                    [
+                        'reason' => $scanResult === EvidenceScanner::INFECTED ? 'infected' : 'scanner_unavailable',
+                        'extension' => $extension,
+                    ],
+                );
+
+                throw ValidationException::withMessages([
+                    'evidence_file' => $scanResult === EvidenceScanner::INFECTED
+                        ? 'The evidence file was detected as malicious and was rejected.'
+                        : 'Evidence malware scanning is unavailable; the upload was rejected.',
+                ]);
             }
 
             $evidenceFileName = ((string) Str::uuid()).'.'.$extension;
