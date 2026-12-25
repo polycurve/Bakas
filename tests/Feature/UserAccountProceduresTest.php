@@ -31,7 +31,6 @@ class UserAccountProceduresTest extends TestCase
             'role_code' => 'INSTRUCTOR',
             'password_hash' => Hash::make('Initial-Password-1!'),
             'department_id' => null,
-            'person_key' => null,
             'student_number' => null,
         ], $overrides);
 
@@ -39,7 +38,7 @@ class UserAccountProceduresTest extends TestCase
             'DECLARE @uid BIGINT, @pk UNIQUEIDENTIFIER;
              EXEC dbo.usp_ProvisionUser
                 @actor_user_id = ?, @email = ?, @display_name = ?, @role_code = ?, @password_hash = ?,
-                @department_id = ?, @person_key = ?, @student_number = ?,
+                @department_id = ?, @student_number = ?,
                 @user_id = @uid OUTPUT, @new_person_key = @pk OUTPUT;
              SELECT @uid AS user_id, @pk AS person_key;',
             [
@@ -49,7 +48,6 @@ class UserAccountProceduresTest extends TestCase
                 $params['role_code'],
                 $params['password_hash'],
                 $params['department_id'],
-                $params['person_key'],
                 $params['student_number'],
             ]
         );
