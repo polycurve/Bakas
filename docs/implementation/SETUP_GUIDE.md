@@ -1,0 +1,179 @@
+# BAKAS — Setup and Operations Guide (Offline)
+
+Date: 2026-12-25. Target: Windows/Laragon or any PHP 8.4 + SQL Server host. All commands are
+PowerShell unless noted. No command in this guide prints or stores secrets in the repository.
+
+## 1. Prerequisites
+
+| Component | Verified version |
+|---|---|
+| PHP | 8.4.29 with `sqlsrv` + `pdo_sqlsrv` 5.14.0 (Microsoft Drivers for PHP for SQL Server) |
+| SQL Server | 2025 Developer (17.0.1000.7), Mixed Mode auth, TCP 1433 |
+| ODBC | Microsoft ODBC Driver 18 for SQL Server (18.7.1.1) |
+| Composer / Node | Composer 2.x; Node/npm only for dev tooling (UI is plain HTML — no Vite build required) |
+| Web server | Apache (Laragon) with `DocumentRoot C:/laragon/www/Bakas/public` and host `bakas.test` |
+
+## 2. Install the application
+
+```powershell
+cd C:\laragon\www\Bakas
+composer install
+npm install            # dev tooling only; no npm run build needed for current views
+```
+
+## 3. Create databases and server logins
+
+```powershell
+$sqlcmd = 'C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\180\Tools\Binn\SQLCMD.EXE'
+& $sqlcmd -S localhost -E -N -C -d master -b -Q "CREATE DATABASE [bakas]; CREATE DATABASE [bakas_test];"
+
+# Once per SQL Server instance. Passwords come from locally generated secrets kept only in
+# gitignored .env files; never commit or paste them.
+& $sqlcmd -S localhost -E -N -C -v "BakasAppPassword=$appPwd" "BakasMigrationPassword=$migPwd" `
+    -i database\provisioning\01_create_logins.sql
+```
+
+## 4. Local env files (all gitignored via `.env.*`)
+
+Create three files from `.env.example`:
+
+| File | Purpose | DB login |
+|---|---|---|
+| `.env` | Runtime (`http://bakas.test`) | `bakas_app_login` (least privilege) |
+| `.env.migration` | `php artisan migrate --env=migration` | `bakas_migration_login` (dev `db_owner`) |
+| `.env.testing` | PHPUnit on `bakas_test` | `bakas_migration_login` + `BAKAS_APP_DB_USERNAME`/`BAKAS_APP_DB_PASSWORD` for boundary tests |
+
+Required non-default values in each file:
+
+- `APP_KEY` — generate with `php artisan key:generate` (once in `.env`; copy to `.env.testing`
+  if desired, or generate per file).
+- `DB_CONNECTION=sqlsrv`, `DB_HOST=127.0.0.1`, `DB_PORT=1433`, `DB_DATABASE`, `DB_USERNAME`,
+  `DB_PASSWORD` (in dev `.env`, `DB_TRUST_SERVER_CERTIFICATE=true` is used for the local
+  self-signed cert; production must use a trusted certificate).
+- `LEDGER_HMAC_KEY_VERSION=v1`, `LEDGER_HMAC_KEY_V1=<64 hex chars>`
+- `SLIP_SIGNING_KEY_VERSION=v1`, `SLIP_SIGNING_KEY_V1=<64 hex chars>` (distinct from ledger key)
+- `SESSION_DRIVER=file`, `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` (18-table cap — no session
+  or cache tables).
+
+Generate 32-byte keys (never reuse; store in a secret manager in production):
+
+```powershell
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$bytes = New-Object byte[] 32; $rng.GetBytes($bytes)
+([BitConverter]::ToString($bytes) -replace '-', '').ToLower()
+```
+
+## 5. Migrate an empty database (fresh install or new environment)
+
+Before the first migration on a **brand-new** database, create the migration principal so the
+deployment login can connect (step 6 needs tables to exist, so it runs afterwards):
+
+```powershell
+& $sqlcmd -S localhost -E -N -C -d bakas -b -Q @"
+IF DATABASE_PRINCIPAL_ID(N'bakas_migration') IS NULL CREATE USER [bakas_migration] FOR LOGIN [bakas_migration_login];
+IF IS_ROLEMEMBER(N'db_owner', N'bakas_migration') = 0 ALTER ROLE [db_owner] ADD MEMBER [bakas_migration];
+"@
+
+$env:DB_DATABASE = 'bakas'
+php artisan migrate --env=migration --force
+```
+
+This runs 20 migrations: 16 base tables + `passkeys` table (18 physical tables total) and 27
+stored procedures. Verified on a disposable empty database (`DISPOSABLE_DB_DRILL.md`).
+
+## 6. Provision least-privilege permissions and procedure grants
+
+Run per database **after** migrations (idempotent; re-run after `migrate:fresh`):
+
+```powershell
+foreach ($db in @('bakas', 'bakas_test')) {
+    & $sqlcmd -S localhost -E -N -C -d $db -b -i database\provisioning\02_configure_database.sql
+    & $sqlcmd -S localhost -E -N -C -d $db -b -i database\provisioning\03_grant_application_execute.sql
+}
+```
+
+`02_configure_database.sql` creates users `bakas_app` / `bakas_migration` and role
+`bakas_application_role`: SELECT + DENY INSERT/UPDATE/DELETE on the 15 business tables, CRUD on
+`password_reset_tokens` and `passkeys`. `03_grant_application_execute.sql` is the 26-procedure
+gate (throws 51090 and grants nothing if any required procedure is missing); it never grants
+internal `dbo.usp_AppendLedgerEvent`.
+
+## 7. Web server vhost
+
+Laragon `C:\laragon\etc\apache2\sites-enabled\bakas.conf` → `ServerName bakas.test`,
+`DocumentRoot "C:/laragon/www/Bakas/public"`; add `127.0.0.1 bakas.test` to the hosts file;
+restart Apache. Verify:
+
+```powershell
+curl.exe -s http://bakas.test/health
+# {"status":"ok","app":"BAKAS","database":"ok","time_utc":"..."}
+```
+
+## 8. First administrator account
+
+There is no default account. Provision the first Administrator directly in SQL (one-time
+bootstrap), using the migration login and a strong password hash generated by the app:
+
+```powershell
+php artisan tinker --execute 'echo Illuminate\Support\Facades\Hash::make("REPLACE_WITH_STRONG_PASSWORD");'
+```
+
+Then execute `dbo.usp_ProvisionUser` as the dbo/migration login (it requires an admin actor;
+for the very first account the bootstrap may insert the user row directly with
+`must_change_password = 1`, `role_code = 'ADMINISTRATOR'`, `is_active = 1`, then use the
+Administrator UI to provision all other accounts). After that, all accounts are created by an
+Administrator at `/admin/users` with a one-time temporary password and forced first-login
+password change.
+
+## 9. Running tests
+
+```powershell
+php artisan test --compact          # 125 tests / 941 assertions on bakas_test
+vendor\bin\pint --dirty --format agent
+composer audit
+npm audit
+```
+
+Tests use `DatabaseMigrations` (per-test `migrate:fresh` + rollback). After a test run, restore
+the test DB with `php artisan migrate --env=migration --force` and re-run provisioning `02` +
+gate `03` before using the test DB again for boundary tests.
+
+## 10. Backup and restore
+
+Recorded drill: `BACKUP_RESTORE_DRILL.md`. Summary:
+
+```sql
+-- Once: CREATE MASTER KEY ...; CREATE CERTIFICATE BAKAS_Backup_Cert ...;
+BACKUP DATABASE [bakas] TO DISK = N'...\bakas_drill.bak'
+  WITH COPY_ONLY, CHECKSUM, COMPRESSION,
+       ENCRYPTION (ALGORITHM = AES_256, SERVER CERTIFICATE = [BAKAS_Backup_Cert]);
+RESTORE VERIFYONLY FROM DISK = N'...\bakas_drill.bak' WITH CHECKSUM;
+RESTORE DATABASE [bakas_restore_drill] FROM DISK = N'...\bakas_drill.bak'
+  WITH MOVE ... , RECOVERY;
+```
+
+Off-host restore requires exporting the certificate + private key to the target server; this
+was **not** executed locally (see `DECISION_REGISTER.md` item 46).
+
+## 11. Rollback and key rotation notes
+
+- `php artisan migrate:rollback --env=migration --force` drops all tables and procedures (keeps
+  the `migrations` table). Verified on the disposable DB. Never roll back a live academic DB
+  without a verified backup.
+- Ledger HMAC and slip signing keys are versioned (`v1`). Rotation: add `v2` to config/env,
+  update `*_ACTIVE_KEY_VERSION`, keep old keys for verification. Automatic re-signing of old
+  records is not implemented; keep old keys indefinitely for chain/signature verification.
+
+## 12. Environment variable reference
+
+| Variable | Notes |
+|---|---|
+| `APP_NAME`, `APP_ENV`, `APP_KEY`, `APP_DEBUG`, `APP_URL` | Standard Laravel; `APP_DEBUG=false` outside dev |
+| `DB_CONNECTION=sqlsrv`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | SQL Server connection |
+| `DB_ENCRYPT=yes`, `DB_TRUST_SERVER_CERTIFICATE` | `false` in production; `true` only local dev |
+| `LEDGER_HMAC_KEY_VERSION`, `LEDGER_HMAC_KEY_V1` | Ledger HMAC (64 hex); outside SQL Server |
+| `SLIP_SIGNING_KEY_VERSION`, `SLIP_SIGNING_KEY_V1` | Slip signature HMAC (64 hex); distinct key |
+| `BAKAS_APP_DB_USERNAME`, `BAKAS_APP_DB_PASSWORD` | Test-only runtime login for permission boundary tests |
+| `SESSION_DRIVER=file`, `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` | Required (18-table cap) |
+| `MAIL_MAILER` | Password reset uses the Laravel password broker; configure a real mailer or deliver reset links via the configured channel |
+| `BAKAS_*` config in `config/bakas.php` | Session 30-min idle / 8h staff / 12h student absolute, password min 12, TOTP window, login throttle 5/15 min, pending TTL 10 min, recovery codes 8 |

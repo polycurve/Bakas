@@ -62,7 +62,9 @@ C:\laragon\www\Bakas\
 │   ├── factories/ seeders/
 ├── docs/implementation/  Stage reports: ENVIRONMENT_BASELINE, STARTUP_REPORT,
 │                         REQUIREMENT_TRACEABILITY, DECISION_REGISTER,
-│                         IMPLEMENTATION_STATUS, PROJECT_STRUCTURE
+│                         IMPLEMENTATION_STATUS, PROJECT_STRUCTURE, FINAL_HANDOVER,
+│                         BACKUP_RESTORE_DRILL, DISPOSABLE_DB_DRILL, UAT_MATRIX,
+│                         SETUP_GUIDE, ROLE_GUIDE
 ├── public/               Web root served by Apache (index.php). No reference
 │                         PDFs/DOCX/ZIP copies here — references live outside the webroot.
 ├── resources/            Blade views: layouts/auth.blade.php,
@@ -240,7 +242,12 @@ C:\laragon\www\Bakas\
                           ev1 reference + file exists + sha256 matches; requester and
                           Registrar download 200; unrelated student 403; tampered file
                           409; disallowed .php rejected; 6000 KB PDF rejected with no
-                          request row; no file → download 404))
+                          request row; no file → download 404),
+                          Stage10/EndToEndWorkflowTest (1 test / 86 assertions — one
+                          continuous synthetic term lifecycle via HTTP from Registrar
+                          structure/enrollment through gradebook, submit+TOTP ledger,
+                          student portal/concern, evidence upload, PH/Dean TOTP decisions,
+                          Registrar step-up apply, slip PDF/public verify, auditor views))
 ├── vendor/ node_modules/ Installed dependencies (gitignored) — includes
 │                         barryvdh/laravel-dompdf 3.1.2 (composer audit clean;
 │                         no migrations added)

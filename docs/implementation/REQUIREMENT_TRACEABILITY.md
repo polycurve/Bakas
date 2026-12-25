@@ -10,43 +10,43 @@ handling and tests work together (implementation prompt §6, Stage 10).
 
 | ID | Requirement | Planned module (registry) | Main tables | Planned evidence | Status |
 |---|---|---|---|---|---|
-| FR-01 | Authenticate user, protected session | Authentication | users | Login/session security tests | Partial (see Stage 3 auth status) |
-| FR-02 | Enroll and enforce staff MFA | MFA and Passkey Assurance | users | Staff blocked pre-TOTP tests | Partial (see Stage 3 auth status) |
-| FR-03 | Admin account management (no grade privileges) | User Administration | users, audit_logs | Allowlist/anti-escalation tests | Partial (see Stage 3 auth status) |
-| FR-04 | Departments, terms, subjects, sections | Academic Structure | academic_departments, academic_terms, subjects, class_sections | CRUD/uniqueness/scope tests | Partial (see Stage 4 status) |
-| FR-05 | Enrollments and rosters | Enrollment and Roster | enrollments | Duplicate/cross-section tests | Partial (see Stage 4 status) |
-| FR-06 | Versioned course grading formula | Gradebook and Formula Engine | grade_formula_versions | Weight=100.00 + immutability tests | Partial (see Stage 5 status) |
-| FR-07 | Component scores, provisional grade | Gradebook and Formula Engine | grade_entries | Bounds + conversion-boundary tests | Partial (see Stage 5 status) |
-| FR-08 | Submit/lock grade sheet with attestation | Submission and Attestation | grade_entries, grade_ledger, ledger_head | Atomicity/MFA/lock tests | Partial (see Stage 6 status) |
-| FR-09 | Request justified grade correction | Change-of-Grade Workflow | grade_change_requests | Route-window/prohibition tests | Partial (see Stage 7 status) |
-| FR-10 | Program Head recommendation (pre-deadline) | Academic Approval | grade_change_approvals | Scope/separation tests | Partial (see Stage 7 status) |
-| FR-11 | College Dean approval (pre-deadline) | Academic Approval | grade_change_approvals | Fresh-TOTP/independence tests | Partial (see Stage 7 status) |
-| FR-12 | VPAA post-deadline decision | Academic Approval | grade_change_approvals | Intake-cutoff/fresh-TOTP tests | Partial (see Stage 7 status) |
-| FR-13 | Apply fully approved correction | Grade Application | grade_entries, grade_ledger | Transaction/rowversion/ledger tests | Partial (see Stage 7 status) |
-| FR-14 | Student sees own grades/history | Student Grade Portal | grade_entries (scoped) | IDOR/ownership tests | Partial (see Stage 8 status) |
-| FR-15 | Issue term grade slip | Grade Slip Service | grade_slips | One-current-valid-slip tests | Partial (see Stage 8 status) |
-| FR-16 | Public slip verification | Public Verification | grade_slips (hash only) | Disclosure/rate-limit tests | Partial (see Stage 8 status) |
-| FR-17 | Grade concerns | Concern Ticketing | grade_concern_tickets | Ownership/no-grade-mutation tests | Partial (see Stage 8 status) |
-| FR-18 | Deadlines / INC-DR tracker | Deadline and Incomplete Mark Tracker | class_sections, grade_entries | No-invented-INC-policy tests | Not implemented |
-| FR-19 | Ledger verification + reconciliation | Integrity Ledger | grade_ledger, ledger_head | Chain/current-state mismatch tests | Partial (see Stage 9 status) |
-| FR-20 | Audit events + restore evidence | Security Monitoring and Recovery | audit_logs | Read-only audit + restore drill | Partial (see Stage 9 status) |
+| FR-01 | Authenticate user, protected session | Authentication | users | Login/session security tests | Implemented (recorded limitations — Stage 3) |
+| FR-02 | Enroll and enforce staff MFA | MFA and Passkey Assurance | users | Staff blocked pre-TOTP tests | Implemented server-side (recorded limitations — Stage 3) |
+| FR-03 | Admin account management (no grade privileges) | User Administration | users, audit_logs | Allowlist/anti-escalation tests | Implemented (recorded limitations — Stage 3) |
+| FR-04 | Departments, terms, subjects, sections | Academic Structure | academic_departments, academic_terms, subjects, class_sections | CRUD/uniqueness/scope tests | Implemented (recorded gaps — Stage 4) |
+| FR-05 | Enrollments and rosters | Enrollment and Roster | enrollments | Duplicate/cross-section tests | Implemented (Stage 4) |
+| FR-06 | Versioned course grading formula | Gradebook and Formula Engine | grade_formula_versions | Weight=100.00 + immutability tests | Implemented (Stage 5) |
+| FR-07 | Component scores, provisional grade | Gradebook and Formula Engine | grade_entries | Bounds + conversion-boundary tests | Implemented (ROUND_HALF_UP policy pending — Stage 5) |
+| FR-08 | Submit/lock grade sheet with attestation | Submission and Attestation | grade_entries, grade_ledger, ledger_head | Atomicity/MFA/lock tests | Implemented (Stage 6) |
+| FR-09 | Request justified grade correction | Change-of-Grade Workflow | grade_change_requests | Route-window/prohibition tests | Implemented (Stage 7) |
+| FR-10 | Program Head recommendation (pre-deadline) | Academic Approval | grade_change_approvals | Scope/separation tests | Implemented (Stage 7) |
+| FR-11 | College Dean approval (pre-deadline) | Academic Approval | grade_change_approvals | Fresh-TOTP/independence tests | Implemented (Stage 7) |
+| FR-12 | VPAA post-deadline decision | Academic Approval | grade_change_approvals | Intake-cutoff/fresh-TOTP tests | Implemented (Stage 7) |
+| FR-13 | Apply fully approved correction | Grade Application | grade_entries, grade_ledger | Transaction/rowversion/ledger tests | Implemented (GRADE_CHANGE_APPROVED event omitted — Stage 7) |
+| FR-14 | Student sees own grades/history | Student Grade Portal | grade_entries (scoped) | IDOR/ownership tests | Implemented (Stage 8) |
+| FR-15 | Issue term grade slip | Grade Slip Service | grade_slips | One-current-valid-slip tests | Implemented (no issue UI form; re-download omits QR — Stage 8) |
+| FR-16 | Public slip verification | Public Verification | grade_slips (hash only) | Disclosure/rate-limit tests | Implemented (SEAIT/Privacy approval pending — Stage 8) |
+| FR-17 | Grade concerns | Concern Ticketing | grade_concern_tickets | Ownership/no-grade-mutation tests | Implemented (Stage 8) |
+| FR-18 | Deadlines / INC-DR tracker | Deadline and Incomplete Mark Tracker | class_sections, grade_entries | No-invented-INC-policy tests | **Not implemented** (INC/DR saved as mark_type only; policy [OPEN]) |
+| FR-19 | Ledger verification + reconciliation | Integrity Ledger | grade_ledger, ledger_head | Chain/current-state mismatch tests | Implemented (Stage 9) |
+| FR-20 | Audit events + restore evidence | Security Monitoring and Recovery | audit_logs | Read-only audit + restore drill | Implemented (restore drill local — Stage 9/10) |
 
 ## Non-functional requirements
 
 | ID | Quality | Target (registry) | Status |
 |---|---|---|---|
-| NFR-01 | Performance | Page ≤2s @10 concurrent; 100k ledger verify ≤30s on recorded hardware | Not implemented / not measured |
-| NFR-02 | Availability/recovery | Encrypted restore drill; RPO ≤24h, RTO ≤4h (prototype) | Not implemented / not drilled |
-| NFR-03 | Integrity | Grade mutation + ledger append atomic | Not implemented |
-| NFR-04 | Confidentiality | No cross-student access | Not implemented |
-| NFR-05 | Authentication | Staff password+TOTP; action-bound passkey for high-risk ops | Not implemented |
-| NFR-06 | Usability | Keyboard-operable, visible labels/errors, no color-only meaning | Not implemented |
-| NFR-07 | Accessibility | Aim WCAG 2.2 AA; no claim without measurement | Not implemented |
-| NFR-08 | Maintainability | Thin controllers, services/policies, migrations, tests | Skeleton only |
-| NFR-09 | Compatibility | Edge/Chrome; responsive from 360px | Not implemented |
-| NFR-10 | Scalability | Synthetic targets: 10k students, 1k sections, 100k grade events, 1M audit events | Not implemented |
-| NFR-11 | Privacy | Synthetic data; no public grade-list disclosure | Constraint noted |
-| NFR-12 | Security | OWASP Top 10:2025 / ASVS 5.0.0 as checklists; no certification claim | Not implemented |
+| NFR-01 | Performance | Page ≤2s @10 concurrent; 100k ledger verify ≤30s on recorded hardware | **Not measured** (no load/scale test) |
+| NFR-02 | Availability/recovery | Encrypted restore drill; RPO ≤24h, RTO ≤4h (prototype) | Partial — local encrypted backup + VERIFYONLY + disposable restore executed (BACKUP_RESTORE_DRILL.md); RPO/RTO not measured; off-host restore not executed |
+| NFR-03 | Integrity | Grade mutation + ledger append atomic | Verified by tests (GradeSubmissionTest, GradeChangeWorkflowTest) |
+| NFR-04 | Confidentiality | No cross-student access | Verified by ownership/403 tests (Stage8, Instructor, Auth suites) |
+| NFR-05 | Authentication | Staff password+TOTP; action-bound passkey for high-risk ops | Implemented server-side (TOTP + one-use step-up markers); WebAuthn browser ceremony JS not built |
+| NFR-06 | Usability | Keyboard-operable, visible labels/errors, no color-only meaning | Static scan pass 2026-12-25 (31 layout templates, 109 labels, visible controls labeled/aria-labelled); no manual screen-reader audit |
+| NFR-07 | Accessibility | Aim WCAG 2.2 AA; no claim without measurement | **Not measured** — static scan only; no WCAG 2.2 AA claim |
+| NFR-08 | Maintainability | Thin controllers, services/policies, migrations, tests | Implemented — domain services + 125 tests; Pint passed |
+| NFR-09 | Compatibility | Edge/Chrome; responsive from 360px | Partial — viewport meta + responsive CSS; no browser-rendering test |
+| NFR-10 | Scalability | Synthetic targets: 10k students, 1k sections, 100k grade events, 1M audit events | **Not tested** |
+| NFR-11 | Privacy | Synthetic data; no public grade-list disclosure | Verified — synthetic data only; public verify returns validity only |
+| NFR-12 | Security | OWASP Top 10:2025 / ASVS 5.0.0 as checklists; no certification claim | Partial — boundary/redaction/log-redaction checks executed; no formal ASVS audit |
 
 ## Security controls (from blueprint/prompt §7)
 
@@ -54,8 +54,8 @@ Server-side authn/authz/scope/ownership/validation on every route; IDOR, privile
 CSRF, XSS, SQLi, upload, mass-assignment negative tests; TOTP replay, recovery-code reuse,
 session fixation, passkey replay/expiry tests; person-level maker-checker (`person_key`);
 direct-SQL and stored-procedure permission negative tests; ledger tamper/concurrency tests;
-slip forgery/disclosure tests. **None implemented yet — all planned for Stages 3–9 with
-executed evidence recorded per stage.**
+slip forgery/disclosure tests. **Implemented progressively in Stages 3–10 with executed
+evidence recorded per stage (see stage sections below and Requirements tables above).**
 
 ## Stage 2 schema status (2026-12-24)
 
@@ -394,4 +394,45 @@ assertions; Pint passed; bakas_test restored + provisioning + gate exit 0. This 
 the remaining-items list above: evidence uploads are now implemented; malware scanning remains not
 implemented (not available on this machine; not wired). Other remaining items unchanged.
 
-Stage 10 (final verification and handover): NOT STARTED.
+## Stage 10 status (2026-12-25) — final verification and handover: COMPLETE (with recorded limitations)
+
+- Full suite `php artisan test --compact` → **125 passed, 941 assertions** (SQL Server
+  `bakas_test`, exit 0); `vendor/bin/pint --dirty --format agent` passed; `composer audit`
+  clean; `npm audit` 0 vulnerabilities.
+- New Stage 10 UAT drill: `tests/Feature/Stage10/EndToEndWorkflowTest.php` — 1 test / 86
+  assertions covering one continuous HTTP lifecycle on a freshly migrated database: Registrar
+  structure + enrollment → Instructor formula + draft 89 (`89.00000000`/`89.0`/`1.9`) → submit
+  with attestation + fresh TOTP (`GRADE_SUBMITTED` seq 1, chain valid) → student views grade +
+  opens concern → instructor resolves without grade change → correction request with private
+  evidence upload (`ev1:` reference) + authorized download → Program Head RECOMMEND → College
+  Dean APPROVE (fresh TOTP each) → Registrar apply blocked without step-up, succeeds with
+  one-use marker → `APPLIED` (95 / 95.0 / 1.4, `GRADE_CHANGE_APPLIED` seq 2, chain valid,
+  reconciliation clean) → student history shows both events → Registrar slip PDF stream +
+  token-bearing slip → public verify `Valid` + compare `Match`/`No match` → Auditor ledger
+  verify `Chain valid` + security events page.
+- Disposable empty-database drill executed and recorded in `DISPOSABLE_DB_DRILL.md`: created
+  `bakas_drill`; bootstrapped `bakas_migration` DB user; `php artisan migrate --env=migration
+  --force` exit 0 → **18 tables / 27 procedures / 20 migrations**; `02_configure_database.sql`
+  and `03_grant_application_execute.sql` exit 0 → **26 EXECUTE grants, usp_AppendLedgerEvent
+  not granted**; runtime login SELECT allowed, direct UPDATE/DELETE denied (Msg 229), internal
+  procedure denied (Msg 229); `migrate:rollback` exit 0 → **1 table (migrations only) / 0
+  procedures**; re-migrate + reprovision exit 0 → 18/27/26; `EndToEndWorkflowTest` executed
+  against `bakas_drill` (`DB_DATABASE=bakas_drill`) exit 0 (1 passed, 86 assertions);
+  `bakas_drill` dropped.
+- Docs added/updated: `UAT_MATRIX.md` (automated UAT matrix + controls status + human UAT
+  checklist), `SETUP_GUIDE.md` (offline setup incl. fresh-DB principal bootstrap, provisioning,
+  testing, backup/restore, env var reference), `ROLE_GUIDE.md` (per-role capabilities/routes),
+  `README.md` (project overview replacing Laravel default), this traceability final revision.
+- Static accessibility scan (2026-12-25): 31 templates extend `layouts.app` (`<html lang="en">`
+  + viewport meta), 109 `<label>` elements, all visible input/select/textarea controls carry an
+  `id` matching a label or `aria-label` (dynamic Blade IDs checked by inspection); standalone
+  public verify page and auth layout include lang + viewport. **No manual WCAG 2.2 AA /
+  screen-reader audit, no browser-rendering test, no PDF/QR visual scan** — recorded open.
+- NF-18 (deadlines / INC-DR tracker UI) remains **Not implemented** (deferred; INC/DR stored as
+  `mark_type` only; policy `[OPEN]`).
+- Post-suite restore: `bakas_test` re-migrated (18 tables / 27 procedures) + provisioning 02 +
+  gate 03 exit 0 (26 grants).
+- Recorded limitations unchanged: WebAuthn browser ceremony JS not built; no malware scanning;
+  no cross-device session revocation; `GRADE_CHANGE_APPROVED` ledger event not emitted;
+  off-host restore with exported certificate not executed; human UAT not signed off; policy
+  gates `[OPEN]` in `DECISION_REGISTER.md` (items 1–50).

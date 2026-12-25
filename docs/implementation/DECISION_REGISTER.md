@@ -222,3 +222,23 @@ Nothing below is resolved by this document; implementation must keep gated items
     PROGRAM_HEAD/COLLEGE_DEAN/VPAA/REGISTRAR, or the section instructor, with sha256
     re-verification before streaming (409 on mismatch) and a SECURITY/EVIDENCE_DOWNLOADED audit
     event. [OPEN] malware scanning is not available on this machine and is not wired.
+48. **[NEW] fresh-database principal bootstrap.** On a brand-new database the migration login
+    cannot connect until a database principal exists, and `02_configure_database.sql` cannot run
+    until migrations created the tables. Setup order is therefore: create DB → bootstrap
+    `bakas_migration` user + `db_owner` in that DB (sqlcmd as admin) → `php artisan migrate
+    --env=migration --force` → `02_configure_database.sql` → `03_grant_application_execute.sql`.
+    Verified in `DISPOSABLE_DB_DRILL.md` and documented in `SETUP_GUIDE.md`.
+49. **[OPEN] Stage 10 UAT is automated only.** Coverage is the executable matrix in
+    `UAT_MATRIX.md` (`EndToEndWorkflowTest` 1 test/86 assertions plus existing suites; 125 tests /
+    941 assertions total) and the disposable-DB drill. The human UAT checklist (SEAIT reviewers,
+    real authenticator app, phone QR scan, keyboard/screen-reader walkthrough) has NOT been
+    executed or signed off.
+50. **[OPEN] Stage 9/10 remaining limitations (supersedes the "NOT STARTED" status in item 46).**
+    Stage 10 executed: fresh disposable-DB migrate/provision/rollback/re-migrate/UAT drill
+    (DISPOSABLE_DB_DRILL.md), automated UAT matrix, SETUP_GUIDE, ROLE_GUIDE, README revision,
+    traceability final revision, static accessibility scan (2026-12-25: 31 layout templates, 109
+    labels, all visible controls labelled via matching id or aria-label; dynamic Blade IDs verified
+    by inspection). Still open: manual WCAG 2.2 AA / screen-reader / keyboard audit; browser
+    rendering tests; PDF/QR visual or scan verification; malware scanning (unavailable);
+    off-host restore with exported certificate; load/scale testing; FR-18 deadlines/INC-DR tracker
+    UI; human UAT sign-off.

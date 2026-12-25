@@ -1,4 +1,4 @@
-# BAKAS — Final Handover Summary (Stage 10, PARTIAL)
+# BAKAS — Final Handover Summary (Stage 10, COMPLETE with recorded limitations)
 
 Date: 2026-12-25. App root: `C:\laragon\www\Bakas` (Laragon site `http://bakas.test`).
 References (handoff package + originals): `C:\laragon\BAKAS-References\Documents\handoff\`.
@@ -10,10 +10,15 @@ Git: local `master` only — **no remote, nothing pushed**.
   (`127.0.0.1:1433`, database `bakas`; test DB `bakas_test`; ODBC Driver 18; msphpsql 5.14.0).
 - **18 physical tables** (15 application + `migrations` + `password_reset_tokens` + `passkeys`)
   and **27 stored procedures** (26 caller-facing + internal `usp_AppendLedgerEvent`).
-- Test suite: `php artisan test --compact` → **124 passed, 855 assertions** (all on SQL Server).
+- Test suite: `php artisan test --compact` → **125 passed, 941 assertions** (all on SQL Server).
 - `composer audit`: no advisories; `npm audit`: 0 vulnerabilities; Pint passed.
-- Latest code commits: Stages 0–8 complete (with recorded gaps), Stage 9 partial
-  (ledger/auditor views, evidence uploads, encrypted backup/restore drill, log-redaction review).
+- Latest code commits: Stages 0–8 complete (with recorded gaps); Stage 9 core done
+  (ledger/auditor views, evidence uploads, encrypted backup/restore drill, log-redaction review,
+  static accessibility scan); Stage 10 done — automated UAT matrix + end-to-end lifecycle test
+  (`tests/Feature/Stage10/EndToEndWorkflowTest.php`, 1 test / 86 assertions), fresh disposable-DB
+  migrate → provision → rollback → re-migrate → UAT drill (`DISPOSABLE_DB_DRILL.md`), setup/role
+  guides, README and traceability final revision. Human UAT, manual accessibility audit,
+  browser/PDF/QR visual checks, malware scanning and off-host restore remain open (see below).
 
 ## Role capabilities implemented
 
@@ -59,13 +64,20 @@ Auditor: `/auditor/ledger/verify`, `/auditor/security-events`.
 - Migrations: `php artisan migrate --env=migration --force` (SQL Server only; no SQLite).
 - Tests: `php artisan test --compact` (after tests run, re-apply provisioning 02 + gate 03 on `bakas_test`).
 - Backup/restore drill record: `docs/implementation/BACKUP_RESTORE_DRILL.md`.
+- Fresh disposable-DB drill record: `docs/implementation/DISPOSABLE_DB_DRILL.md`.
+- Automated UAT matrix + human UAT checklist: `docs/implementation/UAT_MATRIX.md`.
+- Setup/operations guide: `docs/implementation/SETUP_GUIDE.md`; role guide:
+  `docs/implementation/ROLE_GUIDE.md`.
+- On a brand-new database, bootstrap the `bakas_migration` DB user (`db_owner`) before the first
+  `migrate`; run `02_configure_database.sql` + `03_grant_application_execute.sql` after migrate
+  (see `SETUP_GUIDE.md` §5–6 and `DECISION_REGISTER.md` item 48).
 - Env var reference (non-secret): `APP_NAME/URL`, `DB_CONNECTION=sqlsrv`, `DB_HOST/PORT/DATABASE`,
   `DB_USERNAME/DB_PASSWORD` (local secrets), `DB_ENCRYPT=yes`, `DB_TRUST_SERVER_CERTIFICATE=false`
   (local dev overrides true in `.env` only), `LEDGER_HMAC_KEY_VERSION`, `LEDGER_HMAC_KEY_V1`,
   `SLIP_SIGNING_KEY_VERSION`, `SLIP_SIGNING_KEY_V1`, `SESSION_DRIVER=file`, `CACHE_STORE=file`,
   `QUEUE_CONNECTION=sync`. See `.env.example` for placeholders/comments.
 
-## Known limitations / unresolved (see `DECISION_REGISTER.md` items 1–47)
+## Known limitations / unresolved (see `DECISION_REGISTER.md` items 1–50)
 
 - Policy gates still [OPEN] per handoff prompt §5 (3FA "final approval" wording, ROUND_HALF_UP
   conversion, INC/DR/GWA/honors, attendance conflict, correction cutoff semantics, downgrade rule,
@@ -81,9 +93,11 @@ Auditor: `/auditor/ledger/verify`, `/auditor/security-events`.
   `grade_change_approvals` + `audit_logs`); `totp_action_hash` passed NULL.
 - Formula editor is a JSON textarea; multiple active formula versions possible (highest
   version_no selected); GWA/honors deferred.
-- Stage 9 still open: 24-screen/accessibility/responsive audit, browser-rendering tests,
-  PDF/QR visual verification, off-host restore with exported certificate.
-- Stage 10 remaining: fresh disposable-DB migration + synthetic seed + full workflow drill,
-  UAT matrix execution, offline setup/role guides, final README/registry/traceability revision.
+- Stage 9/10 still open: manual WCAG 2.2 AA / screen-reader / keyboard audit (static label/lang
+  scan passed only), browser-rendering tests, PDF/QR visual verification, malware scanning
+  (unavailable), off-host restore with exported certificate, load/scale testing, FR-18
+  deadlines/INC-DR tracker UI, human UAT sign-off (automated UAT matrix passed).
+- Automated Stage 10 evidence: `EndToEndWorkflowTest` (1 test / 86 assertions) and
+  `DISPOSABLE_DB_DRILL.md`; human UAT checklist in `UAT_MATRIX.md` not executed.
 - This prototype is **not** production-ready or legally/standards certified; institutional
   approval and independent review are required before real academic data is used.
