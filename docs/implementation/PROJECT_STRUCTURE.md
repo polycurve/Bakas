@@ -70,7 +70,8 @@ C:\laragon\www\Bakas\
 │                         No reference
 │                         PDFs/DOCX/ZIP copies here — references live outside the webroot.
 ├── scripts/              browser-smoke.ps1 (headless-Chrome rendering smoke check),
-│                         ci.ps1 (local CI gate: Pint test + suite + audit + DB restore + smoke)
+│                         ci.ps1 (local CI gate: Pint test + suite + audit + DB restore + smoke),
+│                         make-dev-accounts.php (dev-only synthetic accounts for human testing)
 ├── resources/            Blade views: layouts/auth.blade.php,
 │                         auth/{login,first-login-password,first-factor-enrollment,
 │                         first-factor-enrollment-acknowledge,two-factor-challenge,

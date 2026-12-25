@@ -318,3 +318,11 @@ Nothing below is resolved by this document; implementation must keep gated items
       audit, human UAT sign-off, SEAIT policy gates (rounding, INC rules, slip-disclosure
       privacy approval, PH mapping), independently configured CI runner, production-rate load
       test, `totp_action_hash` binding, cross-device session revocation.
+55. **[OPEN] Human verification guide + dev accounts (2026-12-25).** All human-required steps are
+    written down in `HUMAN_TESTING_GUIDE.md` (WebAuthn passkey ceremony on `http://127.0.0.1:8000`
+    secure context, real-authenticator TOTP + recovery codes, workflow UAT, QR/compare,
+    screen-reader/keyboard audit, SEAIT policy questions, optional infra). `scripts/make-dev-accounts.php`
+    creates/resets synthetic dev accounts admin/registrar/instructor/student@bakas.test with a
+    one-time console-printed temp password (`must_change_password=1`, MFA/passkeys cleared);
+    accounts are live in the dev `bakas` DB. Human results pending; when received, record
+    evidence here and in `VISUAL_VERIFICATION.md` / `UAT_MATRIX.md`.

@@ -118,6 +118,7 @@ the site. Then open `http://bakas.test/health` — it should report the database
 | [docs/implementation/SETUP_GUIDE.md](docs/implementation/SETUP_GUIDE.md) | Offline installation, operations, backup/restore, configuration |
 | [docs/implementation/UAT_MATRIX.md](docs/implementation/UAT_MATRIX.md) | Acceptance evidence and the human UAT checklist |
 | [docs/implementation/STAGE_AUDIT.md](docs/implementation/STAGE_AUDIT.md) | Stage-by-stage audit of the blueprint against the built system |
+| [docs/implementation/HUMAN_TESTING_GUIDE.md](docs/implementation/HUMAN_TESTING_GUIDE.md) | Step-by-step guide for the remaining human-run verifications (authenticator, screen reader, UAT, policy decisions) |
 | [docs/implementation/VISUAL_VERIFICATION.md](docs/implementation/VISUAL_VERIFICATION.md) | Browser, accessibility, and PDF/QR verification records |
 
 ## Project status

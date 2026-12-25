@@ -202,6 +202,12 @@ Completed 2026-12-24 (commit 8955e1b):
 - `auth/login.blade.php`: identity mark panel, email, password with accessible Show/Hide toggle (aria-pressed/aria-label), Sign in, Forgot-password link, staff security guidance. Toggle verified live in Chromium; axe 0 violations on `/` and `/login`; 360px no overflow on both.
 - Tests: `Stage10/AuthDesignTest` 3/25. Screenshots refreshed: docs/assets/{landing,login,login-mobile}.png. `scripts/ci.ps1` re-run exit 0 → 146 tests / 1068 assertions; bakas_test restored (18/27, 26 grants). DESIGN.md updated (split-screen auth, landing).
 
+## Addendum 7 — human verification prep (2026-12-25)
+
+- `docs/implementation/HUMAN_TESTING_GUIDE.md` written: ordered human tasks (WebAuthn ceremony on localhost, real-authenticator TOTP + recovery codes, workflow UAT, phone QR scan/compare, NVDA/keyboard audit, SEAIT policy questions, optional infra) with exact steps and report-back format.
+- `scripts/make-dev-accounts.php` added (dev-only, refuses non-`bakas` DB): creates/resets synthetic accounts admin/registrar/instructor/student@bakas.test with a one-time temp password printed to the console (never stored in repo), `must_change_password=1`, MFA cleared, passkeys cleared. Executed: 4 accounts present in dev `bakas` DB.
+- Human-gated items unchanged and documented: see HUMAN_TESTING_GUIDE.md.
+
 Next tasks (remaining, not yet executed):
 - Human UAT with SEAIT reviewers using the checklist in UAT_MATRIX.md (auth, real authenticator TOTP, real passkey ceremony over HTTPS/localhost, phone QR scan, compare)
 - Manual screen-reader audit at 360px + desktop (axe + keyboard + screenshots done; screen reader itself not exercised); automated browser-rendering suite in CI
