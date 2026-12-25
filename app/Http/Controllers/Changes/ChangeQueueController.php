@@ -1,0 +1,251 @@
+<?php
+
+namespace App\Http\Controllers\Changes;
+
+use App\Http\Controllers\Controller;
+use App\Support\Auth\TotpService;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class ChangeQueueController extends Controller
+{
+    /**
+     * @var array<int, string>
+     */
+    private const COLUMNS = [
+        'r.change_request_id',
+        'r.grade_entry_id',
+        'r.route_type',
+        'r.request_status',
+        'r.requested_at_utc',
+        'r.old_mark_type',
+        'r.old_grade',
+        'r.old_percentage_normalized',
+        'r.proposed_mark_type',
+        'r.proposed_grade',
+        'r.proposed_percentage_normalized',
+        'r.reason_code',
+        'r.reason_text',
+        'r.evidence_reference',
+        'st.display_name as student_name',
+        'st.student_number',
+        'sub.subject_code',
+        's.section_code',
+        't.term_code',
+        'ins.display_name as instructor_name',
+        'req.display_name as requester_name',
+        's.section_id',
+        's.program_head_user_id',
+        's.college_dean_user_id',
+    ];
+
+    public function __construct(private readonly TotpService $totp) {}
+
+    public function programHead(Request $request): View
+    {
+        $user = $request->user();
+
+        $requests = $this->baseQuery()
+            ->where('r.route_type', 'PRE_DEADLINE')
+            ->where('r.request_status', 'PENDING')
+            ->where(function ($query) use ($user): void {
+                $query->where('s.program_head_user_id', $user->user_id)
+                    ->orWhere(function ($fallback) use ($user): void {
+                        $fallback->whereNull('s.program_head_user_id')
+                            ->where('s.department_id', $user->department_id);
+                    });
+            })
+            ->orderBy('r.requested_at_utc')
+            ->get(self::COLUMNS);
+
+        return view('changes.queue', [
+            'title' => 'Program Head — pre-deadline recommendations',
+            'requests' => $requests,
+            'decisionRoute' => 'changes.program-head-decision',
+            'decisions' => ['RECOMMEND', 'REJECT'],
+        ]);
+    }
+
+    public function collegeDean(Request $request): View
+    {
+        $user = $request->user();
+
+        $requests = $this->baseQuery()
+            ->where('r.route_type', 'PRE_DEADLINE')
+            ->where('r.request_status', 'RECOMMENDED')
+            ->where(function ($query) use ($user): void {
+                $query->where('s.college_dean_user_id', $user->user_id)
+                    ->orWhere(function ($fallback) use ($user): void {
+                        $fallback->whereNull('s.college_dean_user_id')
+                            ->where('s.department_id', $user->department_id);
+                    });
+            })
+            ->orderBy('r.requested_at_utc')
+            ->get(self::COLUMNS);
+
+        return view('changes.queue', [
+            'title' => 'College Dean — pre-deadline approvals',
+            'requests' => $requests,
+            'decisionRoute' => 'changes.college-dean-decision',
+            'decisions' => ['APPROVE', 'REJECT'],
+        ]);
+    }
+
+    public function vpaa(Request $request): View
+    {
+        $requests = $this->baseQuery()
+            ->where('r.route_type', 'POST_DEADLINE')
+            ->where('r.request_status', 'PENDING')
+            ->orderBy('r.requested_at_utc')
+            ->get(self::COLUMNS);
+
+        return view('changes.queue', [
+            'title' => 'VPAA — post-deadline decisions',
+            'requests' => $requests,
+            'decisionRoute' => 'changes.vpaa-decision',
+            'decisions' => ['APPROVE', 'REJECT'],
+        ]);
+    }
+
+    public function show(Request $request, int $changeRequest): View
+    {
+        $user = $request->user();
+
+        $row = $this->baseQuery()
+            ->where('r.change_request_id', $changeRequest)
+            ->first(array_merge(self::COLUMNS, [
+                'r.applied_at_utc',
+                'r.requester_person_key',
+                'r.requested_by',
+                'ge.entry_state',
+                'ge.submitted_by',
+            ]));
+
+        abort_if($row === null, 404);
+
+        $isRequester = (int) $row->requested_by === (int) $user->user_id;
+        $isStaffScope = in_array($user->role_code, ['PROGRAM_HEAD', 'COLLEGE_DEAN', 'VPAA', 'REGISTRAR'], true);
+        $isSectionInstructor = $user->role_code === 'INSTRUCTOR' && (int) ($row->instructor_name !== null ? 1 : 0) === 1
+            && DB::table('class_sections')->where('section_id', $row->section_id)->where('instructor_user_id', $user->user_id)->exists();
+
+        abort_unless($isRequester || $isStaffScope || $isSectionInstructor, 403);
+
+        $approvals = DB::table('grade_change_approvals as a')
+            ->join('users as u', 'u.user_id', '=', 'a.decided_by')
+            ->where('a.change_request_id', $changeRequest)
+            ->orderBy('a.step_no')
+            ->get([
+                'a.step_no',
+                'a.required_role_code',
+                'a.decision',
+                'u.display_name as decided_by_name',
+                'a.decision_reason',
+                'a.decided_at_utc',
+            ]);
+
+        return view('changes.show', [
+            'changeRequest' => $row,
+            'approvals' => $approvals,
+            'studentName' => $row->student_name,
+            'studentNumber' => $row->student_number,
+            'subjectCode' => $row->subject_code,
+            'sectionCode' => $row->section_code,
+            'termCode' => $row->term_code,
+            'requesterName' => $row->requester_name,
+        ]);
+    }
+
+    public function programHeadDecision(Request $request, int $changeRequest): RedirectResponse
+    {
+        return $this->decide($request, $changeRequest);
+    }
+
+    public function collegeDeanDecision(Request $request, int $changeRequest): RedirectResponse
+    {
+        return $this->decide($request, $changeRequest);
+    }
+
+    public function vpaaDecision(Request $request, int $changeRequest): RedirectResponse
+    {
+        return $this->decide($request, $changeRequest);
+    }
+
+    private function decide(Request $request, int $changeRequest): RedirectResponse
+    {
+        $validated = $request->validate([
+            'decision' => ['required', Rule::in(['RECOMMEND', 'APPROVE', 'REJECT'])],
+            'decision_reason' => ['required', 'string', 'max:2000'],
+            'totp_code' => ['required', 'string', 'digits:6'],
+        ]);
+
+        $user = $request->user();
+        $encrypted = $user->getRawOriginal('two_factor_secret');
+
+        if (! is_string($encrypted) || $encrypted === '' || $user->two_factor_confirmed_at === null) {
+            throw ValidationException::withMessages(['totp_code' => 'Two-factor authentication must be enabled before recording a decision.']);
+        }
+
+        $secret = Crypt::decryptString($encrypted);
+        $step = $this->totp->verifyAndGetStep($secret, $validated['totp_code']);
+
+        if ($step === null) {
+            throw ValidationException::withMessages(['totp_code' => 'The authentication code is invalid.']);
+        }
+
+        $verifiedAtDb = Carbon::now('UTC')->format('Y-m-d H:i:s.u');
+
+        try {
+            DB::transaction(function () use ($user, $changeRequest, $validated, $step, $verifiedAtDb): void {
+                DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$user->user_id, $step]);
+
+                DB::select(
+                    'DECLARE @id BIGINT;
+                     EXEC dbo.usp_RecordGradeChangeDecision
+                        @actor_user_id = ?, @change_request_id = ?, @decision = ?, @decision_reason = ?, @totp_verified_at_utc = ?,
+                        @totp_action_hash = NULL, @approval_id = @id OUTPUT;
+                     SELECT @id AS approval_id;',
+                    [$user->user_id, $changeRequest, $validated['decision'], $validated['decision_reason'], $verifiedAtDb]
+                );
+            });
+        } catch (QueryException $e) {
+            $message = $e->getMessage();
+
+            if (str_contains($message, 'TOTP step already consumed')) {
+                throw ValidationException::withMessages(['totp_code' => 'This authentication code has already been used.']);
+            }
+
+            if (str_contains($message, 'Maker-checker')) {
+                throw ValidationException::withMessages(['decision' => 'Maker-checker violation: the requester cannot decide their own request.']);
+            }
+
+            if (str_contains($message, 'already recorded a decision')) {
+                throw ValidationException::withMessages(['decision' => 'This person has already recorded a decision on this request.']);
+            }
+
+            throw ValidationException::withMessages(['decision' => 'The decision could not be recorded; it may not be allowed at this workflow step.']);
+        }
+
+        return redirect()->route('changes.show', $changeRequest)->with('status', 'Decision recorded.');
+    }
+
+    private function baseQuery(): Builder
+    {
+        return DB::table('grade_change_requests as r')
+            ->join('grade_entries as ge', 'ge.grade_entry_id', '=', 'r.grade_entry_id')
+            ->join('enrollments as e', 'e.enrollment_id', '=', 'ge.enrollment_id')
+            ->join('users as st', 'st.user_id', '=', 'e.student_user_id')
+            ->join('class_sections as s', 's.section_id', '=', 'e.section_id')
+            ->join('subjects as sub', 'sub.subject_id', '=', 's.subject_id')
+            ->join('academic_terms as t', 't.term_id', '=', 's.term_id')
+            ->join('users as ins', 'ins.user_id', '=', 's.instructor_user_id')
+            ->join('users as req', 'req.user_id', '=', 'r.requested_by');
+    }
+}

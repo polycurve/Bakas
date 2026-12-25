@@ -65,6 +65,52 @@
                                     </form>
                                 @elseif ($enrollment->entry_state !== null)
                                     <span>Locked ({{ $enrollment->entry_state }})</span>
+
+                                    @if (in_array($enrollment->entry_state, ['SUBMITTED', 'FINAL'], true) && $enrollment->grade_entry_id)
+                                        <details>
+                                            <summary>Request correction</summary>
+
+                                            <form method="POST" action="{{ route('instructor.change-requests.store', $enrollment->grade_entry_id) }}">
+                                                @csrf
+
+                                                <label for="reason_code_{{ $enrollment->enrollment_id }}">Reason code</label>
+                                                <select id="reason_code_{{ $enrollment->enrollment_id }}" name="reason_code" required>
+                                                    <option value="COMPUTATION_ERROR" {{ old('reason_code') === 'COMPUTATION_ERROR' ? 'selected' : '' }}>COMPUTATION_ERROR</option>
+                                                    <option value="MISSING_COMPONENT" {{ old('reason_code') === 'MISSING_COMPONENT' ? 'selected' : '' }}>MISSING_COMPONENT</option>
+                                                    <option value="CLERICAL_ERROR" {{ old('reason_code') === 'CLERICAL_ERROR' ? 'selected' : '' }}>CLERICAL_ERROR</option>
+                                                    <option value="OTHER" {{ old('reason_code') === 'OTHER' ? 'selected' : '' }}>OTHER</option>
+                                                </select>
+
+                                                <label for="reason_text_{{ $enrollment->enrollment_id }}">Reason</label>
+                                                <textarea id="reason_text_{{ $enrollment->enrollment_id }}" name="reason_text" required maxlength="2000">{{ old('reason_text') }}</textarea>
+
+                                                <label for="evidence_reference_{{ $enrollment->enrollment_id }}">Evidence reference (optional)</label>
+                                                <input id="evidence_reference_{{ $enrollment->enrollment_id }}" name="evidence_reference" type="text" maxlength="500" value="{{ old('evidence_reference') }}">
+
+                                                <label for="mark_type_{{ $enrollment->enrollment_id }}">Proposed mark type</label>
+                                                <select id="mark_type_{{ $enrollment->enrollment_id }}" name="mark_type" required>
+                                                    <option value="NUMERIC" {{ old('mark_type', 'NUMERIC') === 'NUMERIC' ? 'selected' : '' }}>NUMERIC</option>
+                                                    <option value="INC" {{ old('mark_type') === 'INC' ? 'selected' : '' }}>INC</option>
+                                                    <option value="DR" {{ old('mark_type') === 'DR' ? 'selected' : '' }}>DR</option>
+                                                </select>
+
+                                                @if ($activeFormula)
+                                                    @foreach ($activeFormula->components as $component)
+                                                        <label for="scores_{{ $enrollment->enrollment_id }}_{{ $component['code'] }}">{{ $component['label'] }} (max {{ $component['maximum_score'] }})</label>
+                                                        <input id="scores_{{ $enrollment->enrollment_id }}_{{ $component['code'] }}"
+                                                               name="scores[{{ $component['code'] }}]"
+                                                               type="number" step="0.00000001" min="0"
+                                                               max="{{ $component['maximum_score'] }}"
+                                                               value="{{ old('scores.'.$component['code']) }}">
+                                                    @endforeach
+                                                @endif
+
+                                                <p class="note">INC/DR transitions are held pending Registrar policy confirmation. Downgrades of a passing grade are blocked. The request route (pre-deadline vs post-deadline) is chosen from the server timestamp against the section window.</p>
+
+                                                <button type="submit">Submit correction request</button>
+                                            </form>
+                                        </details>
+                                    @endif
                                 @else
                                     <span>Create a formula to encode grades.</span>
                                 @endif

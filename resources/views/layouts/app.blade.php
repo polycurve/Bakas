@@ -85,9 +85,19 @@
                     <a href="{{ route('registrar.terms.index') }}">Terms</a>
                     <a href="{{ route('registrar.subjects.index') }}">Subjects</a>
                     <a href="{{ route('registrar.sections.index') }}">Sections</a>
+                    <a href="{{ route('registrar.changes.approved') }}">Approved corrections</a>
                 @endif
                 @if (auth()->user()->role_code === 'INSTRUCTOR')
                     <a href="{{ route('instructor.sections.index') }}">My sections</a>
+                @endif
+                @if (auth()->user()->role_code === 'PROGRAM_HEAD')
+                    <a href="{{ route('changes.queues.program-head') }}">Recommendations</a>
+                @endif
+                @if (auth()->user()->role_code === 'COLLEGE_DEAN')
+                    <a href="{{ route('changes.queues.college-dean') }}">Change approvals</a>
+                @endif
+                @if (auth()->user()->role_code === 'VPAA')
+                    <a href="{{ route('changes.queues.vpaa') }}">Post-deadline decisions</a>
                 @endif
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

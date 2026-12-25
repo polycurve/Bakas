@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Http\Controllers\Changes;
+
+use App\Http\Controllers\Controller;
+use App\Support\Grades\FormulaEngine;
+use App\Support\Grades\GradeConverter;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+
+class GradeChangeRequestController extends Controller
+{
+    public function __construct(
+        private readonly FormulaEngine $engine,
+        private readonly GradeConverter $converter,
+    ) {}
+
+    public function store(Request $request, int $entry): RedirectResponse
+    {
+        $entryRow = DB::table('grade_entries as ge')
+            ->join('enrollments as e', 'e.enrollment_id', '=', 'ge.enrollment_id')
+            ->join('class_sections as s', 's.section_id', '=', 'e.section_id')
+            ->where('ge.grade_entry_id', $entry)
+            ->first([
+                'ge.grade_entry_id',
+                'ge.entry_state',
+                'ge.formula_version_id',
+                'e.section_id',
+                's.instructor_user_id',
+            ]);
+
+        abort_if($entryRow === null, 404);
+        abort_unless((int) $entryRow->instructor_user_id === (int) $request->user()->user_id, 403);
+
+        $validated = $request->validate([
+            'reason_code' => ['required', 'string', 'max:30'],
+            'reason_text' => ['required', 'string', 'max:2000'],
+            'evidence_reference' => ['nullable', 'string', 'max:500'],
+            'mark_type' => ['required', Rule::in(['NUMERIC', 'INC', 'DR'])],
+            'scores' => ['array'],
+        ]);
+
+        $markType = (string) $validated['mark_type'];
+        $raw = null;
+        $normalized = null;
+        $grade = null;
+
+        if ($markType === 'NUMERIC') {
+            $formulaRow = DB::table('grade_formula_versions')
+                ->where('section_id', $entryRow->section_id)
+                ->where('is_active', 1)
+                ->orderByDesc('version_no')
+                ->first()
+                ?? DB::table('grade_formula_versions')->where('formula_version_id', $entryRow->formula_version_id)->first();
+
+            if ($formulaRow === null) {
+                throw ValidationException::withMessages(['scores' => 'No formula is available to compute the proposed grade.']);
+            }
+
+            $definition = json_decode((string) $formulaRow->definition_json, true);
+            $definition = is_array($definition) ? $definition : [];
+            $inputScores = $request->input('scores', []);
+
+            if (! is_array($inputScores)) {
+                throw ValidationException::withMessages(['scores' => 'Proposed component scores are required.']);
+            }
+
+            $scores = [];
+
+            foreach (($definition['components'] ?? []) as $component) {
+                $code = (string) ($component['code'] ?? '');
+                $value = $inputScores[$code] ?? null;
+
+                if ($value === null || $value === '') {
+                    throw ValidationException::withMessages(['scores' => "A proposed score for {$component['label']} is required."]);
+                }
+
+                $scores[$code] = (string) $value;
+            }
+
+            try {
+                $raw = $this->engine->rawPercentage($definition, $scores);
+            } catch (InvalidArgumentException $e) {
+                throw ValidationException::withMessages(['scores' => $e->getMessage()]);
+            }
+
+            $converted = $this->converter->convert($raw);
+            $normalized = $converted['percentage_normalized'];
+            $grade = $converted['seait_grade'];
+        }
+
+        try {
+            DB::select(
+                'DECLARE @id BIGINT;
+                 EXEC dbo.usp_CreateGradeChangeRequest
+                    @actor_user_id = ?, @grade_entry_id = ?, @proposed_mark_type = ?, @reason_code = ?, @reason_text = ?,
+                    @proposed_percentage_raw = ?, @proposed_percentage_normalized = ?, @proposed_grade = ?, @evidence_reference = ?,
+                    @change_request_id = @id OUTPUT;
+                 SELECT @id AS change_request_id;',
+                [
+                    $request->user()->user_id,
+                    $entry,
+                    $markType,
+                    $validated['reason_code'],
+                    $validated['reason_text'],
+                    $raw,
+                    $normalized,
+                    $grade,
+                    $validated['evidence_reference'] ?? null,
+                ]
+            );
+        } catch (QueryException $e) {
+            $message = $e->getMessage();
+
+            if (str_contains($message, 'intake window has closed')) {
+                throw ValidationException::withMessages(['reason_text' => 'The correction intake window has closed; no new request can be accepted.']);
+            }
+
+            if (str_contains($message, 'INC/DR')) {
+                throw ValidationException::withMessages(['mark_type' => 'INC/DR mark transitions are held pending Registrar policy confirmation.']);
+            }
+
+            if (str_contains($message, 'worse change to a passing grade')) {
+                throw ValidationException::withMessages(['mark_type' => 'A numerically worse change to a passing grade is blocked pending policy confirmation.']);
+            }
+
+            if (str_contains($message, 'open request') || str_contains($message, 'UQ_')) {
+                throw ValidationException::withMessages(['reason_text' => 'An open request already exists for this grade entry.']);
+            }
+
+            throw ValidationException::withMessages(['reason_text' => 'The correction request could not be created; it may violate the correction policy.']);
+        }
+
+        return redirect()->route('instructor.sections.gradebook', $entryRow->section_id)
+            ->with('status', 'Correction request submitted.');
+    }
+}

@@ -18,6 +18,8 @@ class PasskeyStepUp
 
     public const ACTION_ADMIN_MFA_RESET = 'admin.mfa_reset';
 
+    public const ACTION_REGISTRAR_APPLY_CHANGE = 'registrar.apply_grade_change';
+
     public function begin(Request $request, string $action, int|string $targetId): string
     {
         $nonce = Str::random(40);

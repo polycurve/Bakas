@@ -6,6 +6,9 @@ use App\Http\Controllers\Auth\FirstLoginPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
+use App\Http\Controllers\Changes\ChangeApplicationController;
+use App\Http\Controllers\Changes\ChangeQueueController;
+use App\Http\Controllers\Changes\GradeChangeRequestController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Instructor\GradebookController;
 use App\Http\Controllers\Profile\PasskeyController;
@@ -178,5 +181,43 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
             ->whereNumber('entry')->name('grade-entries.update');
         Route::put('/sections/{section}/enrollments/{enrollment}/grade-draft', [GradebookController::class, 'storeGradeDraft'])
             ->whereNumber('section')->whereNumber('enrollment')->name('grade-drafts.store');
+    });
+
+    // Grade correction request creation (original Course Instructor).
+    Route::middleware('role:INSTRUCTOR')->group(function () {
+        Route::post('/instructor/grade-entries/{entry}/change-requests', [GradeChangeRequestController::class, 'store'])
+            ->whereNumber('entry')->name('instructor.change-requests.store');
+    });
+
+    // Academic approval workflow (Stage 7).
+    Route::middleware('role:PROGRAM_HEAD')->group(function () {
+        Route::get('/changes/queues/program-head', [ChangeQueueController::class, 'programHead'])
+            ->name('changes.queues.program-head');
+        Route::post('/changes/{changeRequest}/program-head-decision', [ChangeQueueController::class, 'programHeadDecision'])
+            ->whereNumber('changeRequest')->name('changes.program-head-decision');
+    });
+
+    Route::middleware('role:COLLEGE_DEAN')->group(function () {
+        Route::get('/changes/queues/college-dean', [ChangeQueueController::class, 'collegeDean'])
+            ->name('changes.queues.college-dean');
+        Route::post('/changes/{changeRequest}/college-dean-decision', [ChangeQueueController::class, 'collegeDeanDecision'])
+            ->whereNumber('changeRequest')->name('changes.college-dean-decision');
+    });
+
+    Route::middleware('role:VPAA')->group(function () {
+        Route::get('/changes/queues/vpaa', [ChangeQueueController::class, 'vpaa'])
+            ->name('changes.queues.vpaa');
+        Route::post('/changes/{changeRequest}/vpaa-decision', [ChangeQueueController::class, 'vpaaDecision'])
+            ->whereNumber('changeRequest')->name('changes.vpaa-decision');
+    });
+
+    Route::get('/changes/{changeRequest}', [ChangeQueueController::class, 'show'])
+        ->whereNumber('changeRequest')->name('changes.show');
+
+    Route::middleware('role:REGISTRAR')->group(function () {
+        Route::get('/registrar/changes/approved-for-application', [ChangeApplicationController::class, 'approved'])
+            ->name('registrar.changes.approved');
+        Route::post('/changes/{changeRequest}/apply', [ChangeApplicationController::class, 'apply'])
+            ->whereNumber('changeRequest')->name('changes.apply');
     });
 });
