@@ -87,6 +87,11 @@
                     <a href="{{ route('registrar.sections.index') }}">Sections</a>
                     <a href="{{ route('registrar.changes.approved') }}">Approved corrections</a>
                     <a href="{{ route('registrar.slips.index') }}">Grade slips</a>
+                    <a href="{{ route('registrar.ledger.verify') }}">Ledger verify</a>
+                @endif
+                @if (auth()->user()->role_code === 'AUDITOR')
+                    <a href="{{ route('auditor.ledger.verify') }}">Ledger verify</a>
+                    <a href="{{ route('auditor.security-events') }}">Security events</a>
                 @endif
                 @if (auth()->user()->role_code === 'INSTRUCTOR')
                     <a href="{{ route('instructor.sections.index') }}">My sections</a>

@@ -12,6 +12,7 @@ use App\Http\Controllers\Changes\GradeChangeRequestController;
 use App\Http\Controllers\ConcernController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Instructor\GradebookController;
+use App\Http\Controllers\LedgerAuditController;
 use App\Http\Controllers\Profile\PasskeyController;
 use App\Http\Controllers\ProfileSecurityController;
 use App\Http\Controllers\Registrar\DepartmentController;
@@ -259,5 +260,15 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
             ->whereNumber('slip')->name('registrar.slips.revoke');
         Route::get('/registrar/slips/{slip}/pdf', [SlipController::class, 'pdf'])
             ->whereNumber('slip')->name('registrar.slips.pdf');
+        Route::get('/registrar/ledger/verify', [LedgerAuditController::class, 'verify'])
+            ->name('registrar.ledger.verify');
+    });
+
+    // Auditor read-only, redacted views (Stage 9).
+    Route::middleware('role:AUDITOR')->group(function () {
+        Route::get('/auditor/ledger/verify', [LedgerAuditController::class, 'verify'])
+            ->name('auditor.ledger.verify');
+        Route::get('/auditor/security-events', [LedgerAuditController::class, 'securityEvents'])
+            ->name('auditor.security-events');
     });
 });
