@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Support\Audit\AuditLogger;
 use App\Support\Auth\AuthSession;
 use App\Support\Auth\SqlRowVersion;
 use App\Support\Auth\TotpService;
@@ -21,6 +22,7 @@ class FirstFactorEnrollmentController extends Controller
     public function __construct(
         private readonly AuthSession $authSession,
         private readonly TotpService $totp,
+        private readonly AuditLogger $audit,
     ) {}
 
     public function show(Request $request): View|RedirectResponse
@@ -129,6 +131,7 @@ class FirstFactorEnrollmentController extends Controller
         }
 
         RateLimiter::clear($throttleKey);
+        $this->audit->log($user->user_id, 'SECURITY', 'TOTP_ENROLLED', 'users', (string) $user->user_id, 'SUCCESS', ['via' => 'first_factor']);
         $request->session()->put('auth.enrollment.recovery_codes', $codes);
         $this->authSession->advance($request, AuthSession::STAGE_RECOVERY_ACKNOWLEDGE);
 

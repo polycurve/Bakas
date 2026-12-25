@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Support\Audit\AuditLogger;
 use App\Support\Auth\AuthSession;
 use App\Support\Auth\SqlRowVersion;
 use App\Support\Auth\TotpService;
@@ -19,6 +20,7 @@ class TwoFactorChallengeController extends Controller
     public function __construct(
         private readonly AuthSession $authSession,
         private readonly TotpService $totp,
+        private readonly AuditLogger $audit,
     ) {}
 
     public function create(Request $request): View|RedirectResponse
@@ -45,6 +47,8 @@ class TwoFactorChallengeController extends Controller
         $decaySeconds = (int) config('bakas.auth.login_decay_minutes', 15) * 60;
 
         if (RateLimiter::tooManyAttempts($throttleKey, $maxAttempts)) {
+            $this->audit->log($user->user_id, 'AUTH', 'TWO_FACTOR_FAILED', 'users', (string) $user->user_id, 'FAILURE', ['reason' => 'throttled']);
+
             return back()->withErrors(['code' => 'Too many attempts. Please try again later.']);
         }
 
@@ -72,6 +76,8 @@ class TwoFactorChallengeController extends Controller
         $encryptedSecret = $user->getRawOriginal('two_factor_secret');
 
         if (! is_string($encryptedSecret) || $encryptedSecret === '') {
+            $this->audit->log($user->user_id, 'AUTH', 'TWO_FACTOR_FAILED', 'users', (string) $user->user_id, 'FAILURE', ['reason' => 'not_configured']);
+
             return back()->withErrors(['code' => 'Two-factor authentication is not set up on this account.']);
         }
 
@@ -80,6 +86,7 @@ class TwoFactorChallengeController extends Controller
 
         if ($step === null) {
             RateLimiter::hit($throttleKey, $decaySeconds);
+            $this->audit->log($user->user_id, 'AUTH', 'TWO_FACTOR_FAILED', 'users', (string) $user->user_id, 'FAILURE', ['reason' => 'invalid_code']);
 
             return back()->withErrors(['code' => 'The authentication code is invalid.']);
         }
@@ -89,6 +96,7 @@ class TwoFactorChallengeController extends Controller
             DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$user->user_id, $step]);
         } catch (QueryException) {
             RateLimiter::hit($throttleKey, $decaySeconds);
+            $this->audit->log($user->user_id, 'AUTH', 'TWO_FACTOR_FAILED', 'users', (string) $user->user_id, 'FAILURE', ['reason' => 'replay']);
 
             return back()->withErrors(['code' => 'This authentication code has already been used. Wait for the next code.']);
         }
@@ -121,6 +129,7 @@ class TwoFactorChallengeController extends Controller
 
         if ($index === null) {
             RateLimiter::hit($throttleKey, $decaySeconds);
+            $this->audit->log($user->user_id, 'AUTH', 'TWO_FACTOR_FAILED', 'users', (string) $user->user_id, 'FAILURE', ['reason' => 'invalid_recovery_code']);
 
             return back()->withErrors(['recovery_code' => 'The recovery code is invalid or has already been used.']);
         }
@@ -138,11 +147,13 @@ class TwoFactorChallengeController extends Controller
             );
         } catch (QueryException) {
             RateLimiter::hit($throttleKey, $decaySeconds);
+            $this->audit->log($user->user_id, 'AUTH', 'TWO_FACTOR_FAILED', 'users', (string) $user->user_id, 'FAILURE', ['reason' => 'recovery_conflict']);
 
             return back()->withErrors(['recovery_code' => 'Recovery codes were changed concurrently. Please try again.']);
         }
 
         RateLimiter::clear($throttleKey);
+        $this->audit->log($user->user_id, 'AUTH', 'RECOVERY_CODE_USED', 'users', (string) $user->user_id);
         $this->authSession->complete($request, $user);
 
         return redirect()->intended(route('dashboard'));

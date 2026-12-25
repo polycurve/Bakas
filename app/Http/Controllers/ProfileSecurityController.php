@@ -180,6 +180,7 @@ class ProfileSecurityController extends Controller
         }
 
         RateLimiter::clear($throttleKey);
+        $this->audit->log($user->user_id, 'SECURITY', 'TOTP_ENROLLED', 'users', (string) $user->user_id, 'SUCCESS', ['via' => 'profile']);
         $request->session()->forget(['totp_enrollment_secret', 'totp_enrollment_uri', 'totp_enrollment_qr']);
 
         return redirect()->route('profile.security')
@@ -207,6 +208,7 @@ class ProfileSecurityController extends Controller
         );
 
         $request->session()->forget(['totp_enrollment_secret', 'totp_enrollment_uri', 'totp_enrollment_qr']);
+        $this->audit->log($user->user_id, 'SECURITY', 'TOTP_DISABLED', 'users', (string) $user->user_id, 'SUCCESS', ['via' => 'profile']);
 
         return redirect()->route('profile.security')->with('status', 'TOTP disabled.');
     }

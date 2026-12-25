@@ -14,10 +14,22 @@ use Illuminate\View\View;
 
 class LoginController extends Controller
 {
+    /**
+     * Valid bcrypt(cost 12) hash of an unguessable throwaway string. Used so
+     * unknown-email logins still perform one password verification (removing
+     * the obvious timing difference). Never matches any real password.
+     */
+    private const DUMMY_PASSWORD_HASH = '$2y$12$zPeF93EloLY.ecLRtAAKbeSrT4QbNbHhn1Lv2WJzpGlrJdespPUaK';
+
     public function __construct(
         private readonly AuthSession $authSession,
         private readonly AuditLogger $audit,
     ) {}
+
+    public static function dummyPasswordHash(): string
+    {
+        return self::DUMMY_PASSWORD_HASH;
+    }
 
     public function create(): View
     {
@@ -31,21 +43,46 @@ class LoginController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $throttleKey = 'login:'.strtolower($validated['email']).'|'.$request->ip();
+        $email = strtolower($validated['email']);
+        $throttleKey = 'login:'.$email.'|'.$request->ip();
+        $accountKey = 'login-account:'.$email;
+        $globalKey = 'login-global:'.$request->ip();
         $maxAttempts = (int) config('bakas.auth.max_login_attempts', 5);
+        $accountMaxAttempts = (int) config('bakas.auth.account_max_login_attempts', 10);
+        $globalMaxAttempts = (int) config('bakas.auth.global_max_login_attempts', 100);
         $decaySeconds = (int) config('bakas.auth.login_decay_minutes', 15) * 60;
 
+        $throttleScope = null;
         if (RateLimiter::tooManyAttempts($throttleKey, $maxAttempts)) {
+            $throttleScope = 'email_ip';
+        } elseif (RateLimiter::tooManyAttempts($accountKey, $accountMaxAttempts)) {
+            $throttleScope = 'account';
+        } elseif (RateLimiter::tooManyAttempts($globalKey, $globalMaxAttempts)) {
+            $throttleScope = 'ip';
+        }
+
+        if ($throttleScope !== null) {
+            $this->audit->log(null, 'AUTH', 'LOGIN_THROTTLED', 'users', null, 'FAILURE', ['scope' => $throttleScope]);
+
             return back()->withInput($request->only('email'))
                 ->withErrors(['email' => 'Too many login attempts. Please try again later.']);
         }
 
         $user = User::where('email', $validated['email'])->first();
 
+        // Always run a password verification, even for unknown accounts, so
+        // the response does not reveal whether the email exists via timing.
+        $passwordHash = ($user !== null && (string) $user->password !== '')
+            ? (string) $user->password
+            : self::DUMMY_PASSWORD_HASH;
+        $passwordMatches = Hash::check($validated['password'], $passwordHash);
+
         // Generic failure message: never reveal whether the email exists or
         // whether the account is inactive.
-        if (! $user || ! Hash::check($validated['password'], $user->password) || ! $user->is_active) {
+        if ($user === null || ! $passwordMatches || ! $user->is_active) {
             RateLimiter::hit($throttleKey, $decaySeconds);
+            RateLimiter::hit($accountKey, $decaySeconds);
+            RateLimiter::hit($globalKey, $decaySeconds);
             $this->audit->log($user?->user_id, 'AUTH', 'LOGIN_FAILED', 'users', $user ? (string) $user->user_id : null, 'FAILURE');
 
             return back()->withInput($request->only('email'))
@@ -53,6 +90,8 @@ class LoginController extends Controller
         }
 
         RateLimiter::clear($throttleKey);
+        RateLimiter::clear($accountKey);
+        RateLimiter::clear($globalKey);
 
         if ($user->must_change_password) {
             $this->authSession->begin($request, $user, AuthSession::STAGE_FIRST_LOGIN_PASSWORD);

@@ -26,6 +26,8 @@ return [
         'recovery_code_count' => 8,
         'password_min_length' => 12,
         'max_login_attempts' => 5,
+        'account_max_login_attempts' => 10,
+        'global_max_login_attempts' => 100,
         'login_decay_minutes' => 15,
         'enrollment_confirm_attempts' => 5,
         'enrollment_confirm_decay_minutes' => 15,

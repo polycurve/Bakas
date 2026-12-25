@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Audit\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,8 @@ use Illuminate\View\View;
 
 class PasswordResetController extends Controller
 {
+    public function __construct(private readonly AuditLogger $audit) {}
+
     public function showLinkRequestForm(): View
     {
         return view('auth.forgot-password');
@@ -20,10 +23,13 @@ class PasswordResetController extends Controller
 
     public function sendResetLinkEmail(Request $request): RedirectResponse
     {
-        $request->validate(['email' => ['required', 'string', 'email']]);
+        $validated = $request->validate(['email' => ['required', 'string', 'email']]);
 
         // Always return the same generic confirmation to avoid account enumeration.
         Password::sendResetLink($request->only('email'));
+
+        $target = User::where('email', $validated['email'])->first();
+        $this->audit->log($target?->user_id, 'AUTH', 'PASSWORD_RESET_REQUESTED', 'users', $target ? (string) $target->user_id : null);
 
         return back()->with('status', 'If an account matches that email address, a password reset link has been sent.');
     }
@@ -63,9 +69,14 @@ class PasswordResetController extends Controller
         );
 
         if ($status !== Password::PASSWORD_RESET) {
+            $this->audit->log(null, 'AUTH', 'PASSWORD_RESET_FAILED', 'users', null, 'FAILURE');
+
             return back()->withInput($request->only('email'))
                 ->withErrors(['email' => 'The password reset link is invalid or has expired.']);
         }
+
+        $user = User::where('email', $validated['email'])->first();
+        $this->audit->log($user?->user_id, 'AUTH', 'PASSWORD_RESET_COMPLETED', 'users', $user ? (string) $user->user_id : null);
 
         // Fresh login is required after a reset; no auto-login.
         return redirect()->route('login')->with('status', 'Password has been reset. Please sign in again.');

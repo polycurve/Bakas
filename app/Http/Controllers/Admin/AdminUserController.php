@@ -112,6 +112,16 @@ class AdminUserController extends Controller
 
         $userId = (int) $rows[0]->user_id;
 
+        $this->audit->log(
+            $request->user()->user_id,
+            'ACCOUNT',
+            'ADMIN_USER_PROVISIONED',
+            'users',
+            (string) $userId,
+            'SUCCESS',
+            ['role_code' => $validated['role_code']]
+        );
+
         return redirect()->route('admin.users.show', $userId)
             ->with('status', 'Account created. Share the temporary password securely; the user must change it at first login.')
             ->with('temporary_password', $temporaryPassword);
@@ -195,6 +205,20 @@ class AdminUserController extends Controller
             ]);
         }
 
+        $this->audit->log(
+            $request->user()->user_id,
+            'ACCOUNT',
+            'ADMIN_USER_UPDATED',
+            'users',
+            (string) $target->user_id,
+            'SUCCESS',
+            [
+                'role_code' => $validated['role_code'],
+                'is_active' => (bool) $validated['is_active'],
+                'sensitive_change' => $isSensitiveChange,
+            ]
+        );
+
         return redirect()->route('admin.users.show', $target->user_id)->with('status', 'Account updated.');
     }
 
@@ -230,6 +254,15 @@ class AdminUserController extends Controller
         } catch (QueryException) {
             return back()->withErrors(['reason' => 'The MFA reset could not be completed.']);
         }
+
+        $this->audit->log(
+            $request->user()->user_id,
+            'SECURITY',
+            'ADMIN_MFA_RESET',
+            'users',
+            (string) $target->user_id,
+            'SUCCESS'
+        );
 
         return redirect()->route('admin.users.show', $target->user_id)->with('status', 'User MFA was reset.');
     }
