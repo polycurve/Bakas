@@ -222,6 +222,12 @@ class EndToEndWorkflowTest extends TestCase
 
         $this->actingAs($instructor)->withSession($this->activeSession())
             ->patch('/concerns/'.$ticketId, [
+                'ticket_status' => 'IN_REVIEW',
+                'staff_response' => 'Reviewing the reported grade.',
+            ])->assertRedirect(route('concerns.show', $ticketId));
+
+        $this->actingAs($instructor)->withSession($this->activeSession())
+            ->patch('/concerns/'.$ticketId, [
                 'ticket_status' => 'RESOLVED',
                 'staff_response' => 'Reviewed the computation; the posted grade stands.',
             ])->assertRedirect(route('concerns.show', $ticketId));

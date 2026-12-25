@@ -12,8 +12,6 @@ use Illuminate\View\View;
 
 class ConcernController extends Controller
 {
-    private const STAFF_ROLES = ['INSTRUCTOR', 'REGISTRAR', 'PROGRAM_HEAD', 'COLLEGE_DEAN', 'VPAA'];
-
     public function show(Request $request, int $ticket): View
     {
         $user = $request->user();
@@ -34,11 +32,10 @@ class ConcernController extends Controller
 
         $isStudentOwner = $user->role_code === 'STUDENT' && (int) $row->student_user_id === (int) $user->user_id;
 
-        $canRespond = match ($user->role_code) {
-            'INSTRUCTOR' => (int) $row->instructor_user_id === (int) $user->user_id,
-            'REGISTRAR', 'PROGRAM_HEAD', 'COLLEGE_DEAN', 'VPAA' => true,
-            default => false,
-        };
+        $isAssignedStaff = $row->assigned_to !== null && (int) $row->assigned_to === (int) $user->user_id;
+        $canRespond = $user->role_code === 'REGISTRAR'
+            || ($user->role_code === 'INSTRUCTOR' && (int) $row->instructor_user_id === (int) $user->user_id)
+            || $isAssignedStaff;
 
         abort_unless($isStudentOwner || $canRespond, 403);
 
@@ -47,9 +44,20 @@ class ConcernController extends Controller
 
     public function update(Request $request, int $ticket): RedirectResponse
     {
-        $user = $request->user();
+        $row = DB::table('grade_concern_tickets as g')
+            ->join('enrollments as e', 'e.enrollment_id', '=', 'g.enrollment_id')
+            ->join('class_sections as s', 's.section_id', '=', 'e.section_id')
+            ->where('g.ticket_id', $ticket)
+            ->first(['g.assigned_to', 's.instructor_user_id']);
 
-        abort_unless(in_array($user->role_code, self::STAFF_ROLES, true), 403);
+        abort_if($row === null, 404);
+
+        $user = $request->user();
+        $canRespond = $user->role_code === 'REGISTRAR'
+            || ($user->role_code === 'INSTRUCTOR' && (int) $row->instructor_user_id === (int) $user->user_id)
+            || ($row->assigned_to !== null && (int) $row->assigned_to === (int) $user->user_id);
+
+        abort_unless($canRespond, 403);
 
         $validated = $request->validate([
             'ticket_status' => ['required', Rule::in(['OPEN', 'IN_REVIEW', 'RESOLVED', 'CLOSED'])],

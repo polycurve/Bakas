@@ -138,11 +138,22 @@ class ChangeQueueController extends Controller
         abort_if($row === null, 404);
 
         $isRequester = (int) $row->requested_by === (int) $user->user_id;
-        $isStaffScope = in_array($user->role_code, ['PROGRAM_HEAD', 'COLLEGE_DEAN', 'VPAA', 'REGISTRAR'], true);
-        $isSectionInstructor = $user->role_code === 'INSTRUCTOR' && (int) ($row->instructor_name !== null ? 1 : 0) === 1
+        $isSectionInstructor = $user->role_code === 'INSTRUCTOR'
             && DB::table('class_sections')->where('section_id', $row->section_id)->where('instructor_user_id', $user->user_id)->exists();
+        $isRegistrar = $user->role_code === 'REGISTRAR';
+        $isAssignedProgramHead = $user->role_code === 'PROGRAM_HEAD'
+            && $row->program_head_user_id !== null
+            && (int) $row->program_head_user_id === (int) $user->user_id;
+        $isAssignedCollegeDean = $user->role_code === 'COLLEGE_DEAN'
+            && $row->college_dean_user_id !== null
+            && (int) $row->college_dean_user_id === (int) $user->user_id;
+        $isPostDeadlineVpaa = $user->role_code === 'VPAA' && $row->route_type === 'POST_DEADLINE';
 
-        abort_unless($isRequester || $isStaffScope || $isSectionInstructor, 403);
+        abort_unless(
+            $isRequester || $isSectionInstructor || $isRegistrar || $isAssignedProgramHead
+            || $isAssignedCollegeDean || $isPostDeadlineVpaa,
+            403
+        );
 
         $approvals = DB::table('grade_change_approvals as a')
             ->join('users as u', 'u.user_id', '=', 'a.decided_by')

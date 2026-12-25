@@ -24,14 +24,28 @@ class EvidenceController extends Controller
             ->join('enrollments as e', 'e.enrollment_id', '=', 'ge.enrollment_id')
             ->join('class_sections as s', 's.section_id', '=', 'e.section_id')
             ->where('r.change_request_id', $changeRequest)
-            ->first(['r.requested_by', 'r.evidence_reference', 's.instructor_user_id']);
+            ->first([
+                'r.requested_by',
+                'r.evidence_reference',
+                'r.route_type',
+                's.instructor_user_id',
+                's.program_head_user_id',
+                's.college_dean_user_id',
+            ]);
 
         abort_if($row === null, 404);
 
         $user = $request->user();
         $allowed = (int) $row->requested_by === (int) $user->user_id
-            || in_array($user->role_code, ['PROGRAM_HEAD', 'COLLEGE_DEAN', 'VPAA', 'REGISTRAR'], true)
-            || ($user->role_code === 'INSTRUCTOR' && (int) $row->instructor_user_id === (int) $user->user_id);
+            || $user->role_code === 'REGISTRAR'
+            || ($user->role_code === 'INSTRUCTOR' && (int) $row->instructor_user_id === (int) $user->user_id)
+            || ($user->role_code === 'PROGRAM_HEAD'
+                && $row->program_head_user_id !== null
+                && (int) $row->program_head_user_id === (int) $user->user_id)
+            || ($user->role_code === 'COLLEGE_DEAN'
+                && $row->college_dean_user_id !== null
+                && (int) $row->college_dean_user_id === (int) $user->user_id)
+            || ($user->role_code === 'VPAA' && $row->route_type === 'POST_DEADLINE');
 
         abort_unless($allowed, 403);
 

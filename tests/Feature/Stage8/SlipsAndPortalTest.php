@@ -165,6 +165,12 @@ class SlipsAndPortalTest extends TestCase
             ->assertOk();
         $this->actingAs($ctx['instructor'])->withSession($this->activeSession())
             ->patch('/concerns/'.$ticket->ticket_id, [
+                'ticket_status' => 'IN_REVIEW',
+                'staff_response' => 'Reviewing the computation with the section records.',
+            ])->assertRedirect(route('concerns.show', $ticket->ticket_id));
+
+        $this->actingAs($ctx['instructor'])->withSession($this->activeSession())
+            ->patch('/concerns/'.$ticket->ticket_id, [
                 'ticket_status' => 'RESOLVED',
                 'staff_response' => 'Checked the computation; the posted grade stands.',
             ])->assertRedirect(route('concerns.show', $ticket->ticket_id));

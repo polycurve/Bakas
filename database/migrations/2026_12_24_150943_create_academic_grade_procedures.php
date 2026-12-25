@@ -1074,6 +1074,11 @@ BEGIN
         ;THROW 51315, 'Grade entry must be SUBMITTED or FINAL to create a change request.', 1;
     END;
 
+    IF @actor_user_id <> @section_instructor
+    BEGIN
+        ;THROW 51304, 'Actor is not the assigned instructor for this section.', 1;
+    END;
+
     IF @entry_state NOT IN ('SUBMITTED','FINAL')
     BEGIN
         ;THROW 51315, 'Grade entry must be SUBMITTED or FINAL to create a change request.', 1;
@@ -1338,14 +1343,14 @@ BEGIN
 
     IF @expected_role = 'PROGRAM_HEAD'
     BEGIN
-        IF @program_head_user_id IS NOT NULL AND @program_head_user_id <> @actor_user_id
+        IF @program_head_user_id IS NULL OR @program_head_user_id <> @actor_user_id
         BEGIN
             ;THROW 51325, 'Actor role is not authorized for this decision step.', 1;
         END;
     END
     ELSE IF @expected_role = 'COLLEGE_DEAN'
     BEGIN
-        IF @college_dean_user_id IS NOT NULL AND @college_dean_user_id <> @actor_user_id
+        IF @college_dean_user_id IS NULL OR @college_dean_user_id <> @actor_user_id
         BEGIN
             ;THROW 51325, 'Actor role is not authorized for this decision step.', 1;
         END;
@@ -1867,6 +1872,8 @@ BEGIN
 
     DECLARE @actor_role VARCHAR(24);
     DECLARE @ticket_section_instructor BIGINT;
+    DECLARE @current_ticket_status VARCHAR(16);
+    DECLARE @existing_assigned_to BIGINT;
     DECLARE @audit_id BIGINT;
 
     SELECT @actor_role = role_code
@@ -1878,27 +1885,42 @@ BEGIN
         ;THROW 51333, 'Actor is not authorized to respond to concern tickets.', 1;
     END;
 
-    IF EXISTS (
-        SELECT 1
-        FROM dbo.grade_concern_tickets AS gct
-        INNER JOIN dbo.enrollments AS e ON gct.enrollment_id = e.enrollment_id
-        INNER JOIN dbo.class_sections AS cs ON e.section_id = cs.section_id
-        WHERE gct.ticket_id = @ticket_id
-          AND @actor_role = 'INSTRUCTOR'
-          AND cs.instructor_user_id <> @actor_user_id
+    SELECT @current_ticket_status = gct.ticket_status,
+           @existing_assigned_to = gct.assigned_to,
+           @ticket_section_instructor = cs.instructor_user_id
+    FROM dbo.grade_concern_tickets AS gct
+    INNER JOIN dbo.enrollments AS e ON gct.enrollment_id = e.enrollment_id
+    INNER JOIN dbo.class_sections AS cs ON e.section_id = cs.section_id
+    WHERE gct.ticket_id = @ticket_id;
+
+    IF @current_ticket_status IS NULL
+    BEGIN
+        ;THROW 51302, 'Target record not found.', 1;
+    END;
+
+    -- Responders: Registrar, the section's assigned instructor, or the
+    -- explicitly assigned staff member on the ticket.
+    IF NOT (
+        @actor_role = 'REGISTRAR'
+        OR (@actor_role = 'INSTRUCTOR' AND @ticket_section_instructor IS NOT NULL AND @ticket_section_instructor = @actor_user_id)
+        OR (@existing_assigned_to IS NOT NULL AND @existing_assigned_to = @actor_user_id)
     )
     BEGIN
         ;THROW 51333, 'Actor is not authorized to respond to concern tickets.', 1;
     END;
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.grade_concern_tickets WHERE ticket_id = @ticket_id)
-    BEGIN
-        ;THROW 51302, 'Target record not found.', 1;
-    END;
-
     IF @ticket_status NOT IN ('OPEN','IN_REVIEW','RESOLVED','CLOSED')
     BEGIN
         ;THROW 51334, 'Ticket status must be OPEN, IN_REVIEW, RESOLVED or CLOSED.', 1;
+    END;
+
+    -- Legal transitions only: OPEN -> IN_REVIEW -> RESOLVED or CLOSED (terminal).
+    IF NOT (
+        (@current_ticket_status = 'OPEN' AND @ticket_status = 'IN_REVIEW')
+        OR (@current_ticket_status = 'IN_REVIEW' AND @ticket_status IN ('RESOLVED','CLOSED'))
+    )
+    BEGIN
+        ;THROW 51335, 'Invalid concern ticket status transition.', 1;
     END;
 
     UPDATE dbo.grade_concern_tickets
