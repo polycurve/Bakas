@@ -3,62 +3,138 @@
 /**
  * BAKAS dev-only helper: prepare synthetic accounts for human verification.
  *
- * Creates (or resets) four local synthetic accounts in the database pointed to
- * by .env.migration (dev database `bakas`), each with a one-time temporary
- * password and must_change_password = 1, MFA cleared and passkeys removed so
- * the real first-login / TOTP / WebAuthn flows can be exercised by a person.
+ * Creates (or resets) four local synthetic accounts in the dev database
+ * `bakas`, each with its own one-time temporary password,
+ * must_change_password = 1, MFA cleared and passkeys removed, so the real
+ * first-login / TOTP / WebAuthn flows can be exercised by a person.
+ *
+ * Hard guards (checked BEFORE any database connection is opened):
+ *   - APP_ENV must be exactly 'local'
+ *   - DB_HOST must be localhost / 127.0.0.1 / ::1
+ *   - DB_DATABASE must be on the explicit dev allowlist ['bakas']
+ *   - no command-line arguments are accepted (passwords are generated per
+ *     account and printed once; never pass secrets via argv)
+ *
+ * An audit row (DEV_ACCOUNT_CREATED / DEV_ACCOUNT_RESET) is written for every
+ * account touched. Dev/synthetic data only — never run this against a real
+ * or shared database.
  *
  * Usage (from the project root):
  *   php scripts/make-dev-accounts.php
- *   php scripts/make-dev-accounts.php --password=YourOwnTempPass1!
- *
- * The temporary password is printed to the console only and is never written
- * anywhere in the repository. Dev/synthetic data only — never run this against
- * a real database.
  */
-
-require __DIR__.'/../vendor/autoload.php';
-
-$app = require __DIR__.'/../bootstrap/app.php';
-$app->make(Kernel::class)->bootstrap();
 
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
-// Use the migration (db_owner) credentials from the gitignored .env.migration.
-$env = [];
-$envPath = __DIR__.'/../.env.migration';
-foreach (file($envPath) ?: [] as $line) {
-    $line = trim($line);
-    if ($line !== '' && $line[0] !== '#' && str_contains($line, '=')) {
-        [$k, $v] = explode('=', $line, 2);
-        $env[trim($k)] = trim($v, "\"'");
+require __DIR__.'/../vendor/autoload.php';
+
+/**
+ * @return array<string, string>
+ */
+function bakas_parse_env_file(string $path): array
+{
+    if (! is_file($path)) {
+        return [];
     }
+
+    $values = [];
+    foreach (file($path) ?: [] as $line) {
+        $line = trim($line);
+        if ($line === '' || $line[0] === '#' || ! str_contains($line, '=')) {
+            continue;
+        }
+        [$key, $value] = explode('=', $line, 2);
+        $values[trim($key)] = trim($value, "\"'");
+    }
+
+    return $values;
 }
 
-if (($env['DB_DATABASE'] ?? '') !== 'bakas') {
-    fwrite(STDERR, "Refusing to run: .env.migration DB_DATABASE is not the dev database 'bakas'.\n");
+/**
+ * @param  array<string, string>  $fallback
+ */
+function bakas_env_value(string $key, array $fallback, string $default = ''): string
+{
+    $fromOs = getenv($key);
+    if (is_string($fromOs) && $fromOs !== '') {
+        return $fromOs;
+    }
+
+    return $fallback[$key] ?? $default;
+}
+
+function bakas_refuse(string $reason): never
+{
+    fwrite(STDERR, "Refusing to run: {$reason}\n");
     exit(1);
 }
 
-config([
-    'database.connections.sqlsrv.database' => $env['DB_DATABASE'],
-    'database.connections.sqlsrv.username' => $env['DB_USERNAME'] ?? null,
-    'database.connections.sqlsrv.password' => $env['DB_PASSWORD'] ?? null,
-]);
-DB::purge('sqlsrv');
+$root = dirname(__DIR__);
+$envLocal = bakas_parse_env_file($root.'/.env');
+$envMig = bakas_parse_env_file($root.'/.env.migration');
 
-$tempPassword = null;
-foreach ($argv as $arg) {
-    if (str_starts_with($arg, '--password=')) {
-        $tempPassword = substr($arg, strlen('--password='));
+// ---------------------------------------------------------------------------
+// Guards — evaluated before the app boots or any DB connection is attempted.
+// ---------------------------------------------------------------------------
+$appEnv = bakas_env_value('APP_ENV', $envLocal);
+
+if ($appEnv !== 'local') {
+    bakas_refuse("APP_ENV must be 'local' for this dev-only script (got '{$appEnv}').");
+}
+
+$dbHost = bakas_env_value('DB_HOST', $envMig);
+$allowedHosts = ['127.0.0.1', 'localhost', '::1'];
+
+if (! in_array($dbHost, $allowedHosts, true)) {
+    bakas_refuse(
+        "DB_HOST must be a local host (localhost / 127.0.0.1 / ::1); got '{$dbHost}'."
+    );
+}
+
+$dbName = bakas_env_value('DB_DATABASE', $envMig);
+$allowedDatabases = ['bakas'];
+
+if (! in_array($dbName, $allowedDatabases, true)) {
+    bakas_refuse(
+        "DB_DATABASE '{$dbName}' is not in the dev database allowlist ['bakas']."
+    );
+}
+
+$args = array_slice($argv, 1);
+foreach ($args as $arg) {
+    if (str_starts_with($arg, '--password')) {
+        bakas_refuse(
+            '--password argument is not supported; temporary passwords are generated per account. '
+            .'Do not pass passwords via argv.'
+        );
     }
 }
-if ($tempPassword === null || $tempPassword === '') {
-    $tempPassword = Str::password(18, symbols: true);
+if ($args !== []) {
+    bakas_refuse('unexpected arguments: '.implode(' ', $args));
 }
+
+// ---------------------------------------------------------------------------
+// Guarded bootstrap (dev/local database only).
+// ---------------------------------------------------------------------------
+// Capture DB credentials BEFORE Laravel boots: loading .env populates
+// process env vars (runtime login), which must not override .env.migration.
+$dbUsername = bakas_env_value('DB_USERNAME', $envMig);
+$dbPassword = bakas_env_value('DB_PASSWORD', $envMig);
+$dbPort = (int) bakas_env_value('DB_PORT', $envMig, '1433');
+
+$app = require $root.'/bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
+
+config([
+    'database.connections.sqlsrv.host' => $dbHost,
+    'database.connections.sqlsrv.port' => $dbPort,
+    'database.connections.sqlsrv.database' => $dbName,
+    'database.connections.sqlsrv.username' => $dbUsername,
+    'database.connections.sqlsrv.password' => $dbPassword,
+]);
+DB::purge('sqlsrv');
 
 $accounts = [
     ['email' => 'admin@bakas.test', 'display_name' => 'BAKAS Dev Administrator', 'role_code' => 'ADMINISTRATOR', 'student_number' => null],
@@ -67,13 +143,23 @@ $accounts = [
     ['email' => 'student@bakas.test', 'display_name' => 'BAKAS Dev Student', 'role_code' => 'STUDENT', 'student_number' => 'SYN-2026-001'],
 ];
 
+$passwords = [];
+foreach ($accounts as $account) {
+    do {
+        $candidate = Str::password(18, symbols: true);
+    } while (isset($passwords[$candidate]));
+    $passwords[$account['email']] = $candidate;
+}
+
 $now = now('UTC')->format('Y-m-d H:i:s');
-$passwordHash = Hash::make($tempPassword);
+$results = [];
 
 DB::beginTransaction();
 try {
     foreach ($accounts as $account) {
         $existing = DB::table('users')->where('email', $account['email'])->first();
+        $passwordHash = Hash::make($passwords[$account['email']]);
+        $action = $existing !== null ? 'DEV_ACCOUNT_RESET' : 'DEV_ACCOUNT_CREATED';
 
         if ($existing !== null) {
             $userId = (int) $existing->user_id;
@@ -94,10 +180,8 @@ try {
                 'must_change_password' => 1,
                 'updated_at_utc' => $now,
             ]);
-
-            echo "reset    {$account['email']} ({$account['role_code']})\n";
         } else {
-            DB::table('users')->insert([
+            $userId = (int) DB::table('users')->insertGetId([
                 'person_key' => (string) Str::uuid(),
                 'student_number' => $account['student_number'],
                 'email' => $account['email'],
@@ -109,9 +193,34 @@ try {
                 'created_at_utc' => $now,
                 'updated_at_utc' => $now,
             ]);
-
-            echo "created  {$account['email']} ({$account['role_code']})\n";
         }
+
+        DB::table('audit_logs')->insert([
+            'actor_user_id' => null,
+            'event_category' => 'SECURITY',
+            'event_name' => $action,
+            'target_type' => 'users',
+            'target_id' => (string) $userId,
+            'result' => 'SUCCESS',
+            'ip_address' => null,
+            'user_agent' => null,
+            'correlation_id' => (string) Str::uuid(),
+            'details_json' => json_encode([
+                'email' => $account['email'],
+                'role_code' => $account['role_code'],
+                'must_change_password' => true,
+                'mfa_cleared' => true,
+                'passkeys_cleared' => true,
+                'source' => 'scripts/make-dev-accounts.php',
+            ], JSON_THROW_ON_ERROR),
+            'occurred_at_utc' => $now,
+        ]);
+
+        $results[] = [
+            'action' => $existing !== null ? 'reset' : 'created',
+            'email' => $account['email'],
+            'role' => $account['role_code'],
+        ];
     }
 
     DB::commit();
@@ -121,5 +230,12 @@ try {
     exit(1);
 }
 
-echo "\nTemporary password (dev only, changes at first sign-in): {$tempPassword}\n";
-echo "Sign in at http://127.0.0.1:8000 (WebAuthn needs localhost) or http://bakas.test.\n";
+echo "Dev accounts prepared in local database '{$dbName}' (one unique temporary password each):\n\n";
+foreach ($results as $result) {
+    echo str_pad($result['action'], 8)." {$result['email']} ({$result['role']})\n";
+}
+echo "\nTemporary passwords (shown once, change at first sign-in):\n";
+foreach ($accounts as $account) {
+    echo "  {$account['email']} : {$passwords[$account['email']]}\n";
+}
+echo "\nSign in at http://127.0.0.1:8000 (WebAuthn needs localhost) or http://bakas.test.\n";
