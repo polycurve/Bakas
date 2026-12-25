@@ -86,9 +86,15 @@
                     <a href="{{ route('registrar.subjects.index') }}">Subjects</a>
                     <a href="{{ route('registrar.sections.index') }}">Sections</a>
                     <a href="{{ route('registrar.changes.approved') }}">Approved corrections</a>
+                    <a href="{{ route('registrar.slips.index') }}">Grade slips</a>
                 @endif
                 @if (auth()->user()->role_code === 'INSTRUCTOR')
                     <a href="{{ route('instructor.sections.index') }}">My sections</a>
+                @endif
+                @if (auth()->user()->role_code === 'STUDENT')
+                    <a href="{{ route('student.grades.index') }}">My grades</a>
+                    <a href="{{ route('student.concerns.index') }}">Concerns</a>
+                    <a href="{{ route('student.slips.index') }}">My slips</a>
                 @endif
                 @if (auth()->user()->role_code === 'PROGRAM_HEAD')
                     <a href="{{ route('changes.queues.program-head') }}">Recommendations</a>

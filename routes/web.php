@@ -9,14 +9,18 @@ use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Changes\ChangeApplicationController;
 use App\Http\Controllers\Changes\ChangeQueueController;
 use App\Http\Controllers\Changes\GradeChangeRequestController;
+use App\Http\Controllers\ConcernController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Instructor\GradebookController;
 use App\Http\Controllers\Profile\PasskeyController;
 use App\Http\Controllers\ProfileSecurityController;
 use App\Http\Controllers\Registrar\DepartmentController;
 use App\Http\Controllers\Registrar\SectionController;
+use App\Http\Controllers\Registrar\SlipController;
 use App\Http\Controllers\Registrar\SubjectController;
 use App\Http\Controllers\Registrar\TermController;
+use App\Http\Controllers\SlipVerificationController;
+use App\Http\Controllers\StudentPortalController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -75,6 +79,12 @@ Route::middleware('guest')->group(function () {
         ->name('password.reset');
     Route::post('/password/reset', [PasswordResetController::class, 'reset'])
         ->name('password.update');
+});
+
+// Public grade-slip verification: opaque token, rate-limited, minimal disclosure.
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('/slips/verify/{token}', [SlipVerificationController::class, 'show'])->name('slips.verify.show');
+    Route::post('/slips/verify/{token}/compare', [SlipVerificationController::class, 'compare'])->name('slips.verify.compare');
 });
 
 Route::middleware(['auth', 'session.policy'])->group(function () {
@@ -219,5 +229,35 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
             ->name('registrar.changes.approved');
         Route::post('/changes/{changeRequest}/apply', [ChangeApplicationController::class, 'apply'])
             ->whereNumber('changeRequest')->name('changes.apply');
+    });
+
+    // Student portal (own records only; ownership enforced server-side).
+    Route::middleware('role:STUDENT')->prefix('student')->name('student.')->group(function () {
+        Route::get('/grades', [StudentPortalController::class, 'grades'])->name('grades.index');
+        Route::get('/grades/{entry}/history', [StudentPortalController::class, 'history'])
+            ->whereNumber('entry')->name('grades.history');
+        Route::get('/concerns', [StudentPortalController::class, 'concerns'])->name('concerns.index');
+        Route::post('/enrollments/{enrollment}/concerns', [StudentPortalController::class, 'storeConcern'])
+            ->whereNumber('enrollment')->name('concerns.store');
+        Route::get('/slips', [StudentPortalController::class, 'slips'])->name('slips.index');
+        Route::get('/slips/{slip}/pdf', [StudentPortalController::class, 'slipPdf'])
+            ->whereNumber('slip')->name('slips.pdf');
+    });
+
+    // Concern ticket detail and staff response (owner or authorized staff).
+    Route::get('/concerns/{ticket}', [ConcernController::class, 'show'])
+        ->whereNumber('ticket')->name('concerns.show');
+    Route::patch('/concerns/{ticket}', [ConcernController::class, 'update'])
+        ->whereNumber('ticket')->name('concerns.update');
+
+    // Registrar grade slips: list, issue, revoke, PDF.
+    Route::middleware('role:REGISTRAR')->group(function () {
+        Route::get('/registrar/slips', [SlipController::class, 'index'])->name('registrar.slips.index');
+        Route::post('/registrar/students/{student}/terms/{term}/slips', [SlipController::class, 'issue'])
+            ->whereNumber('student')->whereNumber('term')->name('registrar.slips.issue');
+        Route::post('/registrar/slips/{slip}/revoke', [SlipController::class, 'revoke'])
+            ->whereNumber('slip')->name('registrar.slips.revoke');
+        Route::get('/registrar/slips/{slip}/pdf', [SlipController::class, 'pdf'])
+            ->whereNumber('slip')->name('registrar.slips.pdf');
     });
 });

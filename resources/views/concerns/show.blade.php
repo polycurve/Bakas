@@ -1,0 +1,65 @@
+@extends('layouts.app')
+
+@section('title', 'Grade concern #'.$ticket->ticket_id)
+
+@section('content')
+    <h1>Grade concern #{{ $ticket->ticket_id }}</h1>
+
+    <dl class="meta">
+        <dt>Student</dt>
+        <dd>{{ $ticket->student_name }}</dd>
+
+        <dt>Subject/Section/Term</dt>
+        <dd>{{ $ticket->subject_code }} {{ $ticket->section_code }} — {{ $ticket->term_code }}</dd>
+
+        <dt>Category</dt>
+        <dd>{{ $ticket->category }}</dd>
+
+        <dt>Message</dt>
+        <dd>{{ $ticket->message }}</dd>
+
+        <dt>Status</dt>
+        <dd>{{ $ticket->ticket_status }}</dd>
+
+        <dt>Staff response</dt>
+        <dd>{{ $ticket->staff_response ?? '—' }}</dd>
+
+        <dt>Opened (UTC)</dt>
+        <dd>{{ $ticket->opened_at_utc }}</dd>
+
+        <dt>Resolved (UTC)</dt>
+        <dd>{{ $ticket->resolved_at_utc ?? '—' }}</dd>
+    </dl>
+
+    @if ($canRespond)
+        <section class="panel" aria-labelledby="respond-heading">
+            <h2 id="respond-heading">Respond</h2>
+
+            <form method="POST" action="{{ route('concerns.update', $ticket->ticket_id) }}">
+                @csrf
+                @method('PATCH')
+
+                <label for="ticket_status">Status</label>
+                <select id="ticket_status" name="ticket_status" required>
+                    <option value="OPEN" {{ old('ticket_status', $ticket->ticket_status) === 'OPEN' ? 'selected' : '' }}>OPEN</option>
+                    <option value="IN_REVIEW" {{ old('ticket_status', $ticket->ticket_status) === 'IN_REVIEW' ? 'selected' : '' }}>IN_REVIEW</option>
+                    <option value="RESOLVED" {{ old('ticket_status', $ticket->ticket_status) === 'RESOLVED' ? 'selected' : '' }}>RESOLVED</option>
+                    <option value="CLOSED" {{ old('ticket_status', $ticket->ticket_status) === 'CLOSED' ? 'selected' : '' }}>CLOSED</option>
+                </select>
+
+                <label for="staff_response">Staff response</label>
+                <textarea id="staff_response" name="staff_response" maxlength="3000">{{ old('staff_response', $ticket->staff_response) }}</textarea>
+
+                <p class="note">Responses cannot change grades; corrections use the grade-change workflow.</p>
+
+                <button type="submit">Save response</button>
+            </form>
+        </section>
+    @endif
+
+    @if (auth()->user()->role_code === 'STUDENT')
+        <p><a href="{{ route('student.concerns.index') }}">My concerns</a></p>
+    @else
+        <p><a href="{{ route('dashboard') }}">Back to dashboard</a></p>
+    @endif
+@endsection

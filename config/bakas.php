@@ -48,4 +48,17 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Grade slip snapshot signing (separate key purpose from the ledger HMAC)
+    |--------------------------------------------------------------------------
+    */
+
+    'slips' => [
+        'active_key_version' => env('SLIP_SIGNING_KEY_VERSION', 'v1'),
+        'keys' => [
+            'v1' => env('SLIP_SIGNING_KEY_V1'),
+        ],
+    ],
+
 ];

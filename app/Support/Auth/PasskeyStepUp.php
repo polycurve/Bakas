@@ -20,6 +20,8 @@ class PasskeyStepUp
 
     public const ACTION_REGISTRAR_APPLY_CHANGE = 'registrar.apply_grade_change';
 
+    public const ACTION_REGISTRAR_REVOKE_SLIP = 'registrar.revoke_slip';
+
     public function begin(Request $request, string $action, int|string $targetId): string
     {
         $nonce = Str::random(40);

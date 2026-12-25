@@ -8,6 +8,7 @@
     "require": {
         "php": "^8.3",
         "bacon/bacon-qr-code": "3.1.1",
+        "barryvdh/laravel-dompdf": "3.1.2",
         "laravel/fortify": "1.45.0",
         "laravel/framework": "^13.17",
         "laravel/passkeys": "0.3.1",
