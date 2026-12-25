@@ -12,6 +12,7 @@ use App\Http\Controllers\Changes\EvidenceController;
 use App\Http\Controllers\Changes\GradeChangeRequestController;
 use App\Http\Controllers\ConcernController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DeadlineTrackerController;
 use App\Http\Controllers\Instructor\GradebookController;
 use App\Http\Controllers\LedgerAuditController;
 use App\Http\Controllers\Profile\PasskeyController;
@@ -174,6 +175,9 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
             ->whereNumber('section')->name('sections.enrollments.store');
         Route::patch('/sections/{section}/enrollments/{enrollment}', [SectionController::class, 'updateEnrollment'])
             ->whereNumber('section')->whereNumber('enrollment')->name('sections.enrollments.update');
+
+        Route::get('/deadlines', [DeadlineTrackerController::class, 'registrar'])
+            ->name('deadlines.index');
     });
 
     // Instructor gradebook, formula versions and draft grade entries (Stage 5).
@@ -193,6 +197,8 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
             ->whereNumber('entry')->name('grade-entries.update');
         Route::put('/sections/{section}/enrollments/{enrollment}/grade-draft', [GradebookController::class, 'storeGradeDraft'])
             ->whereNumber('section')->whereNumber('enrollment')->name('grade-drafts.store');
+        Route::get('/deadlines', [DeadlineTrackerController::class, 'instructor'])
+            ->name('deadlines.index');
     });
 
     // Grade correction request creation (original Course Instructor).
@@ -246,6 +252,8 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
         Route::get('/slips', [StudentPortalController::class, 'slips'])->name('slips.index');
         Route::get('/slips/{slip}/pdf', [StudentPortalController::class, 'slipPdf'])
             ->whereNumber('slip')->name('slips.pdf');
+        Route::get('/deadlines', [DeadlineTrackerController::class, 'student'])
+            ->name('deadlines.index');
     });
 
     // Concern ticket detail and staff response (owner or authorized staff).

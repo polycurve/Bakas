@@ -27,7 +27,7 @@ handling and tests work together (implementation prompt §6, Stage 10).
 | FR-15 | Issue term grade slip | Grade Slip Service | grade_slips | One-current-valid-slip tests | Implemented (no issue UI form; re-download omits QR — Stage 8) |
 | FR-16 | Public slip verification | Public Verification | grade_slips (hash only) | Disclosure/rate-limit tests | Implemented (SEAIT/Privacy approval pending — Stage 8) |
 | FR-17 | Grade concerns | Concern Ticketing | grade_concern_tickets | Ownership/no-grade-mutation tests | Implemented (Stage 8) |
-| FR-18 | Deadlines / INC-DR tracker | Deadline and Incomplete Mark Tracker | class_sections, grade_entries | No-invented-INC-policy tests | **Not implemented** (INC/DR saved as mark_type only; policy [OPEN]) |
+| FR-18 | Deadlines / INC-DR tracker | Deadline and Incomplete Mark Tracker | class_sections, grade_entries | No-invented-INC-policy tests | Implemented alert-only (Stage 10 addendum; no INC completion policy invented) |
 | FR-19 | Ledger verification + reconciliation | Integrity Ledger | grade_ledger, ledger_head | Chain/current-state mismatch tests | Implemented (Stage 9) |
 | FR-20 | Audit events + restore evidence | Security Monitoring and Recovery | audit_logs | Read-only audit + restore drill | Implemented (restore drill local — Stage 9/10) |
 
@@ -429,7 +429,8 @@ implemented (not available on this machine; not wired). Other remaining items un
   public verify page and auth layout include lang + viewport. **No manual WCAG 2.2 AA /
   screen-reader audit, no browser-rendering test, no PDF/QR visual scan** — recorded open.
 - NF-18 (deadlines / INC-DR tracker UI) remains **Not implemented** (deferred; INC/DR stored as
-  `mark_type` only; policy `[OPEN]`).
+  `mark_type` only; policy `[OPEN]`). **Superseded later on 2026-12-25 (addendum 2): FR-18
+  implemented alert-only — see FR-18 table row and `IMPLEMENTATION_STATUS.md` addendum 2.**
 - Post-suite restore: `bakas_test` re-migrated (18 tables / 27 procedures) + provisioning 02 +
   gate 03 exit 0 (26 grants).
 - Recorded limitations unchanged: WebAuthn browser ceremony JS not built; no malware scanning;

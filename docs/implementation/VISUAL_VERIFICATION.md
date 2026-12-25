@@ -93,3 +93,53 @@ remain unmeasured at scale.
 
 `php artisan test --compact` → **132 passed, 970 assertions**; Pint passed; `composer audit`
 clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
+
+## Addendum (2026-12-25, second visual/browser + load pass)
+
+- **Headless Chrome screenshots (real desktop Chrome 159 binary):** `/login` at 1280×900 and
+  500×800 rendered correctly (card centred, labelled inputs, visible focus outline, full-width
+  Sign-in button) and were visually inspected. At `--window-size=360` the headless screenshot
+  clipped the right edge — diagnosed as Chrome headless's minimum window width (~500px)
+  cropping a correctly laid-out page, **not** a layout bug: the CSS is fluid
+  (`body{padding:1.5rem}`, card `max-width:420px`, inputs `100%`) and the earlier Paseo
+  360px DOM measurement reported `scrollWidth == innerWidth == 360` (no overflow) on both
+  `/login` and the public verify page. Defensive CSS added anyway: `section.panel` now has
+  `overflow-x:auto` so wide tables scroll inside their panel on narrow screens.
+- **Secure-context proof (localhost):** served via `php artisan serve --host=127.0.0.1
+  --port=8000`, loaded in Chromium: `secureContext=true`, `navigator.credentials.create/get`
+  are functions, and `BakasPasskeys.supportError()` returns `null`. The ceremony JS is ready;
+  only a real authenticator + user gesture remain (no PIN was entered by the agent).
+- **Axe-core accessibility runs (axe-core 4.10.2 via CDN, injected in Chromium):**
+  **0 violations** on all six pages checked — `/login` (localhost), public
+  `/slips/verify/<unknown>`, `/password/email`, and authenticated
+  `/student/deadlines`, `/profile/security`, `/student/grades` (logged in as a synthetic
+  student created for the probe in the dev DB, then deleted with its probe audit rows;
+  `remaining_count=0` verified). Authenticated axe coverage is therefore the shared
+  `layouts/app` chrome + those three views, not every screen.
+- **Concurrent HTTP probe (10 workers, Python urllib, Apache/mod_php on this dev machine):**
+
+  | URL | n | ok | notes |
+  |---|---|---|---|
+  | `/health` | 100 | 84 | avg 1629ms, p95 2576ms (1st probe); 30-req recheck: 28×200 + 2×500 |
+  | `/login` | 100 | 88 | avg 1442ms, p95 1682ms; recheck: 26×200 + 4×500 |
+  | `/slips/verify/<unknown>` | 100 | 30 | remainder mostly **429 by design** (`throttle:30,1`); recheck within window: 28×429 + 2×500 |
+
+  The intermittent 500s are all one error (45 occurrences, 10:22–10:23 only):
+  `MissingAppKeyException` ("No application encryption key has been specified") despite a
+  correct `APP_KEY` (length 51) in `.env` and no config cache. Sequential requests are
+  unaffected (20/20 × 200 after the probe). Working hypothesis: Windows/Apache concurrent
+  `.env` reads transiently return empty under thread contention. This is a **dev-environment
+  (Laragon/Windows) finding to investigate before production** (e.g. `config:cache` in
+  deployment, or a non-Windows stack); it is not reproduced sequentially. NFR-01
+  (≤2s @10 concurrent) is therefore **not claimed** on this evidence.
+- **Ledger verification timing (synthetic chained events in `bakas_test`):** generated 1,000
+  valid HMAC-chained `GRADE_SUBMITTED` events (head updated, `valid=true`) — `verifyChain()`
+  took 108.5 / 95.7 / 91.1 ms over 3 runs. At 5,000 events: 500.7 (cold) / 243.2 / 229.0 ms
+  warm. Warm marginal cost ≈45µs/event; linear projection for 100k events ≈5s, inside the
+  30s NFR-01 target — but this is a **projection**: the verifier loads all rows via `->get()`,
+  so 100k was not executed and memory behaviour at that size is unverified. Synthetic rows
+  were purged afterwards (`migrate:fresh` + provisioning 02 + gate 03; ledger=0, users=0).
+- **Malware scanning:** Windows Defender `MpCmdRun` proven (clean exit 0; EICAR test file
+  detected, exit 2). Operator procedure in `MALWARE_SCANNING.md`; in-app wiring remains open.
+- **Suite after this addendum:** `php artisan test --compact` → **136 passed, 1001 assertions**
+  (adds `DeadlineTrackerTest` 4/31); Pint passed.

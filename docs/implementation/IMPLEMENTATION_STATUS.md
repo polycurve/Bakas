@@ -162,11 +162,21 @@ Completed 2026-12-24 (commit 8955e1b):
 - Local timing probe (5 sequential curls each, indicative only): `/health` ≈562ms avg, `/login` ≈432ms, `/slips/verify/<unknown>` ≈476ms; steady state ≈390–490ms. No load/scale claim.
 - Suite: `php artisan test --compact` → 132 passed, 970 assertions; Pint passed; composer audit clean; bakas_test restored (18/27, 26 grants). Evidence: `docs/implementation/VISUAL_VERIFICATION.md`; decision register item 51.
 
+## Stage 9/10 addendum 2 — FR-18 tracker, axe/screenshots, load + ledger timing, malware-scan proof (2026-12-25)
+
+- FR-18 implemented alert-only: `DeadlineTrackerController` + routes `/registrar/deadlines`, `/instructor/deadlines`, `/student/deadlines` (role middleware; nav links). Registrar/Instructor see section deadlines with enrolled/draft/submitted + INC/DR counts, derived deadline status (Open / Due within 7 days / Past deadline) and late flags from recorded `submitted_at_utc`; INC register paginated 50. Student sees own sections/marks + own INC/DR only. No INC completion deadline recorded or inferred, no auto-conversion (blueprint §10.5). Tests: `DeadlineTrackerTest` 4/31 assertions (late flag, INC register, instructor/student scoping, role 403s). `section.panel` gained `overflow-x:auto` for narrow screens.
+- Headless Chrome 159 screenshots (desktop binary, `--headless=new`): `/login` at 1280×900 and 500×800 visually verified (centred card, labelled inputs, focus outline). 360×740 headless shot clipped at right — diagnosed as Chrome headless minimum window width cropping a fluid layout (Paseo 360px DOM measurement: no overflow); recorded as tooling artifact, not a layout defect.
+- Localhost secure-context proof: `php artisan serve` on 127.0.0.1:8000 → `secureContext=true`, `navigator.credentials.create/get` present, `BakasPasskeys.supportError() === null` in Chromium. Real-authenticator ceremony still not executed (needs human authenticator gesture; none entered).
+- Axe-core 4.10.2 in Chromium: 0 violations on /login, public verify, /password/email, /student/deadlines, /profile/security, /student/grades (synthetic student probe created in dev DB, axe-run logged in, then deleted incl. its audit rows; remaining_count=0).
+- Concurrent probe (10 workers × 100, Apache/mod_php dev machine): /health 84/100 ok (avg 1629ms p95 2576ms), /login 88/100 (avg 1442ms p95 1682ms), public verify 30/100 ok with most remainder HTTP 429 by design (`throttle:30,1`). Intermittent 500s (45× `MissingAppKeyException`, 10:22–10:23 only; sequential 20/20 OK) recorded as Laragon/Windows concurrency defect to investigate pre-production — NFR-01 not claimed.
+- Ledger timing (synthetic valid chained events, bakas_test, purged after): 1,000 events verifyChain ≈91–109ms ×3; 5,000 events ≈229–243ms warm (500ms cold). Linear projection for 100k ≈5s (<30s target) — projection only, verifier full-table loads; 100k not executed.
+- Malware scanning: Defender `MpCmdRun -ScanType 3` verified (clean file exit 0; EICAR test file detected `Virus:DOS/EICAR_Test_File` exit 2). Operator procedure + limitations in `MALWARE_SCANNING.md`; in-app wiring still open.
+
 Next tasks (remaining, not yet executed):
 - Human UAT with SEAIT reviewers using the checklist in UAT_MATRIX.md (auth, real authenticator TOTP, real passkey ceremony over HTTPS/localhost, phone QR scan, compare)
-- Manual accessibility/screen-reader audit at 360px + desktop; automated browser-rendering test suite (Paseo screenshots would not paint; DeskDive paused locally — see VISUAL_VERIFICATION.md)
-- Malware scanning for evidence uploads; off-host restore drill with exported certificate; load/scale test (NFR-01/10)
-- Resolve [OPEN] policy gates in DECISION_REGISTER.md with SEAIT; FR-18 deadlines/INC-DR tracker UI
+- Manual screen-reader audit at 360px + desktop (axe + keyboard + screenshots done; screen reader itself not exercised); automated browser-rendering suite in CI
+- Wire malware scanning into evidence upload flow (Defender procedure proven — MALWARE_SCANNING.md); off-host restore drill with exported certificate; investigate MissingAppKey concurrency defect on Windows/Apache; load test at scale (NFR-01/10)
+- Resolve [OPEN] policy gates in DECISION_REGISTER.md with SEAIT
 - Do not mark features complete unless persistence+authorization+validation+audit/ledger+tests work
 
 ## Reporting rule

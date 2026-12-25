@@ -4,7 +4,7 @@ Date: 2026-12-25. Automated UAT evidence mapped to executable tests. **This is a
 verification with synthetic data, not human user-acceptance sign-off.** Human UAT with SEAIT
 personnel remains a prerequisite before institutional use.
 
-Full suite after this matrix: `php artisan test --compact` → **132 passed, 970 assertions**
+Full suite after this matrix: `php artisan test --compact` → **136 passed, 1001 assertions**
 (SQL Server `bakas_test`, exit 0); Pint passed; `composer audit` clean; `npm audit` 0.
 
 ## End-to-end lifecycle drill
@@ -47,7 +47,7 @@ continuous HTTP lifecycle on a freshly migrated database (also executed against 
 | FR-15 | Issue term grade slip | `Stage8/SlipsAndPortalTest`, `EndToEndWorkflowTest` | Implemented (no issue UI form; re-download omits QR — recorded) |
 | FR-16 | Public slip verification | `Stage8/SlipsAndPortalTest`, `EndToEndWorkflowTest` | Implemented (minimal disclosure; SEAIT/Privacy approval pending) |
 | FR-17 | Grade concerns | `Stage8/SlipsAndPortalTest`, `EndToEndWorkflowTest` | Implemented |
-| FR-18 | Deadlines / INC-DR tracker UI | INC/DR saved as `mark_type` only | **Not implemented** (policy [OPEN]; tracker UI deferred) |
+| FR-18 | Deadlines / INC-DR tracker UI | `Stage10/DeadlineTrackerTest` (4 tests / 31 assertions — late flag, INC register, instructor/student scoping, role 403s); routes `/registrar/deadlines`, `/instructor/deadlines`, `/student/deadlines` | Implemented alert-only (no INC completion/conversion policy invented) |
 | FR-19 | Ledger verification + reconciliation | `Stage9/AuditViewsTest` (3), `Ledger/GradeSubmissionTest`, `EndToEndWorkflowTest` | Implemented |
 | FR-20 | Audit events + restore evidence | `Stage9/AuditViewsTest`, `Stage9/EvidenceUploadTest`, `BACKUP_RESTORE_DRILL.md`, `DISPOSABLE_DB_DRILL.md` | Implemented (restore drill local; off-host restore not executed) |
 
@@ -63,7 +63,7 @@ Other suites: `SchemaTest` (5), `PermissionBoundaryTest` (7), `UserAccountProced
 | NFR-05 Authentication (password+TOTP; passkey step-up) | `Auth/*`, `Changes/GradeChangeWorkflowTest`, `Stage8/SlipsAndPortalTest`, `Stage10/PasskeyCeremonyUiTest` (browser JS built; secure-context guard verified in real Chromium — `VISUAL_VERIFICATION.md`) | Verified server-side + browser JS load/helpers; **real-authenticator ceremony not executed** (needs HTTPS/localhost) |
 | NFR-06 Usability / NFR-07 Accessibility | Static scan (2026-12-25): 31 templates extend `layouts.app` (`<html lang="en">`, viewport meta), 109 `<label>` elements, every visible input/select/textarea has an `id` matching a label or an `aria-label`; `layouts/auth` and standalone verify page include lang+viewport. Real-browser checks: `/login` tab order Email→Password→Sign in; 360px overflow-free on `/login` + public verify | Static + browser-DOM checks pass; **no manual screen-reader/WCAG 2.2 AA audit, no browser screenshots** (Paseo tab would not paint; DeskDive paused locally) |
 | NFR-02 Availability/recovery | `BACKUP_RESTORE_DRILL.md` (AES-256 encrypted backup, `RESTORE VERIFYONLY WITH CHECKSUM`, disposable restore 18/27) | Drilled locally; RPO/RTO not measured; off-host restore with exported certificate not executed |
-| NFR-01 / NFR-09 / NFR-10 performance, browsers, scale | Local probe (5 sequential curls): `/health` ≈562ms, `/login` ≈432ms, `/slips/verify/<unknown>` ≈476ms avg — indicative only (`VISUAL_VERIFICATION.md`); real-browser DOM checks done, screenshots unavailable | **Not measured at scale** (no load/concurrency test, no automated browser-rendering suite) |
+| NFR-01 / NFR-09 / NFR-10 performance, browsers, scale | Sequential probe ≈390–490ms steady; concurrent probe (10 workers×100, dev Apache): /health 84/100 ok p95 2576ms, /login 88/100 p95 1682ms, public verify mostly 429 by design (throttle:30,1); intermittent `MissingAppKeyException` 500s under concurrency on Laragon/Windows (sequential unaffected) — see `VISUAL_VERIFICATION.md`. Ledger `verifyChain()`: 1k events ≈95ms, 5k ≈235ms warm (100k ≈5s linear projection, not executed). Headless-Chrome screenshots 1280/500 verified; axe-core 0 violations on 6 pages | **Not measured at scale / NFR-01 not claimed** (dev-machine evidence only; concurrency defect open; no automated browser-rendering suite) |
 | NFR-11 Privacy | Synthetic data only; public verify shows validity only | Verified by tests |
 | NFR-12 Security checklist | Permission boundary, sensitive-key redaction, log-redaction scan (0 `Log::`/`logger(`/`error_log(` in app) | Partial — no formal OWASP ASVS 5.0 audit |
 | Controls needing manual/external work | Malware scanning (unavailable), human UAT, SEAIT policy approvals, hidden grading UI check | **Open** |

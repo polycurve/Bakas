@@ -125,6 +125,8 @@ Date: 2026-12-25. Companion to `FINAL_HANDOVER.md` and `SETUP_GUIDE.md`. Routes 
 
 - No delete endpoints for academic records (audit/history preserved).
 - No grade mutation from concern tickets.
-- No UI for the deadlines/INC-DR tracker (FR-18 deferred).
+- No UI for the deadlines/INC-DR tracker (FR-18 deferred) — **superseded 2026-12-25:** tracker
+  is implemented alert-only at `/registrar/deadlines`, `/instructor/deadlines`,
+  `/student/deadlines`; no INC completion deadline is recorded or inferred.
 - No malware scan of evidence uploads (allowlist/size/private storage/sha256 only).
 - No human-certified WCAG audit; no load/scale test; no off-host restore drill.

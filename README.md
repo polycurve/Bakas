@@ -23,7 +23,7 @@ slips with QR public verification, and read-only auditor views.
 
 - **18 physical tables** (15 business + `migrations` + `password_reset_tokens` + `passkeys`),
   **27 stored procedures** (26 caller-facing + internal `usp_AppendLedgerEvent`)
-- **`php artisan test --compact` → 132 passed, 970 assertions** on SQL Server
+- **`php artisan test --compact` → 136 passed, 1001 assertions** on SQL Server
 - `vendor/bin/pint --dirty --format agent` passed; `composer audit` clean; `npm audit` 0
 - Least-privilege SQL role: SELECT + DENY direct DML on business tables; EXECUTE granted on
   exactly the 26 caller-facing procedures via the grant gate
@@ -94,9 +94,12 @@ Health check: `GET /health` → `{"status":"ok","app":"BAKAS","database":"ok","t
   `grade_change_approvals` + `audit_logs`).
 - `ROUND_HALF_UP` conversion, INC/DR/GWA/honors rules, public slip disclosure and other policy
   gates remain `[OPEN]` in `DECISION_REGISTER.md`.
-- No manual WCAG 2.2 AA / screen-reader audit, no browser-rendering or PDF/QR visual test, no
-  load/scale test, no off-host restore with exported certificate.
-- FR-18 deadlines / INC-DR tracker UI is not implemented.
+- No manual screen-reader audit (axe-core checks pass on sampled pages; see
+  `docs/implementation/VISUAL_VERIFICATION.md`), no load/scale test at production rates, no
+  off-host restore with exported certificate. Malware scanning of evidence uploads is available
+  as a Defender operator procedure (`MALWARE_SCANNING.md`), not yet wired into the upload flow.
+- FR-18 deadlines / INC tracker is implemented alert-only (Registrar/Instructor/Student
+  deadline views + INC register; no INC completion policy invented).
 - No git remote configured; nothing pushed.
 
 ## License

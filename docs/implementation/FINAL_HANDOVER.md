@@ -10,7 +10,7 @@ Git: local `master` only — **no remote, nothing pushed**.
   (`127.0.0.1:1433`, database `bakas`; test DB `bakas_test`; ODBC Driver 18; msphpsql 5.14.0).
 - **18 physical tables** (15 application + `migrations` + `password_reset_tokens` + `passkeys`)
   and **27 stored procedures** (26 caller-facing + internal `usp_AppendLedgerEvent`).
-- Test suite: `php artisan test --compact` → **132 passed, 970 assertions** (all on SQL Server).
+- Test suite: `php artisan test --compact` → **136 passed, 1001 assertions** (all on SQL Server).
 - `composer audit`: no advisories; `npm audit`: 0 vulnerabilities; Pint passed.
 - Latest code commits: Stages 0–8 complete (with recorded gaps); Stage 9 core done
   (ledger/auditor views, evidence uploads, encrypted backup/restore drill, log-redaction review,
@@ -98,12 +98,16 @@ Auditor: `/auditor/ledger/verify`, `/auditor/security-events`.
   `grade_change_approvals` + `audit_logs`); `totp_action_hash` passed NULL.
 - Formula editor is a JSON textarea; multiple active formula versions possible (highest
   version_no selected); GWA/honors deferred.
-- Stage 9/10 still open: manual WCAG 2.2 AA / screen-reader audit (static label/lang scan +
-  real-browser keyboard/360px overflow checks passed; see `VISUAL_VERIFICATION.md`), automated
-  browser-rendering test suite (Paseo screenshots would not paint; DeskDive paused locally),
-  malware scanning (unavailable), off-host restore with exported certificate, load/scale
-  testing (local-only timing probe recorded), FR-18 deadlines/INC-DR tracker UI, real-authenticator
-  WebAuthn ceremony, human UAT sign-off (automated UAT matrix passed).
+- Stage 9/10 still open: manual screen-reader audit (axe-core 0 violations on 6 pages +
+  static label/lang scan + keyboard/360px checks + headless-Chrome screenshots passed; see
+  `VISUAL_VERIFICATION.md`), automated browser-rendering suite in CI, malware-scan wiring into
+  uploads (Defender operator procedure proven — `MALWARE_SCANNING.md`), off-host restore with
+  exported certificate, load/scale testing at production rates (dev-machine probes + ledger
+  timing recorded; intermittent `MissingAppKeyException` 500s under 10-way concurrency on
+  Laragon/Windows to investigate), real-authenticator WebAuthn ceremony (secure-context
+  localhost proof done), human UAT sign-off (automated UAT matrix passed). FR-18
+  deadlines/INC tracker is implemented alert-only (`/registrar/deadlines`,
+  `/instructor/deadlines`, `/student/deadlines`).
 - Automated Stage 10 evidence: `EndToEndWorkflowTest` (1 test / 86 assertions) and
   `DISPOSABLE_DB_DRILL.md`; human UAT checklist in `UAT_MATRIX.md` not executed.
 - This prototype is **not** production-ready or legally/standards certified; institutional

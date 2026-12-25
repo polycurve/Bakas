@@ -32,7 +32,7 @@
         }
         header.app-bar nav button[type="submit"]:hover { background: rgba(255, 255, 255, 0.15); }
         main.wrap { max-width: 960px; margin: 1.5rem auto; padding: 0 1.5rem 2rem 1.5rem; }
-        section.panel { padding: 1.5rem; margin: 0 0 1.5rem 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+        section.panel { padding: 1.5rem; margin: 0 0 1.5rem 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); overflow-x: auto; }
         h1 { font-size: 1.4rem; margin: 0 0 1rem 0; font-weight: 600; }
         h2 { font-size: 1.1rem; margin: 0 0 1rem 0; font-weight: 600; }
         p { margin: 0 0 1rem 0; color: var(--text); }
@@ -88,6 +88,7 @@
                     <a href="{{ route('registrar.changes.approved') }}">Approved corrections</a>
                     <a href="{{ route('registrar.slips.index') }}">Grade slips</a>
                     <a href="{{ route('registrar.ledger.verify') }}">Ledger verify</a>
+                    <a href="{{ route('registrar.deadlines.index') }}">Deadlines &amp; INC tracker</a>
                 @endif
                 @if (auth()->user()->role_code === 'AUDITOR')
                     <a href="{{ route('auditor.ledger.verify') }}">Ledger verify</a>
@@ -95,11 +96,13 @@
                 @endif
                 @if (auth()->user()->role_code === 'INSTRUCTOR')
                     <a href="{{ route('instructor.sections.index') }}">My sections</a>
+                    <a href="{{ route('instructor.deadlines.index') }}">Deadlines &amp; INC tracker</a>
                 @endif
                 @if (auth()->user()->role_code === 'STUDENT')
                     <a href="{{ route('student.grades.index') }}">My grades</a>
                     <a href="{{ route('student.concerns.index') }}">Concerns</a>
                     <a href="{{ route('student.slips.index') }}">My slips</a>
+                    <a href="{{ route('student.deadlines.index') }}">Deadlines &amp; INC</a>
                 @endif
                 @if (auth()->user()->role_code === 'PROGRAM_HEAD')
                     <a href="{{ route('changes.queues.program-head') }}">Recommendations</a>

@@ -64,7 +64,7 @@ C:\laragon\www\Bakas\
 │                         REQUIREMENT_TRACEABILITY, DECISION_REGISTER,
 │                         IMPLEMENTATION_STATUS, PROJECT_STRUCTURE, FINAL_HANDOVER,
 │                         BACKUP_RESTORE_DRILL, DISPOSABLE_DB_DRILL, UAT_MATRIX,
-│                         SETUP_GUIDE, ROLE_GUIDE, VISUAL_VERIFICATION
+│                         SETUP_GUIDE, ROLE_GUIDE, VISUAL_VERIFICATION, MALWARE_SCANNING
 ├── public/               Web root served by Apache (index.php + js/passkey-ceremony.js).
 │                         No reference
 │                         PDFs/DOCX/ZIP copies here — references live outside the webroot.
@@ -253,7 +253,9 @@ C:\laragon\www\Bakas\
                           WebAuthn registration + step-up hooks on profile/Registrar/Admin
                           pages, script contents),
                           Stage10/SlipPdfQrTest (2 tests — slip PDF embeds QR image XObject
-                          with verify URL, none without; visual/decode verified))
+                          with verify URL, none without; visual/decode verified),
+                          Stage10/DeadlineTrackerTest (4 tests / 31 assertions — FR-18
+                          deadlines + INC register, late flags, role scoping, 403s))
 ├── vendor/ node_modules/ Installed dependencies (gitignored) — includes
 │                         barryvdh/laravel-dompdf 3.1.2 (composer audit clean;
 │                         no migrations added)

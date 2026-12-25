@@ -254,3 +254,20 @@ Nothing below is resolved by this document; implementation must keep gated items
     (`SlipService::renderQrPng`), visually confirmed and machine-decoded back to the exact
     verify URL (zxing-cpp), with `SlipPdfQrTest` regression guard. Evidence:
     `VISUAL_VERIFICATION.md`.
+52. **[NEW] FR-18 tracker implemented alert-only + second-pass findings (2026-12-25).**
+    Deadline/INC tracker shipped (`DeadlineTrackerController`, routes
+    `/registrar/deadlines`, `/instructor/deadlines`, `/student/deadlines`): official deadlines,
+    late-submission flags from recorded timestamps, INC register (registrar/instructor) and
+    own-status view (student). No INC completion deadline is recorded or inferred (no approved
+    institutional rule; blueprint §10.5) and nothing auto-converts — `DeadlineTrackerTest`
+    4 tests/31 assertions. Also this pass: axe-core 0 violations on 6 pages (incl. 3
+    authenticated); headless-Chrome screenshots at 1280/500 verified visually (360 headless
+    clipping diagnosed as Chrome min-window-width artifact, not a layout bug); localhost
+    secure-context proof for WebAuthn (`supportError() == null`); ledger verifyChain timed at
+    1k (~95ms) and 5k (~235ms warm) chained synthetic events (100k is a linear projection, not
+    measured — verifier full-table loads); **[OPEN] concurrent-probe defect:** under 10-way
+    concurrency on Laragon/Apache-Windows ~7-13% of requests intermittently 500 with
+    `MissingAppKeyException` (45 logged 10:22-10:23, sequential traffic unaffected) —
+    investigate before production (config:cache / non-Windows stack); malware scanning is
+    available via Windows Defender MpCmdRun (EICAR-verified) as an operator procedure
+    (`MALWARE_SCANNING.md`), in-app wiring still open. Evidence: `VISUAL_VERIFICATION.md`.

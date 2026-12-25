@@ -1,0 +1,100 @@
+@extends('layouts.app')
+
+@section('title', 'Deadlines and INC register · BAKAS')
+
+@section('content')
+    <h1>{{ $title }}</h1>
+
+    <p class="note">{{ $scopeNote }} Alert-only view: late markers are derived from recorded
+    timestamps; this page never converts marks or changes grades.</p>
+
+    <section class="panel" aria-labelledby="section-deadlines-heading">
+        <h2 id="section-deadlines-heading">Section deadlines</h2>
+
+        @if ($sections->isEmpty())
+            <p>No sections in scope.</p>
+        @else
+            <table>
+                <caption class="note">Official grade-submission deadlines with enrollment and grade-entry counts.</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Section</th>
+                        <th scope="col">Subject / Term</th>
+                        <th scope="col">Instructor</th>
+                        <th scope="col">Submission deadline (UTC)</th>
+                        <th scope="col">Late-change cutoff (UTC)</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Enrolled / Draft / Submitted</th>
+                        <th scope="col">INC / DR</th>
+                        <th scope="col">Alert</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($sections as $section)
+                        <tr>
+                            <td>{{ $section->section_code }} ({{ $section->section_status }})</td>
+                            <td>{{ $section->subject_code }} / {{ $section->term_code }}</td>
+                            <td>{{ $section->instructor_name }}</td>
+                            <td>{{ $section->grade_submission_deadline_utc }}</td>
+                            <td>{{ $section->late_change_cutoff_utc }}</td>
+                            <td>{{ $section->deadline_status }}</td>
+                            <td>{{ $section->enrolled_count }} / {{ $section->draft_count }} / {{ $section->submitted_count }}</td>
+                            <td>{{ $section->inc_count }} / {{ $section->dr_count }}</td>
+                            <td>
+                                @if ($section->late_submitted_count > 0)
+                                    Late submissions recorded ({{ $section->late_submitted_count }})
+                                @endif
+                                @if ($section->at_risk && $section->late_submitted_count === 0)
+                                    Drafts remain past deadline
+                                @endif
+                                @if (! $section->at_risk)
+                                    —
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </section>
+
+    <section class="panel" aria-labelledby="inc-register-heading">
+        <h2 id="inc-register-heading">INC register</h2>
+
+        <p class="note">
+            INC is an academic mark type, not a lifecycle state. BAKAS records no INC completion
+            deadline and applies no automatic conversion: no approved institutional INC rule has
+            been supplied (blueprint §10.5), so completion deadlines are not invented here.
+        </p>
+
+        @if ($incEntries->isEmpty())
+            <p>No INC entries in scope.</p>
+        @else
+            <table>
+                <caption class="note">Grade entries currently marked INC.</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Student</th>
+                        <th scope="col">Subject / Section / Term</th>
+                        <th scope="col">Entry state</th>
+                        <th scope="col">Submitted (UTC)</th>
+                        <th scope="col">Section deadline (UTC)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($incEntries as $entry)
+                        <tr>
+                            <td>{{ $entry->student_name }} ({{ $entry->student_number ?? '—' }})</td>
+                            <td>{{ $entry->subject_code }} / {{ $entry->section_code }} / {{ $entry->term_code }}</td>
+                            <td>{{ $entry->entry_state }}</td>
+                            <td>{{ $entry->submitted_at_utc ?? '—' }}</td>
+                            <td>{{ $entry->grade_submission_deadline_utc }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+
+            {{ $incEntries->links() }}
+        @endif
+    </section>
+@endsection
