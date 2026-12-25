@@ -7,10 +7,12 @@ use App\Support\Auth\AuthSession;
 use App\Support\Auth\SqlRowVersion;
 use App\Support\Auth\TotpService;
 use App\Support\Qr\QrPng;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -64,6 +66,14 @@ class FirstFactorEnrollmentController extends Controller
                 ->with('status', 'Your security setup session expired. Sign in again to continue.');
         }
 
+        $throttleKey = 'enrollment-confirm:'.$user->user_id.'|'.$request->ip();
+        $maxAttempts = (int) config('bakas.auth.enrollment_confirm_attempts', 5);
+        $decaySeconds = (int) config('bakas.auth.enrollment_confirm_decay_minutes', 15) * 60;
+
+        if (RateLimiter::tooManyAttempts($throttleKey, $maxAttempts)) {
+            return back()->withErrors(['code' => 'Too many attempts. Please try again later.']);
+        }
+
         $validated = $request->validate([
             'code' => ['required', 'string', 'digits:6'],
         ]);
@@ -78,18 +88,10 @@ class FirstFactorEnrollmentController extends Controller
         $step = $this->totp->verifyAndGetStep($secret, $validated['code']);
 
         if ($step === null) {
+            RateLimiter::hit($throttleKey, $decaySeconds);
+
             return back()->withErrors(['code' => 'The authentication code is invalid.']);
         }
-
-        DB::statement(
-            'EXEC dbo.usp_SetUserTwoFactorSecret @actor_user_id = ?, @user_id = ?, @two_factor_secret = ?',
-            [$user->user_id, $user->user_id, Crypt::encryptString($secret)]
-        );
-
-        DB::statement(
-            'EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?',
-            [$user->user_id, $step]
-        );
 
         $codes = [];
         $count = (int) config('bakas.auth.recovery_code_count', 8);
@@ -99,14 +101,34 @@ class FirstFactorEnrollmentController extends Controller
         }
 
         $encryptedCodes = Crypt::encryptString((string) json_encode($codes));
-        $rowVersion = SqlRowVersion::hexForUser($user->user_id);
 
-        DB::statement(
-            'DECLARE @rv BINARY(8) = CONVERT(BINARY(8), ?, 1);
-             EXEC dbo.usp_ConfirmUserTwoFactor @actor_user_id = ?, @user_id = ?, @two_factor_recovery_codes = ?, @expected_row_version = @rv',
-            [$rowVersion, $user->user_id, $user->user_id, $encryptedCodes]
-        );
+        try {
+            // One transaction: secret store, step consume, and confirmation either
+            // all commit or all roll back (no stranded half-enrolled account).
+            DB::transaction(function () use ($user, $secret, $step, $encryptedCodes): void {
+                DB::statement(
+                    'EXEC dbo.usp_SetUserTwoFactorSecret @actor_user_id = ?, @user_id = ?, @two_factor_secret = ?',
+                    [$user->user_id, $user->user_id, Crypt::encryptString($secret)]
+                );
 
+                DB::statement(
+                    'EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?',
+                    [$user->user_id, $step]
+                );
+
+                $rowVersion = SqlRowVersion::hexForUser($user->user_id);
+
+                DB::statement(
+                    'DECLARE @rv BINARY(8) = CONVERT(BINARY(8), ?, 1);
+                     EXEC dbo.usp_ConfirmUserTwoFactor @actor_user_id = ?, @user_id = ?, @two_factor_recovery_codes = ?, @expected_row_version = @rv',
+                    [$rowVersion, $user->user_id, $user->user_id, $encryptedCodes]
+                );
+            });
+        } catch (QueryException) {
+            return back()->withErrors(['code' => 'The authentication code could not be confirmed. Wait for the next code and try again.']);
+        }
+
+        RateLimiter::clear($throttleKey);
         $request->session()->put('auth.enrollment.recovery_codes', $codes);
         $this->authSession->advance($request, AuthSession::STAGE_RECOVERY_ACKNOWLEDGE);
 

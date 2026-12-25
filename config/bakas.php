@@ -27,6 +27,8 @@ return [
         'password_min_length' => 12,
         'max_login_attempts' => 5,
         'login_decay_minutes' => 15,
+        'enrollment_confirm_attempts' => 5,
+        'enrollment_confirm_decay_minutes' => 15,
     ],
 
     /*
