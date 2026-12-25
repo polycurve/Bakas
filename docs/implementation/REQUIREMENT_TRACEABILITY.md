@@ -23,10 +23,10 @@ handling and tests work together (implementation prompt §6, Stage 10).
 | FR-11 | College Dean approval (pre-deadline) | Academic Approval | grade_change_approvals | Fresh-TOTP/independence tests | Partial (see Stage 7 status) |
 | FR-12 | VPAA post-deadline decision | Academic Approval | grade_change_approvals | Intake-cutoff/fresh-TOTP tests | Partial (see Stage 7 status) |
 | FR-13 | Apply fully approved correction | Grade Application | grade_entries, grade_ledger | Transaction/rowversion/ledger tests | Partial (see Stage 7 status) |
-| FR-14 | Student sees own grades/history | Student Grade Portal | grade_entries (scoped) | IDOR/ownership tests | Not implemented |
-| FR-15 | Issue term grade slip | Grade Slip Service | grade_slips | One-current-valid-slip tests | Not implemented |
-| FR-16 | Public slip verification | Public Verification | grade_slips (hash only) | Disclosure/rate-limit tests | Not implemented |
-| FR-17 | Grade concerns | Concern Ticketing | grade_concern_tickets | Ownership/no-grade-mutation tests | Not implemented |
+| FR-14 | Student sees own grades/history | Student Grade Portal | grade_entries (scoped) | IDOR/ownership tests | Partial (see Stage 8 status) |
+| FR-15 | Issue term grade slip | Grade Slip Service | grade_slips | One-current-valid-slip tests | Partial (see Stage 8 status) |
+| FR-16 | Public slip verification | Public Verification | grade_slips (hash only) | Disclosure/rate-limit tests | Partial (see Stage 8 status) |
+| FR-17 | Grade concerns | Concern Ticketing | grade_concern_tickets | Ownership/no-grade-mutation tests | Partial (see Stage 8 status) |
 | FR-18 | Deadlines / INC-DR tracker | Deadline and Incomplete Mark Tracker | class_sections, grade_entries | No-invented-INC-policy tests | Not implemented |
 | FR-19 | Ledger verification + reconciliation | Integrity Ledger | grade_ledger, ledger_head | Chain/current-state mismatch tests | Not implemented |
 | FR-20 | Audit events + restore evidence | Security Monitoring and Recovery | audit_logs | Read-only audit + restore drill | Not implemented |
@@ -283,3 +283,58 @@ fallback vs procedure any-matching-role mismatch noted.
 FR-14 … FR-20: **Not implemented at application level** (slip and ticket procedures exist at DB layer
 from Stage 3D, but no student portal, concern UI, slip issuance, or public verification yet).
 NFR rows unchanged.
+
+## Stage 8 status (2026-12-24)
+
+FR-14 Student sees own grades/history: **Partial** (Stage 8, commit 4b8cfba).
+StudentPortalController: GET /student/grades (student.grades.index) and
+GET /student/grades/{entry}/history (student.grades.history) are owner-only — 403 for any other
+student; GET /student/concerns + POST /student/enrollments/{enrollment}/concerns
+(student.concerns.index/.store) owner-only; GET /student/slips + GET /student/slips/{slip}/pdf
+(student.slips.index/.pdf) owner-only. Views student/grades/{index,history},
+student/concerns/index, student/slips/index; layouts/app.blade.php nav adds STUDENT links
+(My grades, Concerns, My slips).
+
+FR-15 Issue term grade slip: **Partial** (Stage 8). barryvdh/laravel-dompdf 3.1.2 (composer audit
+clean; no new tables — still 18 tables / 27 procedures). app/Support/Slips/SlipService.php:
+snapshot schema 'BAKAS-SLIP-SNAPSHOT-V1' canonical JSON (SUBMITTED/FINAL entries only);
+snapshot_hash = sha256(bytes); signature = HMAC-SHA-256(bytes) with a separate versioned slip
+signing key (config/bakas.php 'slips' block; SLIP_SIGNING_KEY_* env placeholders; keys in
+gitignored local env only); 32-byte random verification token stored only as sha256 hash;
+issue() in DB::transaction (TABLOCKX id reservation on grade_slips) calls usp_IssueGradeSlip
+(supersedes prior VALID slip, SLIP_ISSUED ledger event) and renders the PDF with Bacon QR of the
+verify URL — returned once at issuance; revoke() appends SLIP_REVOKED via usp_RevokeGradeSlip in
+transaction. Registrar\SlipController: registrar.slips.index, registrar.slips.issue
+(application/pdf with token+QR), registrar.slips.revoke requiring the action-bound one-use
+passkey step-up marker PasskeyStepUp::ACTION_REGISTRAR_REVOKE_SLIP = 'registrar.revoke_slip'
+plus reason, registrar.slips.pdf. Evidence: reissue → prior SUPERSEDED + new VALID v2; issue
+returns %PDF; revoke without step-up blocked, with verified marker → REVOKED + ledger event,
+chain valid (3 events).
+
+FR-16 Public slip verification: **Partial** (Stage 8). SlipVerificationController: public
+GET /slips/verify/{token} (slips.verify.show) and POST /slips/verify/{token}/compare
+(slips.verify.compare), both throttle:30,1; verify response sets Cache-Control no-store and
+Referrer-Policy no-referrer; verify() checks token hash (CONVERT(BINARY(32), ?, 1)), snapshot_hash
+and signature, returning only Valid/Superseded/Revoked/Invalid; compare() parses plain-text
+"SUBJECT_CODE GRADE" lines against the verified snapshot (seait_grade or normalized % or mark_type)
+returning only Match/No match; standalone slips/verify view. Body contains no student name, number
+or grades (tested). SEAIT/Privacy Officer approval still required before institutional use.
+
+FR-17 Grade concerns: **Partial** (Stage 8). ConcernController: GET /concerns/{ticket}
+(concerns.show) for ticket owner or authorized staff; PATCH /concerns/{ticket} (concerns.update)
+for INSTRUCTOR assigned to the section / REGISTRAR / PROGRAM_HEAD / COLLEGE_DEAN / VPAA via
+usp_UpdateGradeConcernTicket — cannot mutate grades (tested: instructor RESOLVED response sets
+resolved_at_utc with grade_entries unchanged). Views concerns/show, student/concerns/index.
+
+Evidence: tests/Feature/Stage8/SlipsAndPortalTest.php (5 tests / 68 assertions — ownership 403s,
+concern owner-only + no grade mutation, issue/verify/compare/reissue/revoke flows, no-store +
+referrer-policy headers, minimal public disclosure, %PDF output, HTTP issue route, registrar 403
+for students). Full suite `php artisan test --compact` → 118 passed, 820 assertions; Pint passed;
+bakas_test restored + provisioning + gate exit 0. Gaps: WebAuthn browser ceremony JS pending;
+PDF/QR tested only at %PDF level (no visual/QR-scan verification); compare is plain-text lines
+(no JSON API); re-downloaded slip PDFs omit QR/verify URL (raw token never stored, link delivered
+once at issuance); no slip-issue UI form (registry POST route only); slip signing key rotation not
+exercised; public disclosure approval pending.
+
+FR-18 … FR-20: **Not implemented at application level** (deadline/INC-DR tracker UI, ledger
+verification UI routes, and audit/restore screens remain pending — Stage 9). NFR rows unchanged.

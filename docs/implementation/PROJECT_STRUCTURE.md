@@ -1,10 +1,10 @@
 # BAKAS — Project Structure (actual, Stage 0)
 
 Date: 2026-12-23. Fresh Laravel 13.49.0 skeleton + BOOST tooling. Stage 0 baseline; tree
-below updated through Stage 7 (2026-12-24): auth flow, user/account procedures, academic +
+below updated through Stage 8 (2026-12-24): auth flow, user/account procedures, academic +
 grade procedures, 18 physical tables, 27 stored procedures, registrar structure CRUD,
 instructor gradebook + formula engine, tamper-evident grade submission + ledger,
-grade-correction approval workflow.
+grade-correction approval workflow, student portal + grade slips + public verification.
 
 ```
 C:\laragon\www\Bakas\
@@ -20,18 +20,26 @@ C:\laragon\www\Bakas\
 │                         Controllers/Instructor/GradebookController.php;
 │                         Controllers/Changes/{GradeChangeRequestController,
 │                         ChangeQueueController,ChangeApplicationController}.php;
+│                         StudentPortalController.php; ConcernController.php;
+│                         SlipVerificationController.php;
+│                         Controllers/Registrar/{...existing,SlipController}.php;
 │                         Middleware/{EnforceSessionPolicy.php (alias session.policy),
 │                         EnsureUserHasRole.php (alias role)};
 │                         Support/Auth/{AuthSession,TotpService,SqlRowVersion,
 │                         PasskeyStepUp}.php — PasskeyStepUp::ACTION_REGISTRAR_APPLY_CHANGE
-│                         = 'registrar.apply_grade_change'; Support/Audit/AuditLogger.php;
+│                         = 'registrar.apply_grade_change',
+│                         PasskeyStepUp::ACTION_REGISTRAR_REVOKE_SLIP
+│                         = 'registrar.revoke_slip'; Support/Audit/AuditLogger.php;
 │                         Support/Grades/{GradeConverter,FormulaEngine}.php;
 │                         Support/Ledger/{CanonicalJson,LedgerCrypto,
 │                         GradeSubmissionService,LedgerVerifier}.php;
+│                         Support/Slips/SlipService.php;
 │                         Providers/AppServiceProvider.php
 ├── bootstrap/            app.php / providers.php registration (Laravel 11+ structure)
 ├── config/               Laravel config + BAKAS config/bakas.php (session/TOTP policy values +
-│                         'ledger' block: active_key_version + keys from env LEDGER_HMAC_KEY_*),
+│                         'ledger' block: active_key_version + keys from env LEDGER_HMAC_KEY_* +
+│                         'slips' block: active_key_version + keys from env SLIP_SIGNING_KEY_*
+│                         (separate key purpose from the ledger HMAC)),
 │                         config/fortify.php, config/passkeys.php
 ├── database/
 │   ├── migrations/       16 BAKAS table migrations `2026_12_24_000000..000015` plus
@@ -67,7 +75,14 @@ C:\laragon\www\Bakas\
 │                         instructor/sections/{index,formulas,gradebook}.blade.php
 │                         (gradebook includes the "Request correction" details form per
 │                         locked SUBMITTED/FINAL entry),
-│                         changes/{queue,show,registrar-approved}.blade.php
+│                         changes/{queue,show,registrar-approved}.blade.php,
+│                         student/grades/{index,history}.blade.php,
+│                         student/concerns/index.blade.php,
+│                         student/slips/index.blade.php,
+│                         concerns/show.blade.php,
+│                         registrar/slips/index.blade.php,
+│                         slips/{verify,pdf}.blade.php (verify standalone public,
+│                         pdf = Dompdf template)
 │                         (plain HTML5, no @vite/CDN)
 ├── routes/               web.php etc. — /login GET+POST (login, login.store), /logout POST,
 │                         /security/first-login-password GET+POST,
@@ -108,7 +123,25 @@ C:\laragon\www\Bakas\
 │                         /registrar/changes/approved-for-application GET
 │                         (registrar.changes.approved),
 │                         /changes/{changeRequest}/apply POST (changes.apply — action-bound
-│                         one-use passkey step-up 'registrar.apply_grade_change')
+│                         one-use passkey step-up 'registrar.apply_grade_change'),
+│                         /student GET prefix: grades (student.grades.index),
+│                         grades/{entry}/history (student.grades.history owner-only),
+│                         concerns (student.concerns.index), slips (student.slips.index),
+│                         slips/{slip}/pdf (student.slips.pdf owner-only);
+│                         POST /student/enrollments/{enrollment}/concerns
+│                         (student.concerns.store owner-only),
+│                         /concerns/{ticket} GET (concerns.show — owner or authorized staff)
+│                         + PATCH (concerns.update — assigned section INSTRUCTOR / REGISTRAR /
+│                         PROGRAM_HEAD / COLLEGE_DEAN / VPAA; cannot mutate grades),
+│                         /registrar/slips GET (registrar.slips.index),
+│                         POST /registrar/students/{student}/terms/{term}/slips
+│                         (registrar.slips.issue — application/pdf with token+QR once),
+│                         POST /registrar/slips/{slip}/revoke (registrar.slips.revoke —
+│                         action-bound passkey step-up 'registrar.revoke_slip' + reason),
+│                         /registrar/slips/{slip}/pdf GET (registrar.slips.pdf),
+│                         public /slips/verify/{token} GET (slips.verify.show) +
+│                         /slips/verify/{token}/compare POST (slips.verify.compare)
+│                         — throttle:30,1, no-store + no-referrer headers
 ├── storage/              logs/cache/framework (gitignored runtime dirs)
 ├── tests/                Feature tests: ExampleTest, HealthCheckTest (pass),
                           SchemaTest (5/5 pass RefreshDatabase SQL Server bakas_test),
@@ -162,11 +195,24 @@ C:\laragon\www\Bakas\
                           person_key rejected; same person two steps rejected; downgrade of
                           passing grade blocked; INC/DR transitions held; one open request
                           per grade; wrong TOTP rejected; student 403 on detail; dean 403 on
-                          PH queue; instructor 403 on dean queue))
-├── vendor/ node_modules/ Installed dependencies (gitignored)
+                          PH queue; instructor 403 on dean queue),
+                          Stage8/SlipsAndPortalTest (5 tests / 68 assertions — student
+                          sees own grades, other student 403 on history, non-student 403
+                          on portal, concern create owner-only, instructor RESOLVED with
+                          grade_entries unchanged, unrelated instructor 403, student 403
+                          PATCH, own slip PDF, issue returns %PDF + SLIP_ISSUED event +
+                          chain valid, public verify no-store/no-referrer + no names/
+                          numbers/grades, unknown token Invalid, compare Match/No match,
+                          reissue SUPERSEDED+VALID v2, revoke step-up gated → REVOKED +
+                          SLIP_REVOKED event, HTTP issue application/pdf, registrar 403
+                          for students))
+├── vendor/ node_modules/ Installed dependencies (gitignored) — includes
+│                         barryvdh/laravel-dompdf 3.1.2 (composer audit clean;
+│                         no migrations added)
 ├── .env                  LOCAL ONLY (gitignored) — runtime bakas_app_login (least privilege)
 ├── .env.example          Committed placeholders only (sqlsrv, empty credentials,
-│                         LEDGER_HMAC_KEY_V1/LEDGER_HMAC_KEY_VERSION placeholders +
+│                         LEDGER_HMAC_KEY_V1/LEDGER_HMAC_KEY_VERSION and
+│                         SLIP_SIGNING_KEY_V1/SLIP_SIGNING_KEY_VERSION placeholders +
 │                         generation note) — tracked; actual dev keys only in gitignored local env
 ├── .env.migration        LOCAL ONLY (gitignored) — `php artisan migrate --env=migration` (migration login)
 ├── .env.testing          LOCAL ONLY (gitignored) — PHPUnit: DB bakas_test, migration login, boundary test creds

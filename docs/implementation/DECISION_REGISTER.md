@@ -190,3 +190,18 @@ Nothing below is resolved by this document; implementation must keep gated items
     role-action interpretation remains [NEW]/[OPEN] per gate item 1). PH/Dean queue scope falls back
     to department when section.program_head_user_id / college_dean_user_id is NULL, while the
     procedure allows any matching-role actor when unassigned (minor mismatch noted).
+43. **[NEW] slip snapshot/signature/token conventions.** Snapshot schema 'BAKAS-SLIP-SNAPSHOT-V1'
+    canonical JSON; signature = HMAC-SHA-256 over snapshot bytes with a separate versioned slip
+    signing key (config/bakas.php 'slips' block; SLIP_SIGNING_KEY_* env, distinct from the ledger
+    HMAC key); 256-bit verification token stored only as a sha256 hash; the PDF with QR/verify URL
+    is returned once at issuance — re-downloads omit QR/verify URL because the raw token is never
+    stored.
+44. **[OPEN] public slip verification disclosure.** Returns validity status only (Valid /
+    Superseded / Revoked / Invalid) plus optional match/no-match from plain-text "SUBJECT_CODE
+    GRADE" lines; no grades, names, or student numbers are published; throttle:30,1 and
+    Cache-Control no-store / Referrer-Policy no-referrer headers. SEAIT/Privacy Officer approval
+    (gate item 9) is still required before institutional use.
+45. **[OPEN] slip delivery and rendering limitations.** No slip-issue UI form (registry POST route
+    registrar.slips.issue only); Dompdf/QR rendering tested at %PDF level only (no visual/QR-scan
+    verification); WebAuthn browser ceremony JS pending (step-up markers verified server-side in
+    tests); slip signing key rotation not exercised; dev signing key in local gitignored env.
