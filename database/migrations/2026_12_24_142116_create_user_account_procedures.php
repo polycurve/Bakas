@@ -18,7 +18,6 @@ CREATE OR ALTER PROCEDURE dbo.usp_ProvisionUser
     @role_code VARCHAR(24),
     @password_hash NVARCHAR(255),
     @department_id BIGINT = NULL,
-    @person_key UNIQUEIDENTIFIER = NULL,
     @student_number NVARCHAR(40) = NULL,
     @reason NVARCHAR(500) = NULL,
     @user_id BIGINT = NULL OUTPUT,
@@ -31,6 +30,7 @@ BEGIN
 
     DECLARE @actor_role VARCHAR(24);
     DECLARE @audit_id BIGINT;
+    DECLARE @person_key UNIQUEIDENTIFIER = NEWID();
 
     SELECT @actor_role = role_code
     FROM dbo.users
@@ -62,11 +62,6 @@ BEGIN
     IF EXISTS (SELECT 1 FROM dbo.users WHERE email = @email)
     BEGIN
         ;THROW 51203, 'An account with this email already exists.', 1;
-    END;
-
-    IF @person_key IS NULL
-    BEGIN
-        SET @person_key = NEWID();
     END;
 
     INSERT INTO dbo.users (
