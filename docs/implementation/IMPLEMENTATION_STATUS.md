@@ -179,6 +179,13 @@ Completed 2026-12-24 (commit 8955e1b):
 - Browser-rendering smoke formalized: `scripts/browser-smoke.ps1` (headless Chrome, /health + 3 screenshots, exit-code contract) — ran locally all PASS exit 0. No new dependencies.
 - Suite: `php artisan test --compact` → 141 passed, 1017 assertions; Pint passed; bakas_test restored (18/27, 26 grants); decision register item 53.
 
+## Addendum 4 — README rewrite, design system applied, stage audit (2026-12-25)
+
+- `README.md` rewritten for general readers (what BAKAS is, who uses it, how grades are sealed, principles, screenshots) sourced from the handoff blueprint/registry in `C:\laragon\BAKAS-References\Documents\handoff\`; internal detail moved out (kept in implementation docs). Screenshots: `docs/assets/login.png`, `docs/assets/slip-verification.png` (headless-Chrome captures).
+- Design system implemented per blueprint §9: `DESIGN.md` added at repo root (tokens, typography, components, layout, a11y rules as-built); layouts restyled to blueprint forest-green tokens — authenticated shell is now a 248px `#123B2A` sidebar (measured live 248px/rgb(18,59,42), collapses <768px), auth card + public verify aligned, verify status color-coded per §9.6 (Valid brand / Superseded amber / Revoked+Invalid danger, always with text). Deviations recorded in DESIGN.md (centralized CSS not Tailwind utilities, system font fallback, no Lucide icons yet, chip styling limited to alerts/verify). Post-restyle axe on restyled student deadlines page: 0 violations (probe student created + deleted, remaining_count=0).
+- Stage audit: `docs/implementation/STAGE_AUDIT.md` — Stages 0–10 verdicts vs blueprint with fresh inventory evidence (89 routes, 39 views, 18 tables/27 procedures counted live), FR-01–20 matrix (all implemented; FR-02 human-gated finish), 24-screen mapping (all present; #14 JSON editor, #15 embedded attestation, #22 no issue form = partials), and gap list headlined by missing `GRADE_CHANGE_APPROVED` ledger event (recommended next code fix).
+- Suite re-run after restyle: 141 passed, 1017 assertions; Pint passed; bakas_test restored (18/27, 26 grants).
+
 Next tasks (remaining, not yet executed):
 - Human UAT with SEAIT reviewers using the checklist in UAT_MATRIX.md (auth, real authenticator TOTP, real passkey ceremony over HTTPS/localhost, phone QR scan, compare)
 - Manual screen-reader audit at 360px + desktop (axe + keyboard + screenshots done; screen reader itself not exercised); automated browser-rendering suite in CI

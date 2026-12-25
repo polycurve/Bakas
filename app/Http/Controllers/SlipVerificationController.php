@@ -28,6 +28,7 @@ class SlipVerificationController extends Controller
 
         return response()->view('slips.verify', [
             'statusLabel' => $label,
+            'statusKey' => in_array($result['status'], ['valid', 'superseded', 'revoked'], true) ? $result['status'] : 'invalid',
             'token' => $result['status'] === 'invalid' ? null : $token,
             'canCompare' => in_array($result['status'], ['valid', 'superseded', 'revoked'], true),
         ])->header('Cache-Control', 'no-store, no-cache, must-revalidate')

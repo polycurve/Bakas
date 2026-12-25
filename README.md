@@ -1,109 +1,134 @@
-# BAKAS — Academic Grade Integrity Prototype
+# BAKAS — Tamper-Evident Grade Management and Verification System
 
-BAKAS is a Laravel 13 + SQL Server 2025 prototype for a tamper-evident academic grading
-workflow: versioned grading formulas, attested grade-sheet submission, a hash-chained HMAC
-ledger, multi-step grade-correction approval (Program Head → College Dean / VPAA), Registrar
-application with action-bound passkey step-up, student grade portal, concerns, signed grade
-slips with QR public verification, and read-only auditor views.
+BAKAS is a web application that helps a school or college manage academic grades with
+integrity from start to finish: instructors encode grades using approved grading formulas,
+submit them under attestation, and corrections follow a multi-person approval chain. Every
+grade decision is sealed into a tamper-evident ledger that authorized staff can verify at any
+time, so unauthorized changes are detectable rather than hidden. Students can see their own
+grades and history, raise concerns, and receive signed grade slips that anyone can verify
+publicly — by scanning a QR code — without exposing any personal grade information.
 
-> **Prototype status:** implemented and verified with synthetic data only. It is **not**
-> production-ready or legally/standards certified. Policy gates recorded in
-> `docs/implementation/DECISION_REGISTER.md` and institutional approvals (e.g. SEAIT/Privacy
-> Officer for public slip verification) are required before real academic data is used.
+BAKAS was built as an academic prototype from a design blueprint grounded in the SEAIT
+Student Handbook (2026), using synthetic data only.
 
-## Stack
+![BAKAS sign-in page](docs/assets/login.png)
+*Sign-in, with staff two-factor authentication at first sign-in.*
 
-- Laravel 13.49, PHP 8.4, SQL Server 2025 Developer (ODBC Driver 18, `sqlsrv`/`pdo_sqlsrv` 5.14)
-- `laravel/fortify` 1.45, `laravel/passkeys` 0.3.1, `bacon/bacon-qr-code` 3.1.1,
-  `barryvdh/laravel-dompdf` 3.1.2, `brick/math` 1.0.0
-- Plain accessible Blade views (no CDN, no Vite build required at runtime); file-backed
-  session/cache (18 physical table cap)
+## What BAKAS does
 
-## Verification state
+- **Academic structure** — the Registrar maintains departments, terms, subjects, class
+  sections, rosters, and grading deadlines.
+- **Gradebooks with versioned formulas** — instructors configure weighted grading formulas
+  (components must total exactly 100%), encode component scores, and see provisional
+  percentages converted to grades using the institution's grade table.
+- **Attested submission** — submitting a grade sheet locks it, requires a signed attestation,
+  and confirms identity with a fresh one-time code. Submitted grades cannot be edited directly.
+- **Corrections with approvals** — to fix a submitted grade, the instructor files a justified
+  request (with optional private evidence). The Program Head recommends, the College Dean
+  approves before the deadline, or the VPAA decides after it. The Registrar then applies the
+  approved change. The same person can never request, recommend, and approve their own change.
+- **Deadline and incomplete-mark tracking** — upcoming and missed deadlines, late submissions,
+  and INC/DR marks are flagged for follow-up. BAKAS only alerts; it never invents completion
+  rules or converts marks automatically.
+- **Student portal** — students view only their own grades and grade history, open concerns
+  about a grade, and download their own grade slips.
+- **Grade concerns** — students raise queries tied to their own enrollment; authorized staff
+  respond. Resolving a concern never changes a grade by itself.
+- **Signed grade slips with public verification** — the Registrar issues a PDF grade slip with
+  a QR code and a random verification link. The public verification page shows only
+  *Valid*, *Superseded*, *Revoked*, or *Invalid* — never names, student numbers, or grades —
+  and can optionally compare lines printed on a paper slip (match / no match).
 
-- **18 physical tables** (15 business + `migrations` + `password_reset_tokens` + `passkeys`),
-  **27 stored procedures** (26 caller-facing + internal `usp_AppendLedgerEvent`)
-- **`php artisan test --compact` → 141 passed, 1017 assertions** on SQL Server
-- `vendor/bin/pint --dirty --format agent` passed; `composer audit` clean; `npm audit` 0
-- Least-privilege SQL role: SELECT + DENY direct DML on business tables; EXECUTE granted on
-  exactly the 26 caller-facing procedures via the grant gate
-- Encrypted backup + `RESTORE VERIFYONLY WITH CHECKSUM` + disposable restore drill executed
-- Fresh disposable-database migrate → provision → rollback → re-migrate → full-lifecycle UAT
-  drill executed
+![Public slip verification showing only a validity status](docs/assets/slip-verification.png)
+*Public verification discloses validity only — no personal data.*
 
-## Quick start
+- **Transparency and audit** — an append-only, hash-chained ledger records grade submissions,
+  applied corrections, and slip events. Staff can verify the chain and reconcile it against
+  current grades; mismatches are reported as evidence for investigation, never silently
+  repaired. Auditors get read-only, redacted security-event views.
+- **Account security** — staff must use two-factor authentication, students may opt in,
+  recovery codes are single-use, sensitive actions (such as applying a correction or revoking
+  a slip) require a fresh passkey confirmation, and expiring sessions end automatically.
 
-See **`docs/implementation/SETUP_GUIDE.md`** for full installation. In short:
+## Who uses BAKAS
 
-```powershell
-composer install
-npm install
-# create SQL Server DBs, server logins (database/provisioning/01_create_logins.sql),
-# local gitignored .env / .env.migration / .env.testing
-php artisan migrate --env=migration --force
-# run 02_configure_database.sql and 03_grant_application_execute.sql on each database
-php artisan test --compact
-```
-
-Health check: `GET /health` → `{"status":"ok","app":"BAKAS","database":"ok","time_utc":"..."}`.
-
-## Documentation (`docs/implementation/`)
-
-| Document | Contents |
+| User | What they do in BAKAS |
 |---|---|
-| `FINAL_HANDOVER.md` | Consolidated handover: capabilities by role, routes, env vars, limitations |
-| `IMPLEMENTATION_STATUS.md` | Stage-by-stage implementation record with exact evidence |
-| `DECISION_REGISTER.md` | Policy gates `[OPEN]` and implementation choices `[NEW]` |
-| `REQUIREMENT_TRACEABILITY.md` | FR/NFR traceability to files, tables, and tests |
-| `UAT_MATRIX.md` | Automated UAT matrix, controls status, human UAT checklist |
-| `ROLE_GUIDE.md` | Per-role capabilities, routes, and constraints |
-| `SETUP_GUIDE.md` | Offline setup, provisioning, backup/restore, env reference |
-| `DISPOSABLE_DB_DRILL.md` | Fresh empty-DB migration, rollback, re-migrate, UAT drill |
-| `BACKUP_RESTORE_DRILL.md` | Encrypted SQL Server backup + restore drill |
-| `ENVIRONMENT_BASELINE.md` | Verified toolchain and environment baseline |
-| `PROJECT_STRUCTURE.md` | Repository structure |
-| `STARTUP_REPORT.md` | Initial handoff-package extraction report |
+| Registrar | Sets up terms, subjects, sections, and rosters; applies approved corrections; issues and revokes grade slips; verifies the ledger |
+| Instructor | Encodes grades for assigned sections, submits grade sheets, requests justified corrections, answers student concerns |
+| Program Head | Recommends or rejects pre-deadline corrections |
+| College Dean | Approves or rejects recommended corrections |
+| VPAA | Decides post-deadline corrections within the allowed window |
+| Student | Views own grades and history, raises concerns, downloads own slips |
+| Administrator | Creates and manages accounts and protected MFA recovery — with no access to grades |
+| Auditor | Read-only ledger verification and redacted security events |
+| External verifier | Checks a slip's validity publicly, with no account and no grade disclosure |
 
-## Key routes
+## How a grade becomes trustworthy
 
-- Auth: `/login`, `/two-factor-challenge`, `/security/first-login-password`,
-  `/security/first-factor-enrollment`, `/password/email`, `/password/reset`, `/logout`
-- Account: `/profile/security` (+ password, recovery codes, student TOTP, passkeys)
-- Admin: `/admin/users…` (provision, update, MFA reset)
-- Registrar: `/registrar/{departments,terms,subjects,sections}`, rosters,
-  `/registrar/changes/approved-for-application`, `/registrar/slips`,
-  `/registrar/ledger/verify`
-- Instructor: `/instructor/sections`, gradebook, formulas, submit, change requests
-- Approval workflow: `/changes/queues/{program-head,college-dean,vpaa}`, `/changes/{id}`,
-  decisions, `/changes/{id}/apply`, `/changes/{id}/evidence`
-- Student: `/student/{grades,concerns,slips}`, `/concerns/{ticket}`
-- Auditor: `/auditor/ledger/verify`, `/auditor/security-events`
-- Public: `/slips/verify/{token}`, `/slips/verify/{token}/compare`
+1. The Registrar sets up the term, subject, section, roster, and deadlines.
+2. The instructor builds the grading formula (weights totaling 100%) and encodes scores.
+3. The instructor submits the sheet with an attestation and a fresh one-time code; entries lock.
+4. Each submitted grade is sealed into the tamper-evident ledger.
+5. If a correction is needed, it travels the approval chain above and is applied by the
+   Registrar as a new sealed ledger event — the original record remains in history.
+6. Students see the result, and anyone can verify the final slip with its QR code.
 
-## Recorded limitations (highlights)
+## Principles
 
-- WebAuthn browser ceremony JS is built (`public/js/passkey-ceremony.js`); no ceremony has run
-  against a real authenticator yet — it needs a secure context (HTTPS or localhost). Slip PDF
-  QR codes are GD-rasterized PNGs, visually inspected and machine-decoded (see
-  `docs/implementation/VISUAL_VERIFICATION.md`).
-- Evidence uploads are malware-scanned when `BAKAS_EVIDENCE_SCAN_COMMAND` is configured
-  (fail-closed `EvidenceScanner`; disabled by default — set it in production). Allowlist,
-  5 MB limit, randomized names outside webroot, sha256 re-verified on download always apply.
-- No session revocation on other devices after password reset / admin MFA reset (file-backed
-  sessions; no session table due to the 18-table cap).
-- `GRADE_CHANGE_APPROVED` ledger event is not emitted (approvals live in
-  `grade_change_approvals` + `audit_logs`).
-- `ROUND_HALF_UP` conversion, INC/DR/GWA/honors rules, public slip disclosure and other policy
-  gates remain `[OPEN]` in `DECISION_REGISTER.md`.
-- No manual screen-reader audit (axe-core checks pass on sampled pages; see
-  `docs/implementation/VISUAL_VERIFICATION.md`), no load/scale test at production rates, no
-  off-host restore with exported certificate. Production must run `php artisan config:cache`
-  (mitigates a verified concurrent-request defect on Windows/Apache; see `SETUP_GUIDE.md` §7).
-- FR-18 deadlines / INC tracker is implemented alert-only (Registrar/Instructor/Student
-  deadline views + INC register; no INC completion policy invented).
-- No git remote configured; nothing pushed.
+- **Separation of duties:** nobody can approve their own correction, and account
+  administrators cannot touch grades at all.
+- **No direct grade editing:** grades change only through the approved workflow, with the
+  before-and-after values recorded.
+- **Tamper-evidence over trust:** the ledger makes unauthorized changes detectable, and
+  verification tools report problems instead of hiding them.
+- **Privacy by default:** students see only their own records; the public slip check reveals
+  validity only; audit views are redacted.
+- **Least privilege:** the application database account can read records and call approved
+  operations, but cannot directly rewrite grade tables.
+- **Evidence handled safely:** uploaded supporting documents are stored privately outside the
+  webroot, hash-checked on download, and malware-scannable when configured.
+
+## Technology
+
+Laravel 13 (PHP 8.4) on Apache/Laragon, Microsoft SQL Server, and a responsive Blade
+user interface following the institutional design system in [DESIGN.md](DESIGN.md).
+Grade slips are generated as PDF with QR codes. See the setup guide for full requirements.
+
+## Getting started
+
+Requirements: PHP 8.4 with SQL Server drivers, SQL Server, and Composer (Windows/Laragon
+setup is documented in detail).
+
+→ Follow **[docs/implementation/SETUP_GUIDE.md](docs/implementation/SETUP_GUIDE.md)** to
+install, create the databases, run migrations, provision database permissions, and start
+the site. Then open `http://bakas.test/health` — it should report the database as `ok`.
+
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [DESIGN.md](DESIGN.md) | Visual design system: colors, typography, layout shell, components |
+| [docs/implementation/FINAL_HANDOVER.md](docs/implementation/FINAL_HANDOVER.md) | Orientation to the delivered system and its current state |
+| [docs/implementation/ROLE_GUIDE.md](docs/implementation/ROLE_GUIDE.md) | What each role can do, screen by screen |
+| [docs/implementation/SETUP_GUIDE.md](docs/implementation/SETUP_GUIDE.md) | Offline installation, operations, backup/restore, configuration |
+| [docs/implementation/UAT_MATRIX.md](docs/implementation/UAT_MATRIX.md) | Acceptance evidence and the human UAT checklist |
+| [docs/implementation/STAGE_AUDIT.md](docs/implementation/STAGE_AUDIT.md) | Stage-by-stage audit of the blueprint against the built system |
+| [docs/implementation/VISUAL_VERIFICATION.md](docs/implementation/VISUAL_VERIFICATION.md) | Browser, accessibility, and PDF/QR verification records |
+
+## Project status
+
+BAKAS is a **working prototype using synthetic data only**. The full grade lifecycle —
+structure, gradebook, attested submission, corrections, student portal, slips with public
+verification, ledger verification, and audit views — is implemented and covered by an
+automated test suite (141 tests). It is **not production-ready or certified**: several
+institutional policy decisions remain open (for example grade-rounding confirmation,
+incomplete-mark rules, and approval for public slip disclosure), and final human testing
+with a real authenticator and screen reader is still pending. See
+[docs/implementation/DECISION_REGISTER.md](docs/implementation/DECISION_REGISTER.md) for the
+recorded open items.
 
 ## License
 
-Prototype developed for SEAIT academic use; not for public distribution. Laravel is licensed
-under the MIT license.
+Academic prototype developed for SEAIT-related coursework. Not for redistribution or
+production use with real student records. Built on Laravel (MIT licensed).
