@@ -165,3 +165,16 @@ Nothing below is resolved by this document; implementation must keep gated items
     UI); multiple formula versions can remain is_active=1 and the gradebook picks the highest
     version_no; locked_at_utc is only checked, never set by the procedure; GWA/honors calculation
     deferred (policy pending per blueprint); grade submission not wired to UI (Stage 6).
+37. **[NEW] ledger envelope conventions.** Schema name 'BAKAS-LEDGER-EVENT-V1'; domain prefix
+    "BAKAS-LEDGER-V1\n"; entryHash = HMAC-SHA-256(key, prefix || P32 || "\n" || canonical bytes);
+    genesis previous_hash = 32 zero bytes; GRADE_SUBMITTED payload fields grade_entry_id/
+    enrollment_id/formula_version_id/entry_state='SUBMITTED'/mark_type/component_scores/
+    percentage_raw/percentage_normalized/seait_grade; grade_content_hash = sha256(canonical payload).
+38. **[OPEN] ledger verification UI routes not yet built.** /registrar/ledger/verify and
+    /auditor/ledger/verify are planned for Stage 9; the LedgerVerifier service (verifyChain +
+    reconcileCurrentGrades + report) exists and is tested but has no routes/screens.
+39. **[OPEN] ledger key and lifecycle notes.** Development HMAC keys live in local gitignored env
+    files (outside SQL Server); production must use deployment secrets; key rotation not exercised in
+    tests; GRADE_CHANGE_APPROVED/APPLIED and slip ledger events pending Stages 7–8; grade entries
+    remain SUBMITTED after sheet submission (no invented automatic FINAL release per the [OPEN]
+    SUBMITTED-vs-FINAL decision, item 10).

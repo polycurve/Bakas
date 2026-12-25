@@ -17,7 +17,7 @@ handling and tests work together (implementation prompt §6, Stage 10).
 | FR-05 | Enrollments and rosters | Enrollment and Roster | enrollments | Duplicate/cross-section tests | Partial (see Stage 4 status) |
 | FR-06 | Versioned course grading formula | Gradebook and Formula Engine | grade_formula_versions | Weight=100.00 + immutability tests | Partial (see Stage 5 status) |
 | FR-07 | Component scores, provisional grade | Gradebook and Formula Engine | grade_entries | Bounds + conversion-boundary tests | Partial (see Stage 5 status) |
-| FR-08 | Submit/lock grade sheet with attestation | Submission and Attestation | grade_entries, grade_ledger, ledger_head | Atomicity/MFA/lock tests | Not implemented |
+| FR-08 | Submit/lock grade sheet with attestation | Submission and Attestation | grade_entries, grade_ledger, ledger_head | Atomicity/MFA/lock tests | Partial (see Stage 6 status) |
 | FR-09 | Request justified grade correction | Change-of-Grade Workflow | grade_change_requests | Route-window/prohibition tests | Not implemented |
 | FR-10 | Program Head recommendation (pre-deadline) | Academic Approval | grade_change_approvals | Scope/separation tests | Not implemented |
 | FR-11 | College Dean approval (pre-deadline) | Academic Approval | grade_change_approvals | Fresh-TOTP/independence tests | Not implemented |
@@ -203,3 +203,40 @@ refreshed via migrate:fresh + provisioning 02 + gate 03, exit 0).
 FR-08 … FR-20: **Not implemented at application level** (grade submission via usp_SubmitGradeSheet is
 not wired to UI yet — Stage 6; change workflow procedures exist at DB layer from Stage 3D but no
 screens/routes). NFR rows unchanged.
+
+## Stage 6 status (2026-12-24)
+
+FR-08 Submit/lock grade sheet with attestation: **Partial** (Stage 6, commit 8afa2a1).
+app/Support/Ledger/: CanonicalJson.php (UTF-8 no BOM, NFC normalization, recursive key sorting,
+deterministic canonical bytes), LedgerCrypto.php (domain prefix "BAKAS-LEDGER-V1\n", schema
+'BAKAS-LEDGER-EVENT-V1', 32-zero-byte genesis hash, entryHash = HMAC-SHA-256(key, prefix || P32 ||
+"\n" || canonical bytes), contentHash = sha256, keys from config('bakas.ledger')),
+GradeSubmissionService.php (fresh TOTP verification, one GRADE_SUBMITTED event per draft entry
+chained from ledger_head.last_hash, grade_content_hash = sha256(canonical payload), DB::transaction
+{ usp_ConsumeTotpStep; usp_SubmitGradeSheet } with usp_AppendLedgerEvent per entry under
+UPDLOCK/HOLDLOCK, QueryException → validation errors), LedgerVerifier.php (verifyChain: sequence
+continuity, genesis/previous_hash linkage, envelope-metadata agreement, HMAC recompute via stored
+key_version, head consistency; reconcileCurrentGrades: current SUBMITTED/FINAL rows vs latest ledger
+payload → CURRENT_STATE_MISMATCH; never auto-repairs). Route POST /instructor/sections/{section}/
+submit (instructor.sections.submit; role:INSTRUCTOR, assigned instructor only; attestation max 500 +
+6-digit TOTP); gradebook view has the submit form when an active formula exists. Submission locks
+every DRAFT entry (SUBMITTED + submitted_by/at + last_ledger_sequence + grade_content_hash), appends
+one ledger event per entry atomically, updates ledger_head, writes SHEET_SUBMITTED audit row; chained
+previous_hash verified across submissions; wrong TOTP / missing attestation / replay rejected with no
+ledger changes; unassigned instructor 403. Config: config/bakas.php ledger block; .env.example
+LEDGER_HMAC_KEY_* placeholders; generated 64-hex dev keys in gitignored local env only (keys live
+outside SQL Server). Evidence: tests/Unit/LedgerCanonicalizationTest.php (6 tests / 12 assertions —
+canonicalization, NFC, list order, deterministic HMAC per blueprint formula, sha256 content hash,
+unknown key version rejected); tests/Feature/Ledger/GradeSubmissionTest.php (8 tests / 68 assertions
+— atomic submit + chain valid + reconciliation clean, second submission chaining, attestation/TOTP
+validation, replay rejected, unassigned 403, draft lock, tampered canonical bytes → chain invalid,
+tampered head → head_consistent false, tampered grade row → reconciliation mismatch, no auto-repair).
+Full suite `php artisan test --compact` → 105 passed, 667 assertions; Pint passed; bakas_test
+restored + provisioning + gate exit 0. Gaps: ledger verification UI routes (/registrar/ledger/verify,
+/auditor/ledger/verify) not implemented (Stage 9; service exists); dev HMAC keys in local gitignored
+env, production must use deployment secrets, key rotation not exercised; 'BAKAS-LEDGER-EVENT-V1' is a
+[NEW] naming choice; GRADE_CHANGE_APPROVED/APPLIED and slip ledger events pending Stages 7–8; entries
+remain SUBMITTED after submission (no invented FINAL release).
+
+FR-09 … FR-20: **Not implemented at application level** (change-workflow, slip and ticket procedures
+exist at DB layer from Stage 3D, but no screens/routes/verification UI yet). NFR rows unchanged.

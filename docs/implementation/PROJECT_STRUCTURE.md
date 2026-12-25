@@ -1,9 +1,9 @@
 # BAKAS — Project Structure (actual, Stage 0)
 
 Date: 2026-12-23. Fresh Laravel 13.49.0 skeleton + BOOST tooling. Stage 0 baseline; tree
-below updated through Stage 5 (2026-12-24): auth flow, user/account procedures, academic +
+below updated through Stage 6 (2026-12-24): auth flow, user/account procedures, academic +
 grade procedures, 18 physical tables, 27 stored procedures, registrar structure CRUD,
-instructor gradebook + formula engine.
+instructor gradebook + formula engine, tamper-evident grade submission + ledger.
 
 ```
 C:\laragon\www\Bakas\
@@ -22,9 +22,12 @@ C:\laragon\www\Bakas\
 │                         Support/Auth/{AuthSession,TotpService,SqlRowVersion,
 │                         PasskeyStepUp}.php; Support/Audit/AuditLogger.php;
 │                         Support/Grades/{GradeConverter,FormulaEngine}.php;
+│                         Support/Ledger/{CanonicalJson,LedgerCrypto,
+│                         GradeSubmissionService,LedgerVerifier}.php;
 │                         Providers/AppServiceProvider.php
 ├── bootstrap/            app.php / providers.php registration (Laravel 11+ structure)
-├── config/               Laravel config + BAKAS config/bakas.php (session/TOTP policy values),
+├── config/               Laravel config + BAKAS config/bakas.php (session/TOTP policy values +
+│                         'ledger' block: active_key_version + keys from env LEDGER_HMAC_KEY_*),
 │                         config/fortify.php, config/passkeys.php
 ├── database/
 │   ├── migrations/       16 BAKAS table migrations `2026_12_24_000000..000015` plus
@@ -84,7 +87,9 @@ C:\laragon\www\Bakas\
 │                         sections/{section}/formulas GET/POST; PATCH
 │                         /instructor/formula-versions/{version};
 │                         PUT /instructor/grade-entries/{entry};
-│                         PUT /instructor/sections/{section}/enrollments/{enrollment}/grade-draft
+│                         PUT /instructor/sections/{section}/enrollments/{enrollment}/grade-draft;
+│                         POST /instructor/sections/{section}/submit
+│                         (instructor.sections.submit — grade sheet submission + ledger)
 ├── storage/              logs/cache/framework (gitignored runtime dirs)
 ├── tests/                Feature tests: ExampleTest, HealthCheckTest (pass),
                           SchemaTest (5/5 pass RefreshDatabase SQL Server bakas_test),
@@ -118,10 +123,23 @@ C:\laragon\www\Bakas\
                           boundaries, half-up boundaries, no 4.0, out-of-range rejections),
                           Unit/FormulaEngineTest (9 tests / 16 assertions — weights total
                           100.00, invalid components, raw 89.00000000, non-terminating 1/3,
-                          deterministic sha256 hash))
+                          deterministic sha256 hash),
+                          Unit/LedgerCanonicalizationTest (6 tests / 12 assertions — recursive
+                          key sorting, NFC normalization, list order, deterministic 32-byte
+                          HMAC per blueprint formula, sha256 content hash, unknown key
+                          version rejected),
+                          Ledger/GradeSubmissionTest (8 tests / 68 assertions — atomic submit
+                          + ledger row + head + audit + chain valid + reconciliation clean,
+                          second submission chains previous_hash, attestation/TOTP validation,
+                          TOTP replay rejected, unassigned 403, draft lock after submit,
+                          tampering canonical bytes → chain invalid, tampering head →
+                          head_consistent false, tampering grade row → reconciliation
+                          mismatch, no auto-repair))
 ├── vendor/ node_modules/ Installed dependencies (gitignored)
 ├── .env                  LOCAL ONLY (gitignored) — runtime bakas_app_login (least privilege)
-├── .env.example          Committed placeholders only (sqlsrv, empty credentials) — tracked
+├── .env.example          Committed placeholders only (sqlsrv, empty credentials,
+│                         LEDGER_HMAC_KEY_V1/LEDGER_HMAC_KEY_VERSION placeholders +
+│                         generation note) — tracked; actual dev keys only in gitignored local env
 ├── .env.migration        LOCAL ONLY (gitignored) — `php artisan migrate --env=migration` (migration login)
 ├── .env.testing          LOCAL ONLY (gitignored) — PHPUnit: DB bakas_test, migration login, boundary test creds
 ├── .gitignore composer.json/.lock package.json/.lock
