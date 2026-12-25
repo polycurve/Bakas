@@ -70,7 +70,7 @@
                                         <details>
                                             <summary>Request correction</summary>
 
-                                            <form method="POST" action="{{ route('instructor.change-requests.store', $enrollment->grade_entry_id) }}">
+                                            <form method="POST" enctype="multipart/form-data" action="{{ route('instructor.change-requests.store', $enrollment->grade_entry_id) }}">
                                                 @csrf
 
                                                 <label for="reason_code_{{ $enrollment->enrollment_id }}">Reason code</label>
@@ -86,6 +86,9 @@
 
                                                 <label for="evidence_reference_{{ $enrollment->enrollment_id }}">Evidence reference (optional)</label>
                                                 <input id="evidence_reference_{{ $enrollment->enrollment_id }}" name="evidence_reference" type="text" maxlength="500" value="{{ old('evidence_reference') }}">
+
+                                                <label for="evidence_file_{{ $enrollment->enrollment_id }}">Evidence file (optional: PDF, JPG, PNG; max 5 MB)</label>
+                                                <input id="evidence_file_{{ $enrollment->enrollment_id }}" name="evidence_file" type="file" accept=".pdf,.jpg,.jpeg,.png">
 
                                                 <label for="mark_type_{{ $enrollment->enrollment_id }}">Proposed mark type</label>
                                                 <select id="mark_type_{{ $enrollment->enrollment_id }}" name="mark_type" required>

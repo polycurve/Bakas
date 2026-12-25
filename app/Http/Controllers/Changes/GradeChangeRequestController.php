@@ -9,6 +9,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -41,9 +42,29 @@ class GradeChangeRequestController extends Controller
             'reason_code' => ['required', 'string', 'max:30'],
             'reason_text' => ['required', 'string', 'max:2000'],
             'evidence_reference' => ['nullable', 'string', 'max:500'],
+            'evidence_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'mark_type' => ['required', Rule::in(['NUMERIC', 'INC', 'DR'])],
             'scores' => ['array'],
         ]);
+
+        // Private evidence upload: allowlisted types, 5 MB limit, randomized
+        // file name stored outside the webroot, sha256 embedded in the
+        // reference (ev1:<uuid>.<ext>:<sha256>).
+        $evidenceReference = $validated['evidence_reference'] ?? null;
+        $evidenceUpload = $request->file('evidence_file');
+        $evidenceFileName = null;
+
+        if ($evidenceUpload !== null) {
+            $extension = strtolower($evidenceUpload->getClientOriginalExtension());
+
+            if (! in_array($extension, ['pdf', 'jpg', 'jpeg', 'png'], true)) {
+                throw ValidationException::withMessages(['evidence_file' => 'Evidence file type is not allowed.']);
+            }
+
+            $evidenceFileName = ((string) Str::uuid()).'.'.$extension;
+            $sha256 = hash_file('sha256', $evidenceUpload->getRealPath());
+            $evidenceReference = 'ev1:'.$evidenceFileName.':'.$sha256;
+        }
 
         $markType = (string) $validated['mark_type'];
         $raw = null;
@@ -111,9 +132,13 @@ class GradeChangeRequestController extends Controller
                     $raw,
                     $normalized,
                     $grade,
-                    $validated['evidence_reference'] ?? null,
+                    $evidenceReference,
                 ]
             );
+
+            if ($evidenceFileName !== null) {
+                $evidenceUpload->storeAs('evidence', $evidenceFileName, 'local');
+            }
         } catch (QueryException $e) {
             $message = $e->getMessage();
 

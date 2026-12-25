@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Changes\ChangeApplicationController;
 use App\Http\Controllers\Changes\ChangeQueueController;
+use App\Http\Controllers\Changes\EvidenceController;
 use App\Http\Controllers\Changes\GradeChangeRequestController;
 use App\Http\Controllers\ConcernController;
 use App\Http\Controllers\DashboardController;
@@ -224,6 +225,8 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
 
     Route::get('/changes/{changeRequest}', [ChangeQueueController::class, 'show'])
         ->whereNumber('changeRequest')->name('changes.show');
+    Route::get('/changes/{changeRequest}/evidence', [EvidenceController::class, 'download'])
+        ->whereNumber('changeRequest')->name('changes.evidence.download');
 
     Route::middleware('role:REGISTRAR')->group(function () {
         Route::get('/registrar/changes/approved-for-application', [ChangeApplicationController::class, 'approved'])
