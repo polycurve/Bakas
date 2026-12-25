@@ -5,8 +5,7 @@ namespace App\Support\Slips;
 use App\Models\User;
 use App\Support\Ledger\CanonicalJson;
 use App\Support\Ledger\LedgerCrypto;
-use BaconQrCode\Common\ErrorCorrectionLevel;
-use BaconQrCode\Encoder\Encoder;
+use App\Support\Qr\QrPng;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -418,35 +417,7 @@ class SlipService
      */
     private function renderQrPng(string $content): string
     {
-        $matrix = Encoder::encode($content, ErrorCorrectionLevel::M())->getMatrix();
-        $width = $matrix->getWidth();
-        $height = $matrix->getHeight();
-        $quietZone = 4;
-        $scale = 10;
-        $pixelWidth = ($width + ($quietZone * 2)) * $scale;
-        $pixelHeight = ($height + ($quietZone * 2)) * $scale;
-
-        $image = imagecreatetruecolor($pixelWidth, $pixelHeight);
-        $white = imagecolorallocate($image, 255, 255, 255);
-        $black = imagecolorallocate($image, 0, 0, 0);
-        imagefilledrectangle($image, 0, 0, $pixelWidth, $pixelHeight, $white);
-
-        for ($y = 0; $y < $height; $y++) {
-            for ($x = 0; $x < $width; $x++) {
-                if ($matrix->get($x, $y) === 1) {
-                    $left = ($x + $quietZone) * $scale;
-                    $top = ($y + $quietZone) * $scale;
-                    imagefilledrectangle($image, $left, $top, $left + $scale - 1, $top + $scale - 1, $black);
-                }
-            }
-        }
-
-        ob_start();
-        imagepng($image);
-        $png = (string) ob_get_clean();
-        imagedestroy($image);
-
-        return $png;
+        return QrPng::render($content);
     }
 
     private function buildSnapshot(object $student, int $termId, int $versionNo, string $issuedAtEnvelope): array

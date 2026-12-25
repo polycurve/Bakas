@@ -24,7 +24,8 @@ class TwoFactorChallengeController extends Controller
     public function create(Request $request): View|RedirectResponse
     {
         if (! $this->authSession->user($request, AuthSession::STAGE_TWO_FACTOR_CHALLENGE)) {
-            return redirect()->route('login');
+            return redirect()->route('login')
+                ->with('status', 'Your verification session expired. Sign in again to continue.');
         }
 
         return view('auth.two-factor-challenge');
@@ -35,7 +36,8 @@ class TwoFactorChallengeController extends Controller
         $user = $this->authSession->user($request, AuthSession::STAGE_TWO_FACTOR_CHALLENGE);
 
         if (! $user) {
-            return redirect()->route('login');
+            return redirect()->route('login')
+                ->with('status', 'Your verification session expired. Sign in again to continue.');
         }
 
         $throttleKey = 'two-factor:'.$user->user_id.'|'.$request->ip();

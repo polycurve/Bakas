@@ -41,7 +41,7 @@ class GradeSubmissionTest extends TestCase
     private function totpCode(): string
     {
         $google2fa = app(Google2FA::class);
-        $step = intdiv((int) $google2fa->getTimestamp(), 30);
+        $step = (int) $google2fa->getTimestamp();
 
         return (string) $google2fa->oathTotp(self::TOTP_SECRET, $step);
     }
@@ -217,7 +217,7 @@ class GradeSubmissionTest extends TestCase
     public function test_totp_replay_is_rejected_on_submission(): void
     {
         $ctx = $this->buildGradedSection();
-        $step = intdiv((int) app(Google2FA::class)->getTimestamp(), 30);
+        $step = (int) app(Google2FA::class)->getTimestamp();
         DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$ctx['instructor']->user_id, $step]);
 
         $this->submit($ctx['instructor'], $ctx['sectionId'])->assertSessionHasErrors('totp_code');

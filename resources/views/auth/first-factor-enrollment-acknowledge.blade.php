@@ -5,7 +5,8 @@
 @section('content')
     <h1>Save your recovery codes</h1>
 
-    <p>Each code works once. Store them securely. They will not be shown again.</p>
+    <p role="status">Two-factor authentication is confirmed. Save these recovery codes now — each code
+    works once, and they will not be shown again.</p>
 
     <ul class="codes">
         @foreach ($codes as $code)

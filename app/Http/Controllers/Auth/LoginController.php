@@ -57,23 +57,27 @@ class LoginController extends Controller
         if ($user->must_change_password) {
             $this->authSession->begin($request, $user, AuthSession::STAGE_FIRST_LOGIN_PASSWORD);
 
-            return redirect()->route('security.first-login-password');
+            return redirect()->route('security.first-login-password')
+                ->with('status', 'Password verified. Choose a new password to continue.');
         }
 
         if ($user->role_code !== 'STUDENT' && $user->two_factor_confirmed_at === null) {
             $this->authSession->begin($request, $user, AuthSession::STAGE_FIRST_FACTOR_ENROLLMENT);
 
-            return redirect()->route('security.first-factor-enrollment');
+            return redirect()->route('security.first-factor-enrollment')
+                ->with('status', 'Password verified. Set up two-factor authentication to continue.');
         }
 
         if ($user->two_factor_confirmed_at !== null) {
             $this->authSession->begin($request, $user, AuthSession::STAGE_TWO_FACTOR_CHALLENGE);
 
-            return redirect()->route('two-factor-challenge');
+            return redirect()->route('two-factor-challenge')
+                ->with('status', 'Password verified. Enter the code from your authenticator app.');
         }
 
         $this->authSession->complete($request, $user);
 
-        return redirect()->intended(route('dashboard'));
+        return redirect()->intended(route('dashboard'))
+            ->with('status', 'Signed in successfully.');
     }
 }

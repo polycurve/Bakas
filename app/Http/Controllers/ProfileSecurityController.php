@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Support\Audit\AuditLogger;
 use App\Support\Auth\SqlRowVersion;
 use App\Support\Auth\TotpService;
+use App\Support\Qr\QrPng;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -111,7 +112,12 @@ class ProfileSecurityController extends Controller
             return back()->withErrors(['totp' => 'TOTP is already enabled on this account.']);
         }
 
-        $request->session()->put('totp_enrollment_secret', $this->totp->generateSecret());
+        $secret = $this->totp->generateSecret();
+        $uri = $this->totp->provisioningUri($secret, (string) $user->email);
+
+        $request->session()->put('totp_enrollment_secret', $secret);
+        $request->session()->put('totp_enrollment_uri', $uri);
+        $request->session()->put('totp_enrollment_qr', QrPng::dataUri($uri, 6, 4));
 
         return redirect()->route('profile.security');
     }
@@ -152,7 +158,7 @@ class ProfileSecurityController extends Controller
             [$rowVersion, $user->user_id, $user->user_id, Crypt::encryptString((string) json_encode($codes))]
         );
 
-        $request->session()->forget('totp_enrollment_secret');
+        $request->session()->forget(['totp_enrollment_secret', 'totp_enrollment_uri', 'totp_enrollment_qr']);
 
         return redirect()->route('profile.security')
             ->with('status', 'TOTP enabled. Save your recovery codes; they are shown once.')
@@ -178,7 +184,7 @@ class ProfileSecurityController extends Controller
             [$user->user_id, $user->user_id]
         );
 
-        $request->session()->forget('totp_enrollment_secret');
+        $request->session()->forget(['totp_enrollment_secret', 'totp_enrollment_uri', 'totp_enrollment_qr']);
 
         return redirect()->route('profile.security')->with('status', 'TOTP disabled.');
     }

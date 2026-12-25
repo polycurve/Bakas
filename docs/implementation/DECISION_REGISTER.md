@@ -326,3 +326,15 @@ Nothing below is resolved by this document; implementation must keep gated items
     one-time console-printed temp password (`must_change_password=1`, MFA/passkeys cleared);
     accounts are live in the dev `bakas` DB. Human results pending; when received, record
     evidence here and in `VISUAL_VERIFICATION.md` / `UAT_MATRIX.md`.
+56. **[FIXED 2026-12-25, critical] TOTP verification step math + enrollment UX.** Real human
+    enrollment with Ente Auth exposed that `TotpService::verifyAndGetStep()` divided
+    Google2FA::getTimestamp() (already the 30-second step counter) by 30 again, so the app
+    verified 15-minute-slice codes no standard authenticator could match (tests had copied the
+    same formula). Fixed to `(int) getTimestamp()`; `Unit/TotpCompatibilityTest` locks the
+    behaviour against an independent RFC 6238 implementation. Enrollment screen now shows a
+    server-rendered QR PNG (shared `App\Support\Qr\QrPng`, GD) + manual key + copy button;
+    auth layout renders status/alert banners globally with added success/expiry flashes
+    (password verified, enrollment confirmed, recovery acknowledged, session expired).
+    `EnrollmentUxTest` 4/37; `scripts/ci.ps1` fixed so all 5 steps run (browser smoke
+    previously unreachable); suite 154 passed / 1116 assertions. Evidence:
+    `VISUAL_VERIFICATION.md` addendum 6.

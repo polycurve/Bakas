@@ -2,7 +2,7 @@
 
 Date: 2026-12-25. These are the remaining tasks that **require a human** (an authenticator,
 a screen reader, institutional approval decisions, a second host). Everything else is
-automated and green (`scripts/ci.ps1` — 146 tests / 1068 assertions).
+automated and green (`scripts/ci.ps1` — 154 tests / 1116 assertions).
 
 Work top to bottom; Task 1 is the only item currently blocking a feature from being fully
 verified end-to-end.
@@ -52,13 +52,26 @@ This closes the last open engineering item on FR-02/FR-13/FR-15: the browser cer
 (`public/js/passkey-ceremony.js`) is built and server-tested; no real authenticator has
 completed it yet.
 
+### Troubleshooting enrollment
+
+- **"The authentication code is invalid."** — Be sure to enter the code shown *right now* (codes
+  rotate every 30 s). Your device clock must be accurate/automatic (Ente Auth uses device time).
+  If the page shows a *different* setup key than the one you added in Ente Auth, delete the old
+  Ente entry and scan/copy the current key. (A step-math bug that rejected all standard codes
+  was fixed on 2026-12-25; if you tested before that, retry now.)
+- **"Your security setup session expired. Sign in again to continue."** — pending enrollment
+  lasts 10 minutes. Sign in again, and on the enrollment page scan the QR/copy the key shown
+  then (if the key differs from your Ente entry, replace the entry).
+
 ### A. Register a passkey (Registrar)
 
 1. Open **http://127.0.0.1:8000/login**.
 2. Sign in as `registrar@bakas.test` with the temporary password.
 3. First-login gate: set a new password → you are sent back to sign in → sign in again.
-4. Staff TOTP enrollment: add the shown secret/QR to your authenticator app → enter the
-   6-digit code → confirm → acknowledge the recovery codes (save them somewhere safe).
+4. Staff TOTP enrollment: the page shows a **QR code** (in Ente Auth choose **+ → Scan QR**)
+   and the manual setup key (optionally use **+ → Enter secret**; Copy key button provided) →
+   enter the 6-digit code the app shows → confirm → save the recovery codes shown once →
+   acknowledge.
 5. Open **Account security** (`/profile/security`) → **Passkeys** → name it (e.g.
    "Windows Hello laptop") → **Add passkey**.
 6. The browser/OS should prompt (Windows Hello PIN/fingerprint, or a security key). Complete

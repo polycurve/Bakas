@@ -29,7 +29,7 @@ class Stage3CompletionTest extends TestCase
     private function totpCode(string $secret): string
     {
         $google2fa = app(Google2FA::class);
-        $step = intdiv((int) $google2fa->getTimestamp(), 30);
+        $step = (int) $google2fa->getTimestamp();
 
         return (string) $google2fa->oathTotp($secret, $step);
     }

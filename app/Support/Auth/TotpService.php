@@ -14,6 +14,21 @@ class TotpService
     }
 
     /**
+     * Build the otpauth:// provisioning URI used by authenticator apps and
+     * QR codes. Explicit parameters document the shared defaults (SHA-1,
+     * 6 digits, 30 seconds) so every app interprets the secret the same way.
+     */
+    public function provisioningUri(string $secret, string $accountName, ?string $issuer = null): string
+    {
+        $issuer = $issuer ?? (string) config('app.name', 'BAKAS');
+        $label = rawurlencode($issuer.':'.$accountName);
+
+        return "otpauth://totp/{$label}?secret={$secret}"
+            .'&issuer='.rawurlencode($issuer)
+            .'&algorithm=SHA1&digits=6&period=30';
+    }
+
+    /**
      * Verify a 6-digit TOTP code and return the matched 30-second time step
      * (used for replay protection), or null when the code does not match.
      */
@@ -23,7 +38,9 @@ class TotpService
             return null;
         }
 
-        $currentStep = intdiv((int) $this->google2fa->getTimestamp(), 30);
+        // Google2FA::getTimestamp() already returns the 30-second time slice
+        // (int) (time() / keyRegeneration), not seconds since the epoch.
+        $currentStep = (int) $this->google2fa->getTimestamp();
         $window = (int) config('bakas.auth.totp_window', 1);
 
         for ($offset = -$window; $offset <= $window; $offset++) {

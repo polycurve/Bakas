@@ -43,7 +43,7 @@ class GradeChangeWorkflowTest extends TestCase
     private function totpCode(): string
     {
         $google2fa = app(Google2FA::class);
-        $step = intdiv((int) $google2fa->getTimestamp(), 30);
+        $step = (int) $google2fa->getTimestamp();
 
         return (string) $google2fa->oathTotp(self::TOTP_SECRET, $step);
     }

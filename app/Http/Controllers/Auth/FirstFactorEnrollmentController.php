@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Support\Auth\AuthSession;
 use App\Support\Auth\SqlRowVersion;
 use App\Support\Auth\TotpService;
+use App\Support\Qr\QrPng;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -28,7 +29,8 @@ class FirstFactorEnrollmentController extends Controller
             $user = $this->authSession->user($request, AuthSession::STAGE_RECOVERY_ACKNOWLEDGE);
 
             if (! $user) {
-                return redirect()->route('login');
+                return redirect()->route('login')
+                    ->with('status', 'Your security setup session expired. Sign in again to continue.');
             }
 
             return view('auth.first-factor-enrollment-acknowledge', [
@@ -43,13 +45,13 @@ class FirstFactorEnrollmentController extends Controller
             $request->session()->put('auth.enrollment.secret', $secret);
         }
 
-        $issuer = rawurlencode((string) config('app.name', 'BAKAS'));
-        $label = rawurlencode(config('app.name', 'BAKAS').':'.$user->email);
-        $otpauthUri = "otpauth://totp/{$label}?secret={$secret}&issuer={$issuer}";
+        $otpauthUri = $this->totp->provisioningUri($secret, (string) $user->email);
 
         return view('auth.first-factor-enrollment', [
             'secret' => $secret,
             'otpauthUri' => $otpauthUri,
+            'qrDataUri' => QrPng::dataUri($otpauthUri, 6, 4),
+            'accountLabel' => config('app.name', 'BAKAS').':'.$user->email,
         ]);
     }
 
@@ -58,7 +60,8 @@ class FirstFactorEnrollmentController extends Controller
         $user = $this->authSession->user($request, AuthSession::STAGE_FIRST_FACTOR_ENROLLMENT);
 
         if (! $user) {
-            return redirect()->route('login');
+            return redirect()->route('login')
+                ->with('status', 'Your security setup session expired. Sign in again to continue.');
         }
 
         $validated = $request->validate([
@@ -115,11 +118,13 @@ class FirstFactorEnrollmentController extends Controller
         $user = $this->authSession->user($request, AuthSession::STAGE_RECOVERY_ACKNOWLEDGE);
 
         if (! $user) {
-            return redirect()->route('login');
+            return redirect()->route('login')
+                ->with('status', 'Your security setup session expired. Sign in again to continue.');
         }
 
         $this->authSession->complete($request, $user);
 
-        return redirect()->route('dashboard');
+        return redirect()->route('dashboard')
+            ->with('status', 'Two-factor authentication is active. Welcome to BAKAS.');
     }
 }

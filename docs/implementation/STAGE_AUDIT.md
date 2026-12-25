@@ -18,7 +18,7 @@ independently re-verifies them and records what is still missing.
 | Stored procedures | 27 (26 caller-facing + internal `usp_AppendLedgerEvent`) |
 | Migrations applied | 20 |
 | Seeded users in dev DB | 0 (first administrator is bootstrapped per `SETUP_GUIDE.md` §8) |
-| Test suite | 146 passed, 1068 assertions (after the auth/landing design pass — §6 re-run note) |
+| Test suite | 154 passed, 1116 assertions (after the auth/landing design pass — §6 re-run note) |
 
 ## 1. Stage-by-stage verdicts
 
@@ -158,6 +158,6 @@ Commands behind this audit: `php artisan route:list --except-vendor` (89 at firs
 90 after the slip issue form route),
 view/controller inventories, `sqlcmd` object counts on `bakas`, headless-Chrome
 screenshots + axe-core runs (see `VISUAL_VERIFICATION.md`), and
-`php artisan test --compact`. Suite count cited (146 tests / 1068 assertions) is from
+`php artisan test --compact`. Suite count cited (154 tests / 1116 assertions) is from
 `scripts/ci.ps1` (exit 0) after the 2026-12-25 solo pass (gaps 1–3, 6–7) and the
 auth/landing design pass (`AuthDesignTest`).

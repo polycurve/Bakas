@@ -183,6 +183,36 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
 - `scripts/ci.ps1` executed exit 0: Pint --test, full suite **143 passed, 1043 assertions**,
   composer audit, bakas_test restore, browser smoke. `bakas_test` restored (18/27, 26 grants).
 
+## Addendum 6 (2026-12-25) — CRITICAL TOTP step bug fixed + enrollment QR/banners
+
+- **Bug (found from real human TOTP enrollment with Ente Auth):** `TotpService::verifyAndGetStep()`
+  computed `intdiv($google2fa->getTimestamp(), 30)`, but Google2FA's `getTimestamp()` already
+  returns the 30-second time slice `(int)(time()/keyRegeneration)`. The app therefore verified
+  codes for 15-minute slices — every standard authenticator code (Ente/Google/Microsoft) was
+  rejected as invalid. Automated tests had replicated the same wrong step formula. Fix:
+  `$currentStep = (int) $this->google2fa->getTimestamp()`. New `Unit/TotpCompatibilityTest`
+  (4 tests / 11 assertions) checks verification against an independent RFC 6238 implementation
+  (current step, previous step in window, steps ±5 rejected, otpauth URI parameters). All
+  test helpers updated to the correct step formula.
+- Real-browser verification: independent RFC 6238 code for the reported secret verified by
+  `TotpService` (code 948392 → step 59940421).
+- Enrollment UX: `FirstFactorEnrollmentController` now also passes a server-rendered QR PNG
+  (new shared `App\Support\Qr\QrPng`, GD, also used by `SlipService`); enrollment view shows
+  QR + manual setup key + Copy key button + explicit otpauth parameters
+  (`algorithm=SHA1&digits=6&period=30`); Student profile TOTP enrollment shows the same QR.
+- Flash banners: `layouts/auth.blade.php` now renders `session('status')` and `$errors` globally
+  for every auth screen (duplicates removed from individual views); new success flashes:
+  password verified (→ new password / → enrolment / → 2FA challenge), TOTP enrollment confirmed
+  (acknowledge screen status line), recovery acknowledged ("Two-factor authentication is active.
+  Welcome to BAKAS."), student password-only sign-in ("Signed in successfully."), expired
+  pending session messages ("Your security setup session expired. Sign in again to continue.").
+- Tests: `Stage10/EnrollmentUxTest` 4 tests / 37 assertions (QR + copy + status banner; standard
+  RFC code confirms enrollment + success banners; invalid code shows alert and keeps pending;
+  expired pending redirects to login with clear status). Suite: **154 passed, 1116 assertions**.
+- `scripts/ci.ps1` fixed: an `exit` inside the restore step was terminating the script before
+  the browser-smoke step; all 5 steps now run and report (Pint test, PHPUnit, composer audit,
+  bakas_test restore, browser smoke). Re-run: All CI steps passed.
+
 ## Addendum 5 (2026-12-25) — Auth + landing designs
 
 - `/` no longer serves Laravel's default welcome page: `welcome.blade.php` is now a BAKAS

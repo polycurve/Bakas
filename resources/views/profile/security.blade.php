@@ -67,9 +67,22 @@
                     <button type="submit">Disable TOTP</button>
                 </form>
             @elseif (session('totp_enrollment_secret'))
+                @if (session('totp_enrollment_qr'))
+                    <div style="margin:1rem 0;">
+                        <img src="{{ session('totp_enrollment_qr') }}" width="200" height="200"
+                             alt="QR code to add {{ $user->email }} to an authenticator app"
+                             style="border:1px solid var(--border); border-radius:10px; background:#ffffff; padding:8px;">
+                    </div>
+                @endif
+
                 <div class="secret-box">
-                    <label for="totp_secret">Your setup secret</label>
+                    <label for="totp_secret">Manual setup key</label>
                     <code id="totp_secret">{{ session('totp_enrollment_secret') }}</code>
+                    <p class="note" style="margin-top:0.65rem;">
+                        Scan the QR code or enter the key manually in your authenticator app
+                        (account {{ config('app.name', 'BAKAS') }}:{{ $user->email }}; time-based,
+                        6 digits, 30 seconds), then enter the code the app shows.
+                    </p>
                 </div>
 
                 <form method="POST" action="{{ route('profile.security.totp.confirm') }}">

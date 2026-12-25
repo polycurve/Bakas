@@ -11,7 +11,10 @@
       4. Restore bakas_test (migrate + provisioning 02 + grant gate 03)
       5. Browser smoke (scripts/browser-smoke.ps1) unless -SkipBrowserSmoke
 
-    Exit code 0 = all executed steps passed.
+    Every step runs even when an earlier one fails; the script exits 1 if any
+    step failed, 0 otherwise. Do NOT call `exit` inside a Step block — that
+    would terminate the whole script. Use `$script:stepFailed = $true` and
+    `return` instead.
 
 .PARAMETER SkipBrowserSmoke
     Skip the headless-Chrome browser smoke step (e.g. no Chrome on the agent).
@@ -30,10 +33,12 @@ $failures = @()
 
 function Step([string]$Name, [scriptblock]$Body) {
     Write-Output "`n=== $Name ==="
+    $script:stepFailed = $false
+    $global:LASTEXITCODE = 0
     & $Body
-    if ($LASTEXITCODE -ne 0) {
+    if ($script:stepFailed -or $LASTEXITCODE -ne 0) {
         $script:failures += $Name
-        Write-Output "--- FAILED (exit $LASTEXITCODE): $Name"
+        Write-Output "--- FAILED: $Name"
     } else {
         Write-Output "--- OK: $Name"
     }
@@ -58,16 +63,18 @@ Step 'composer audit' {
 Step 'Restore bakas_test (migrate + provisioning + gate)' {
     $sqlcmd = 'C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\180\Tools\Binn\SQLCMD.EXE'
     if (-not (Test-Path $sqlcmd)) {
-        Write-Output "sqlcmd not found at $sqlcmd - skipping restore (tests already ran)"
-        exit 0
+        Write-Output "sqlcmd not found at $sqlcmd - skipping restore"
+        return
     }
     $env:DB_DATABASE = 'bakas_test'
     php artisan migrate --env=migration --force
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    if ($LASTEXITCODE -ne 0) { $script:stepFailed = $true; return }
+
     & $sqlcmd -S localhost -E -N -C -d bakas_test -b -i database\provisioning\02_configure_database.sql
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    if ($LASTEXITCODE -ne 0) { $script:stepFailed = $true; return }
+
     & $sqlcmd -S localhost -E -N -C -d bakas_test -b -i database\provisioning\03_grant_application_execute.sql
-    exit $LASTEXITCODE
+    if ($LASTEXITCODE -ne 0) { $script:stepFailed = $true; return }
 }
 
 # 5. Browser smoke (headless Chrome screenshots + health)

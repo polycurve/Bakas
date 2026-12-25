@@ -202,7 +202,14 @@ Completed 2026-12-24 (commit 8955e1b):
 - `auth/login.blade.php`: identity mark panel, email, password with accessible Show/Hide toggle (aria-pressed/aria-label), Sign in, Forgot-password link, staff security guidance. Toggle verified live in Chromium; axe 0 violations on `/` and `/login`; 360px no overflow on both.
 - Tests: `Stage10/AuthDesignTest` 3/25. Screenshots refreshed: docs/assets/{landing,login,login-mobile}.png. `scripts/ci.ps1` re-run exit 0 → 146 tests / 1068 assertions; bakas_test restored (18/27, 26 grants). DESIGN.md updated (split-screen auth, landing).
 
-## Addendum 7 — human verification prep (2026-12-25)
+## Addendum 7 — TOTP step bug fixed + enrollment QR & banners + CI gate fix (2026-12-25)
+
+- CRITICAL bug found by real human enrollment (Ente Auth): `TotpService::verifyAndGetStep()` divided `Google2FA::getTimestamp()` (already the 30-second step) by 30 again → app verified 15-minute-slice codes, every standard authenticator code rejected. Fixed to `(int) getTimestamp()`; `Unit/TotpCompatibilityTest` 4/11 asserts against independent RFC 6238; all test helpers updated to the correct step formula.
+- New shared `App\Support\Qr\QrPng` (GD) used by SlipService and TOTP enrollment. First-factor enrollment page now shows QR code + manual key + Copy key button + explicit otpauth params; student profile TOTP enrollment shows QR too. `TotpService::provisioningUri()` added.
+- Auth layout renders status/error banners globally (removed duplicates from views); added flashes on login transitions, recovery acknowledged, expired pending sessions; acknowledge page shows confirmation status. `EnrollmentUxTest` 4/37.
+- `scripts/ci.ps1` fixed (an `exit` inside a Step block terminated the script before browser smoke; now all 5 steps run). Full run: All CI steps passed; suite **154 passed, 1116 assertions**; bakas_test restored (18/27, 26 grants).
+
+## Addendum 8 — human verification prep (2026-12-25)
 
 - `docs/implementation/HUMAN_TESTING_GUIDE.md` written: ordered human tasks (WebAuthn ceremony on localhost, real-authenticator TOTP + recovery codes, workflow UAT, phone QR scan/compare, NVDA/keyboard audit, SEAIT policy questions, optional infra) with exact steps and report-back format.
 - `scripts/make-dev-accounts.php` added (dev-only, refuses non-`bakas` DB): creates/resets synthetic accounts admin/registrar/instructor/student@bakas.test with a one-time temp password printed to the console (never stored in repo), `must_change_password=1`, MFA cleared, passkeys cleared. Executed: 4 accounts present in dev `bakas` DB.

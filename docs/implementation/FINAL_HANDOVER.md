@@ -10,7 +10,7 @@ Git: local `master` only — **no remote, nothing pushed**.
   (`127.0.0.1:1433`, database `bakas`; test DB `bakas_test`; ODBC Driver 18; msphpsql 5.14.0).
 - **18 physical tables** (15 application + `migrations` + `password_reset_tokens` + `passkeys`)
   and **27 stored procedures** (26 caller-facing + internal `usp_AppendLedgerEvent`).
-- Test suite: `php artisan test --compact` → **146 passed, 1068 assertions** (all on SQL Server).
+- Test suite: `php artisan test --compact` → **154 passed, 1116 assertions** (all on SQL Server).
 - `composer audit`: no advisories; `npm audit`: 0 vulnerabilities; Pint passed.
 - Latest code commits: Stages 0–8 complete (with recorded gaps); Stage 9 core done
   (ledger/auditor views, evidence uploads, encrypted backup/restore drill, log-redaction review,

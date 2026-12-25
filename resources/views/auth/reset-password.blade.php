@@ -5,16 +5,6 @@
 @section('content')
     <h1>Set a new password</h1>
 
-    @if ($errors->any())
-        <div role="alert">
-            <ul>
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
     <form method="POST" action="{{ route('password.update') }}">
         @csrf
 

@@ -5,16 +5,6 @@
 @section('content')
     <h1>Two-factor verification</h1>
 
-    @if ($errors->any())
-        <div role="alert">
-            <ul>
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
     <form method="POST" action="{{ route('two-factor-challenge.store') }}">
         @csrf
 
