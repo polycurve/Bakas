@@ -23,7 +23,7 @@ slips with QR public verification, and read-only auditor views.
 
 - **18 physical tables** (15 business + `migrations` + `password_reset_tokens` + `passkeys`),
   **27 stored procedures** (26 caller-facing + internal `usp_AppendLedgerEvent`)
-- **`php artisan test --compact` → 125 passed, 941 assertions** on SQL Server
+- **`php artisan test --compact` → 132 passed, 970 assertions** on SQL Server
 - `vendor/bin/pint --dirty --format agent` passed; `composer audit` clean; `npm audit` 0
 - Least-privilege SQL role: SELECT + DENY direct DML on business tables; EXECUTE granted on
   exactly the 26 caller-facing procedures via the grant gate
@@ -82,9 +82,10 @@ Health check: `GET /health` → `{"status":"ok","app":"BAKAS","database":"ok","t
 
 ## Recorded limitations (highlights)
 
-- WebAuthn browser ceremony JS (`navigator.credentials.create/get`) is **not built**;
-  passkey options/confirm endpoints and the action-bound one-use step-up marker service are
-  implemented and tested server-side.
+- WebAuthn browser ceremony JS is built (`public/js/passkey-ceremony.js`); no ceremony has run
+  against a real authenticator yet — it needs a secure context (HTTPS or localhost). Slip PDF
+  QR codes are GD-rasterized PNGs, visually inspected and machine-decoded (see
+  `docs/implementation/VISUAL_VERIFICATION.md`).
 - No malware scanning of evidence uploads (allowlist, 5 MB limit, randomized names outside
   webroot, sha256 re-verified on download).
 - No session revocation on other devices after password reset / admin MFA reset (file-backed

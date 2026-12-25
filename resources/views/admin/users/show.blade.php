@@ -91,5 +91,7 @@
         </form>
     </section>
 
+    @include('partials.passkey-stepup')
+
     <p><a href="{{ route('admin.users.index') }}">Back to user accounts</a></p>
 @endsection

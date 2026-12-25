@@ -55,4 +55,6 @@
             </tbody>
         </table>
     @endif
+
+    @include('partials.passkey-stepup')
 @endsection

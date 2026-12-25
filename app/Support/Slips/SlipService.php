@@ -5,6 +5,8 @@ namespace App\Support\Slips;
 use App\Models\User;
 use App\Support\Ledger\CanonicalJson;
 use App\Support\Ledger\LedgerCrypto;
+use BaconQrCode\Common\ErrorCorrectionLevel;
+use BaconQrCode\Encoder\Encoder;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -367,11 +369,20 @@ class SlipService
      */
     public function renderPdf(array $snapshot, ?string $verifyUrl): string
     {
-        $qrSvg = '';
+        $qrImg = '';
 
         if (is_string($verifyUrl) && $verifyUrl !== '') {
-            $writer = new Writer(new ImageRenderer(new RendererStyle(180), new SvgImageBackEnd));
-            $qrSvg = $writer->writeString($verifyUrl);
+            // Dompdf's SVG adapter does not reliably render BaconQrCode's
+            // inline SVG (verified visually 2026-12-25: QR missing from the
+            // PDF). Rasterize the QR matrix to PNG with GD instead, which
+            // Dompdf embeds as an image XObject.
+            if (function_exists('imagecreatetruecolor')) {
+                $qrImg = '<img src="data:image/png;base64,'.base64_encode($this->renderQrPng($verifyUrl)).'"'
+                    .' alt="QR code linking to this slip\'s verification page" style="width:180px;height:180px;">';
+            } else {
+                $writer = new Writer(new ImageRenderer(new RendererStyle(180), new SvgImageBackEnd));
+                $qrImg = $writer->writeString($verifyUrl);
+            }
         }
 
         $bytes = CanonicalJson::encode($snapshot);
@@ -393,7 +404,7 @@ class SlipService
             'verifyUrl' => is_string($verifyUrl) && $verifyUrl !== ''
                 ? $verifyUrl
                 : 'Verification link was provided once at issuance.',
-            'qrSvg' => $qrSvg,
+            'qrImg' => $qrImg,
             'snapshotHashShort' => substr(hash('sha256', $bytes), 0, 16),
         ])->output();
     }
@@ -401,6 +412,43 @@ class SlipService
     /**
      * @return array<string, mixed>
      */
+    /**
+     * Rasterize a QR code matrix to PNG bytes with GD (10 px per module,
+     * 4-module quiet zone, error-correction level M).
+     */
+    private function renderQrPng(string $content): string
+    {
+        $matrix = Encoder::encode($content, ErrorCorrectionLevel::M())->getMatrix();
+        $width = $matrix->getWidth();
+        $height = $matrix->getHeight();
+        $quietZone = 4;
+        $scale = 10;
+        $pixelWidth = ($width + ($quietZone * 2)) * $scale;
+        $pixelHeight = ($height + ($quietZone * 2)) * $scale;
+
+        $image = imagecreatetruecolor($pixelWidth, $pixelHeight);
+        $white = imagecolorallocate($image, 255, 255, 255);
+        $black = imagecolorallocate($image, 0, 0, 0);
+        imagefilledrectangle($image, 0, 0, $pixelWidth, $pixelHeight, $white);
+
+        for ($y = 0; $y < $height; $y++) {
+            for ($x = 0; $x < $width; $x++) {
+                if ($matrix->get($x, $y) === 1) {
+                    $left = ($x + $quietZone) * $scale;
+                    $top = ($y + $quietZone) * $scale;
+                    imagefilledrectangle($image, $left, $top, $left + $scale - 1, $top + $scale - 1, $black);
+                }
+            }
+        }
+
+        ob_start();
+        imagepng($image);
+        $png = (string) ob_get_clean();
+        imagedestroy($image);
+
+        return $png;
+    }
+
     private function buildSnapshot(object $student, int $termId, int $versionNo, string $issuedAtEnvelope): array
     {
         $term = DB::table('academic_terms')->where('term_id', $termId)->first();

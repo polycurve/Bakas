@@ -62,7 +62,7 @@
 
     <p>Verify online: <code>{{ $verifyUrl }}</code></p>
 
-    {!! $qrSvg !!}
+    {!! $qrImg !!}
 
     <p class="footer">Version {{ $slipData['version_no'] }} · Issued {{ $slipData['issued_at_utc'] }} UTC · Snapshot {{ $snapshotHashShort }}</p>
 </body>

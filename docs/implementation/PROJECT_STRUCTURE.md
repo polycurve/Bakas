@@ -64,8 +64,9 @@ C:\laragon\www\Bakas\
 │                         REQUIREMENT_TRACEABILITY, DECISION_REGISTER,
 │                         IMPLEMENTATION_STATUS, PROJECT_STRUCTURE, FINAL_HANDOVER,
 │                         BACKUP_RESTORE_DRILL, DISPOSABLE_DB_DRILL, UAT_MATRIX,
-│                         SETUP_GUIDE, ROLE_GUIDE
-├── public/               Web root served by Apache (index.php). No reference
+│                         SETUP_GUIDE, ROLE_GUIDE, VISUAL_VERIFICATION
+├── public/               Web root served by Apache (index.php + js/passkey-ceremony.js).
+│                         No reference
 │                         PDFs/DOCX/ZIP copies here — references live outside the webroot.
 ├── resources/            Blade views: layouts/auth.blade.php,
 │                         auth/{login,first-login-password,first-factor-enrollment,
@@ -247,7 +248,12 @@ C:\laragon\www\Bakas\
                           continuous synthetic term lifecycle via HTTP from Registrar
                           structure/enrollment through gradebook, submit+TOTP ledger,
                           student portal/concern, evidence upload, PH/Dean TOTP decisions,
-                          Registrar step-up apply, slip PDF/public verify, auditor views))
+                          Registrar step-up apply, slip PDF/public verify, auditor views),
+                          Stage10/PasskeyCeremonyUiTest (5 tests / 25 assertions — browser
+                          WebAuthn registration + step-up hooks on profile/Registrar/Admin
+                          pages, script contents),
+                          Stage10/SlipPdfQrTest (2 tests — slip PDF embeds QR image XObject
+                          with verify URL, none without; visual/decode verified))
 ├── vendor/ node_modules/ Installed dependencies (gitignored) — includes
 │                         barryvdh/laravel-dompdf 3.1.2 (composer audit clean;
 │                         no migrations added)

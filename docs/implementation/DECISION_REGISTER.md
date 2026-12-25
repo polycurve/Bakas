@@ -242,3 +242,15 @@ Nothing below is resolved by this document; implementation must keep gated items
     rendering tests; PDF/QR visual or scan verification; malware scanning (unavailable);
     off-host restore with exported certificate; load/scale testing; FR-18 deadlines/INC-DR tracker
     UI; human UAT sign-off.
+51. **[NEW] WebAuthn ceremony JS + slip QR rasterization (2026-12-25 visual pass).** Browser
+    ceremony implemented in `public/js/passkey-ceremony.js` (registration + action-bound step-up,
+    secure-context guard, `role=status` messaging) and wired into profile security + the
+    step-up partial on Registrar/Admin pages; verified in a real Chromium engine for script
+    load, base64url round-trip and the guard message. **[OPEN]** No ceremony has completed
+    against a real authenticator: `http://bakas.test` is not a secure context
+    (`navigator.credentials` unavailable, verified in-browser) — ceremonies need HTTPS or
+    localhost plus a WebAuthn authenticator. Slip QR: Dompdf silently dropped BaconQrCode
+    inline SVG (found by rendered-PDF visual inspection); QR is now a GD-rasterized PNG
+    (`SlipService::renderQrPng`), visually confirmed and machine-decoded back to the exact
+    verify URL (zxing-cpp), with `SlipPdfQrTest` regression guard. Evidence:
+    `VISUAL_VERIFICATION.md`.

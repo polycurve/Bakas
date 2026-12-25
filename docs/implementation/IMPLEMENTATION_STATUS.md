@@ -153,11 +153,20 @@ Completed 2026-12-24 (commit 8955e1b):
 - Final suite: `php artisan test --compact` → 125 passed, 941 assertions (SQL Server); Pint passed; composer audit clean; npm audit 0; bakas_test restored (18 tables / 27 procedures) + provisioning 02 + gate 03 exit 0 (26 grants).
 - Remaining (recorded, [OPEN] items 1–50): human UAT sign-off; manual WCAG 2.2 AA / screen-reader / keyboard audit; browser-rendering tests; PDF/QR visual/scan verification; malware scanning (unavailable); off-host restore with exported certificate; load/scale testing; FR-18 deadlines/INC-DR tracker UI; WebAuthn browser ceremony JS; cross-device session revocation; GRADE_CHANGE_APPROVED ledger event; policy gates awaiting SEAIT decisions.
 
+## Stage 9/10 addendum — browser/visual verification pass (2026-12-25)
+
+- Real-browser checks via Paseo browser host (Chromium): `/login` snapshot/keyboard tab order (Email → Password → Sign in, all labelled); 360×740 viewport on `/login` and public verify page → no horizontal overflow; lang/viewport present. Paseo screenshots never painted (background webview); DeskDive desktop observe succeeded once, desktop click required local confirmation, session paused locally then stopped cleanly — recorded honestly in VISUAL_VERIFICATION.md.
+- Secure-context finding: `http://bakas.test` → `window.isSecureContext=false`, `navigator.credentials` unavailable (verified in-browser). WebAuthn therefore needs HTTPS or localhost.
+- WebAuthn browser ceremony JS implemented: `public/js/passkey-ceremony.js` (base64url helpers verified in-browser: `Hello-World` round-trip, challenge/credential-id byte conversion correct), wired into profile passkey registration (`data-passkey-register`) and `partials/passkey-stepup.blade.php` on Registrar approved-corrections, Registrar slips, and Admin user pages; `@stack('scripts')` in `layouts/app`. Tests: `PasskeyCeremonyUiTest` 5/25 assertions. No real-authenticator ceremony executed yet ([OPEN], decision register item 51).
+- PDF/QR visual bug found + fixed: rendered slip PDF page (PyMuPDF 200 DPI) showed the QR code was silently missing (Dompdf drops BaconQrCode inline SVG). `SlipService::renderPdf()` now embeds a GD-rasterized PNG QR (`renderQrPng()`, EC-M, 10px/module, quiet zone 4); page re-rendered + visually inspected, zxing-cpp decoded exactly 1 QR code byte-identical to the verify URL. Regression: `SlipPdfQrTest` 2 tests (image XObject present/absent).
+- Local timing probe (5 sequential curls each, indicative only): `/health` ≈562ms avg, `/login` ≈432ms, `/slips/verify/<unknown>` ≈476ms; steady state ≈390–490ms. No load/scale claim.
+- Suite: `php artisan test --compact` → 132 passed, 970 assertions; Pint passed; composer audit clean; bakas_test restored (18/27, 26 grants). Evidence: `docs/implementation/VISUAL_VERIFICATION.md`; decision register item 51.
+
 Next tasks (remaining, not yet executed):
-- Human UAT with SEAIT reviewers using the checklist in UAT_MATRIX.md (auth, real authenticator TOTP, real passkey ceremony JS, phone QR scan, compare)
-- Manual accessibility/keyboard/screen-reader audit at 360px + desktop; browser rendering test; PDF/QR visual check
+- Human UAT with SEAIT reviewers using the checklist in UAT_MATRIX.md (auth, real authenticator TOTP, real passkey ceremony over HTTPS/localhost, phone QR scan, compare)
+- Manual accessibility/screen-reader audit at 360px + desktop; automated browser-rendering test suite (Paseo screenshots would not paint; DeskDive paused locally — see VISUAL_VERIFICATION.md)
 - Malware scanning for evidence uploads; off-host restore drill with exported certificate; load/scale test (NFR-01/10)
-- Resolve [OPEN] policy gates in DECISION_REGISTER.md with SEAIT; implement WebAuthn browser ceremony JS; FR-18 deadlines/INC-DR tracker UI
+- Resolve [OPEN] policy gates in DECISION_REGISTER.md with SEAIT; FR-18 deadlines/INC-DR tracker UI
 - Do not mark features complete unless persistence+authorization+validation+audit/ledger+tests work
 
 ## Reporting rule

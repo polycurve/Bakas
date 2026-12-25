@@ -130,15 +130,26 @@
                 </table>
             @endif
 
-            <form method="POST" action="{{ route('profile.security.passkeys.store') }}">
+            <form method="POST" action="{{ route('profile.security.passkeys.store') }}"
+                  data-passkey-register
+                  data-options-url="{{ route('profile.security.passkeys.options') }}">
                 @csrf
 
                 <label for="passkey_name">Passkey name</label>
                 <input id="passkey_name" name="name" type="text" maxlength="255" required>
 
                 <button type="submit">Add passkey</button>
-                <p class="note">A WebAuthn-capable browser is required to complete the passkey ceremony.</p>
+                <p role="status" data-passkey-status></p>
+                <p class="note">
+                    Registration runs the WebAuthn ceremony in this browser
+                    (<code>navigator.credentials.create</code>). It requires a secure context
+                    (HTTPS or localhost) and a WebAuthn-capable browser/authenticator.
+                </p>
             </form>
+
+            @once
+                <script src="{{ asset('js/passkey-ceremony.js') }}" defer></script>
+            @endonce
         </section>
     @endif
 @endsection

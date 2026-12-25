@@ -10,7 +10,7 @@ Git: local `master` only — **no remote, nothing pushed**.
   (`127.0.0.1:1433`, database `bakas`; test DB `bakas_test`; ODBC Driver 18; msphpsql 5.14.0).
 - **18 physical tables** (15 application + `migrations` + `password_reset_tokens` + `passkeys`)
   and **27 stored procedures** (26 caller-facing + internal `usp_AppendLedgerEvent`).
-- Test suite: `php artisan test --compact` → **125 passed, 941 assertions** (all on SQL Server).
+- Test suite: `php artisan test --compact` → **132 passed, 970 assertions** (all on SQL Server).
 - `composer audit`: no advisories; `npm audit`: 0 vulnerabilities; Pint passed.
 - Latest code commits: Stages 0–8 complete (with recorded gaps); Stage 9 core done
   (ledger/auditor views, evidence uploads, encrypted backup/restore drill, log-redaction review,
@@ -83,8 +83,13 @@ Auditor: `/auditor/ledger/verify`, `/auditor/security-events`.
   conversion, INC/DR/GWA/honors, attendance conflict, correction cutoff semantics, downgrade rule,
   Program Head mapping, identity proof/person_key linking, public slip privacy approval,
   SUBMITTED vs FINAL). The prototype uses conservative defaults and synthetic data only.
-- WebAuthn browser ceremony JS is not built (passkey options/confirm/verify server endpoints and
-  the action-bound one-use step-up marker service are implemented and tested server-side).
+- WebAuthn browser ceremony JS is built (`public/js/passkey-ceremony.js`: registration +
+  action-bound step-up, verified in a real browser for loading/base64url/secure-context guard)
+  but no ceremony has run against a real authenticator yet — it requires a secure context
+  (HTTPS or localhost; plain-HTTP `bakas.test` exposes no `navigator.credentials`, verified
+  2026-12-25). Slip PDF QR codes are now GD-rasterized PNGs (visual + decode verified; the
+  previous inline-SVG QR was silently missing from Dompdf output — see
+  `VISUAL_VERIFICATION.md`).
 - No malware scanning (not available on this machine); evidence uploads are allowlisted,
   size-limited, randomized, stored outside webroot, sha256-verified on download.
 - Session revocation of other devices after password reset/MFA reset not implemented
@@ -93,10 +98,12 @@ Auditor: `/auditor/ledger/verify`, `/auditor/security-events`.
   `grade_change_approvals` + `audit_logs`); `totp_action_hash` passed NULL.
 - Formula editor is a JSON textarea; multiple active formula versions possible (highest
   version_no selected); GWA/honors deferred.
-- Stage 9/10 still open: manual WCAG 2.2 AA / screen-reader / keyboard audit (static label/lang
-  scan passed only), browser-rendering tests, PDF/QR visual verification, malware scanning
-  (unavailable), off-host restore with exported certificate, load/scale testing, FR-18
-  deadlines/INC-DR tracker UI, human UAT sign-off (automated UAT matrix passed).
+- Stage 9/10 still open: manual WCAG 2.2 AA / screen-reader audit (static label/lang scan +
+  real-browser keyboard/360px overflow checks passed; see `VISUAL_VERIFICATION.md`), automated
+  browser-rendering test suite (Paseo screenshots would not paint; DeskDive paused locally),
+  malware scanning (unavailable), off-host restore with exported certificate, load/scale
+  testing (local-only timing probe recorded), FR-18 deadlines/INC-DR tracker UI, real-authenticator
+  WebAuthn ceremony, human UAT sign-off (automated UAT matrix passed).
 - Automated Stage 10 evidence: `EndToEndWorkflowTest` (1 test / 86 assertions) and
   `DISPOSABLE_DB_DRILL.md`; human UAT checklist in `UAT_MATRIX.md` not executed.
 - This prototype is **not** production-ready or legally/standards certified; institutional

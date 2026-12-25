@@ -4,7 +4,7 @@ Date: 2026-12-25. Automated UAT evidence mapped to executable tests. **This is a
 verification with synthetic data, not human user-acceptance sign-off.** Human UAT with SEAIT
 personnel remains a prerequisite before institutional use.
 
-Full suite after this matrix: `php artisan test --compact` → **125 passed, 941 assertions**
+Full suite after this matrix: `php artisan test --compact` → **132 passed, 970 assertions**
 (SQL Server `bakas_test`, exit 0); Pint passed; `composer audit` clean; `npm audit` 0.
 
 ## End-to-end lifecycle drill
@@ -60,10 +60,10 @@ Other suites: `SchemaTest` (5), `PermissionBoundaryTest` (7), `UserAccountProced
 |---|---|---|
 | NFR-03 Integrity (atomic grade + ledger) | `Ledger/GradeSubmissionTest`, `Changes/GradeChangeWorkflowTest` | Verified by tests |
 | NFR-04 Confidentiality (no cross-student access) | `Stage8/SlipsAndPortalTest`, `Instructor/GradebookTest` 403s | Verified by tests |
-| NFR-05 Authentication (password+TOTP; passkey step-up) | `Auth/*`, `Changes/GradeChangeWorkflowTest`, `Stage8/SlipsAndPortalTest` | Verified server-side; WebAuthn browser JS not built |
-| NFR-06 Usability / NFR-07 Accessibility | Static scan (2026-12-25): 31 templates extend `layouts.app` (`<html lang="en">`, viewport meta), 109 `<label>` elements, every visible input/select/textarea has an `id` matching a label or an `aria-label`; `layouts/auth` and standalone verify page include lang+viewport | Static scan pass only; **no manual screen-reader/WCAG 2.2 AA audit** |
+| NFR-05 Authentication (password+TOTP; passkey step-up) | `Auth/*`, `Changes/GradeChangeWorkflowTest`, `Stage8/SlipsAndPortalTest`, `Stage10/PasskeyCeremonyUiTest` (browser JS built; secure-context guard verified in real Chromium — `VISUAL_VERIFICATION.md`) | Verified server-side + browser JS load/helpers; **real-authenticator ceremony not executed** (needs HTTPS/localhost) |
+| NFR-06 Usability / NFR-07 Accessibility | Static scan (2026-12-25): 31 templates extend `layouts.app` (`<html lang="en">`, viewport meta), 109 `<label>` elements, every visible input/select/textarea has an `id` matching a label or an `aria-label`; `layouts/auth` and standalone verify page include lang+viewport. Real-browser checks: `/login` tab order Email→Password→Sign in; 360px overflow-free on `/login` + public verify | Static + browser-DOM checks pass; **no manual screen-reader/WCAG 2.2 AA audit, no browser screenshots** (Paseo tab would not paint; DeskDive paused locally) |
 | NFR-02 Availability/recovery | `BACKUP_RESTORE_DRILL.md` (AES-256 encrypted backup, `RESTORE VERIFYONLY WITH CHECKSUM`, disposable restore 18/27) | Drilled locally; RPO/RTO not measured; off-host restore with exported certificate not executed |
-| NFR-01 / NFR-09 / NFR-10 performance, browsers, scale | — | **Not measured** (no load test, no browser-rendering test) |
+| NFR-01 / NFR-09 / NFR-10 performance, browsers, scale | Local probe (5 sequential curls): `/health` ≈562ms, `/login` ≈432ms, `/slips/verify/<unknown>` ≈476ms avg — indicative only (`VISUAL_VERIFICATION.md`); real-browser DOM checks done, screenshots unavailable | **Not measured at scale** (no load/concurrency test, no automated browser-rendering suite) |
 | NFR-11 Privacy | Synthetic data only; public verify shows validity only | Verified by tests |
 | NFR-12 Security checklist | Permission boundary, sensitive-key redaction, log-redaction scan (0 `Log::`/`logger(`/`error_log(` in app) | Partial — no formal OWASP ASVS 5.0 audit |
 | Controls needing manual/external work | Malware scanning (unavailable), human UAT, SEAIT policy approvals, hidden grading UI check | **Open** |
