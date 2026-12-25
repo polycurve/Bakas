@@ -153,3 +153,15 @@ Nothing below is resolved by this document; implementation must keep gated items
     through usp_Save* procedures; procedure errors surface as field validation errors; no delete
     endpoints exist (historical records preserved); no uniqueness checks beyond DB constraints/procedure
     errors.
+34. **[NEW] added route PUT /instructor/sections/{section}/enrollments/{enrollment}/grade-draft
+    (instructor.grade-drafts.store).** Grade_entries rows are created lazily, so a first-time draft
+    save needs a route keyed by section+enrollment; the registry listed only
+    PUT /instructor/grade-entries/{entry} for updates of existing entries.
+35. **[NEW] formula engine decimal conventions.** brick/math 1.0.0 (RoundingMode::HalfUp); raw
+    percentage computed at internal scale 16 with a single final rounding to scale 8; converter
+    version 'SEAIT-T7-2-HALFUP-V1'. ROUND_HALF_UP to one decimal remains [OPEN]/[NEW] pending
+    Registrar confirmation (see gate item 2).
+36. **[OPEN] gradebook UI limitations.** Formula editor is a JSON textarea (no per-component dynamic
+    UI); multiple formula versions can remain is_active=1 and the gradebook picks the highest
+    version_no; locked_at_utc is only checked, never set by the procedure; GWA/honors calculation
+    deferred (policy pending per blueprint); grade submission not wired to UI (Stage 6).

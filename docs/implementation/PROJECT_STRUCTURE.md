@@ -1,8 +1,9 @@
 # BAKAS — Project Structure (actual, Stage 0)
 
 Date: 2026-12-23. Fresh Laravel 13.49.0 skeleton + BOOST tooling. Stage 0 baseline; tree
-below updated through Stage 3 (2026-12-24): auth flow, user/account procedures, academic +
-grade procedures, 18 physical tables, 27 stored procedures.
+below updated through Stage 5 (2026-12-24): auth flow, user/account procedures, academic +
+grade procedures, 18 physical tables, 27 stored procedures, registrar structure CRUD,
+instructor gradebook + formula engine.
 
 ```
 C:\laragon\www\Bakas\
@@ -15,10 +16,12 @@ C:\laragon\www\Bakas\
 │                         Controllers/Profile/PasskeyController.php;
 │                         Controllers/Registrar/{DepartmentController,TermController,
 │                         SubjectController,SectionController}.php;
+│                         Controllers/Instructor/GradebookController.php;
 │                         Middleware/{EnforceSessionPolicy.php (alias session.policy),
 │                         EnsureUserHasRole.php (alias role)};
 │                         Support/Auth/{AuthSession,TotpService,SqlRowVersion,
 │                         PasskeyStepUp}.php; Support/Audit/AuditLogger.php;
+│                         Support/Grades/{GradeConverter,FormulaEngine}.php;
 │                         Providers/AppServiceProvider.php
 ├── bootstrap/            app.php / providers.php registration (Laravel 11+ structure)
 ├── config/               Laravel config + BAKAS config/bakas.php (session/TOTP policy values),
@@ -53,8 +56,9 @@ C:\laragon\www\Bakas\
 │                         profile/security.blade.php,
 │                         admin/users/{index,create,show}.blade.php,
 │                         registrar/{departments,terms,subjects,sections}/index.blade.php,
-│                         registrar/sections/enrollments.blade.php (plain HTML5,
-│                         no @vite/CDN)
+│                         registrar/sections/enrollments.blade.php,
+│                         instructor/sections/{index,formulas,gradebook}.blade.php
+│                         (plain HTML5, no @vite/CDN)
 ├── routes/               web.php etc. — /login GET+POST (login, login.store), /logout POST,
 │                         /security/first-login-password GET+POST,
 │                         /security/first-factor-enrollment GET + /confirm POST +
@@ -75,7 +79,12 @@ C:\laragon\www\Bakas\
 │                         /admin/users/{user}/mfa-reset POST,
 │                         /registrar GET prefix: departments|terms|subjects|sections
 │                         GET/POST + PATCH {id}; sections/{section}/enrollments
-│                         GET/POST + PATCH {enrollment}
+│                         GET/POST + PATCH {enrollment},
+│                         /instructor GET prefix: sections, sections/{section}/gradebook,
+│                         sections/{section}/formulas GET/POST; PATCH
+│                         /instructor/formula-versions/{version};
+│                         PUT /instructor/grade-entries/{entry};
+│                         PUT /instructor/sections/{section}/enrollments/{enrollment}/grade-draft
 ├── storage/              logs/cache/framework (gitignored runtime dirs)
 ├── tests/                Feature tests: ExampleTest, HealthCheckTest (pass),
                           SchemaTest (5/5 pass RefreshDatabase SQL Server bakas_test),
@@ -100,7 +109,16 @@ C:\laragon\www\Bakas\
                           rejection + audit DEPARTMENT_SAVED, term create+update+invalid date
                           range rejected + created_by, subject create+duplicate rejected,
                           section create + roster + enrollment add/duplicate/non-student
-                          rejection + status update, cutoff-before-deadline rejected))
+                          rejection + status update, cutoff-before-deadline rejected),
+                          Instructor/GradebookTest (9/9 pass — role 403s, assigned-instructor
+                          only, formula create/update/invalid weight, version_no increments,
+                          lock after submission, draft 89.00000000/89.0/1.9, rounding
+                          boundaries, INC/DR NULLs, score > max rejected, cross-section 403),
+                          Unit/GradeConversionTest (7 tests / 117 assertions — Table 7-2 band
+                          boundaries, half-up boundaries, no 4.0, out-of-range rejections),
+                          Unit/FormulaEngineTest (9 tests / 16 assertions — weights total
+                          100.00, invalid components, raw 89.00000000, non-terminating 1/3,
+                          deterministic sha256 hash))
 ├── vendor/ node_modules/ Installed dependencies (gitignored)
 ├── .env                  LOCAL ONLY (gitignored) — runtime bakas_app_login (least privilege)
 ├── .env.example          Committed placeholders only (sqlsrv, empty credentials) — tracked

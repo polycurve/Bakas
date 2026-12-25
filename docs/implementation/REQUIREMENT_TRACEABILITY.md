@@ -15,8 +15,8 @@ handling and tests work together (implementation prompt §6, Stage 10).
 | FR-03 | Admin account management (no grade privileges) | User Administration | users, audit_logs | Allowlist/anti-escalation tests | Partial (see Stage 3 auth status) |
 | FR-04 | Departments, terms, subjects, sections | Academic Structure | academic_departments, academic_terms, subjects, class_sections | CRUD/uniqueness/scope tests | Partial (see Stage 4 status) |
 | FR-05 | Enrollments and rosters | Enrollment and Roster | enrollments | Duplicate/cross-section tests | Partial (see Stage 4 status) |
-| FR-06 | Versioned course grading formula | Gradebook and Formula Engine | grade_formula_versions | Weight=100.00 + immutability tests | Not implemented |
-| FR-07 | Component scores, provisional grade | Gradebook and Formula Engine | grade_entries | Bounds + conversion-boundary tests | Not implemented |
+| FR-06 | Versioned course grading formula | Gradebook and Formula Engine | grade_formula_versions | Weight=100.00 + immutability tests | Partial (see Stage 5 status) |
+| FR-07 | Component scores, provisional grade | Gradebook and Formula Engine | grade_entries | Bounds + conversion-boundary tests | Partial (see Stage 5 status) |
 | FR-08 | Submit/lock grade sheet with attestation | Submission and Attestation | grade_entries, grade_ledger, ledger_head | Atomicity/MFA/lock tests | Not implemented |
 | FR-09 | Request justified grade correction | Change-of-Grade Workflow | grade_change_requests | Route-window/prohibition tests | Not implemented |
 | FR-10 | Program Head recommendation (pre-deadline) | Academic Approval | grade_change_approvals | Scope/separation tests | Not implemented |
@@ -165,3 +165,41 @@ authenticator ceremony executed); passkey step-up wired only to admin MFA reset 
 apply / slip revoke wiring deferred to Stages 7–8); session revocation after password reset or
 admin MFA reset not implemented (file-backed sessions; 18-table cap); admin role/is_active
 changes use current-password confirmation rather than passkey step-up.
+
+## Stage 5 status (2026-12-24)
+
+FR-06 Versioned course grading formula: **Partial** (Stage 5, commit fd724ec).
+app/Support/Grades/FormulaEngine.php validates WEIGHTED_COMPONENTS (uppercase unique codes, labels,
+maximum_score>0, weights totaling exactly 100.00) via brick/math 1.0.0; raw percentage computed at
+internal scale 16 with a single final rounding to scale 8 HALF_UP (no intermediate rounding);
+canonical JSON + deterministic sha256 definition hash. Routes under role:INSTRUCTOR:
+instructor.sections.formulas.index/.store (GET/POST /instructor/sections/{section}/formulas),
+instructor.formula-versions.update (PATCH /instructor/formula-versions/{version}); writes go through
+usp_SaveGradeFormula (version_no = max+1, hash stored); update allowed only while locked_at_utc
+IS NULL and no SUBMITTED/FINAL entry uses the version (controller + procedure). Views:
+resources/views/instructor/sections/{index,formulas,gradebook}.blade.php. Gaps: JSON textarea
+formula editor; multiple is_active versions possible (highest version_no picked); locked_at_utc
+only checked, never set by the procedure.
+
+FR-07 Component scores, provisional grade: **Partial** (Stage 5). app/Support/Grades/GradeConverter.php
+implements SEAIT Table 7-2 bands (1.0: 99.4–100.0 … 3.0: 75.0–75.6; below 75 → 5.0; no 4.0) with
+normalize() ROUND_HALF_UP to one decimal ([NEW] tentative, Registrar confirmation pending) and
+converter_version 'SEAIT-T7-2-HALFUP-V1'. Instructor draft save (PUT routes
+instructor.grade-drafts.store / instructor.grade-entries.update — the former added because grade
+entries are created lazily) validates scores 0..max, computes raw → normalized → SEAIT grade via
+usp_SaveGradeDraft; INC/DR store NULL numeric fields; assigned-instructor-only (403 otherwise);
+cross-section mismatch 404. Evidence: tests/Unit/GradeConversionTest.php (7 tests / 117 assertions —
+band boundaries, half-up boundaries 99.349→99.3→1.1, 99.350→99.4→1.0, 74.940→74.9→5.0,
+74.950→75.0→3.0, no 4.0, out-of-range rejections); tests/Unit/FormulaEngineTest.php (9 tests / 16
+assertions — weights 100.00 accepted, 99.99/100.01 rejected, 33.33/33.33/33.34 accepted, raw
+89.00000000, non-terminating 1/3 → 33.33333333, deterministic hash); tests/Feature/Instructor/
+GradebookTest.php (9 tests / 86 assertions — role 403s, assigned-instructor-only, formula
+create/update/invalid weight, version_no increments, lock after submission, draft 89.00000000/89.0/1.9,
+rounding boundaries, INC/DR NULLs, score > max rejected, cross-section 403). Full suite
+`php artisan test --compact` → 91 passed, 587 assertions; Pint passed. Bug fixed during Stage 5:
+usp_SaveGradeFormula UPDATE branch omitted formula_name (fixed in migration 2026_12_24_150943; dev bakas
+refreshed via migrate:fresh + provisioning 02 + gate 03, exit 0).
+
+FR-08 … FR-20: **Not implemented at application level** (grade submission via usp_SubmitGradeSheet is
+not wired to UI yet — Stage 6; change workflow procedures exist at DB layer from Stage 3D but no
+screens/routes). NFR rows unchanged.
