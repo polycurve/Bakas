@@ -178,3 +178,15 @@ Nothing below is resolved by this document; implementation must keep gated items
     tests; GRADE_CHANGE_APPROVED/APPLIED and slip ledger events pending Stages 7–8; grade entries
     remain SUBMITTED after sheet submission (no invented automatic FINAL release per the [OPEN]
     SUBMITTED-vs-FINAL decision, item 10).
+40. **[OPEN] GRADE_CHANGE_APPROVED ledger event is not emitted.** Approval decisions are recorded in
+    grade_change_approvals + audit_logs instead; only GRADE_CHANGE_APPLIED is appended to the ledger
+    (inside usp_ApplyApprovedGradeChange). Approvals' totp_action_hash is passed NULL (the fresh TOTP
+    timestamp is recorded; action-hash binding is not computed).
+41. **[OPEN] change-request evidence is a text reference only** (evidence_reference field; private
+    evidence upload with malware scan is Stage 9). WebAuthn browser ceremony JS still not built — the
+    step-up marker is verified server-side in tests only.
+42. **[NEW] Registrar apply requires the action-bound one-use passkey step-up marker** (action
+    'registrar.apply_grade_change' via PasskeyStepUp::ACTION_REGISTRAR_APPLY_CHANGE; the Registrar
+    role-action interpretation remains [NEW]/[OPEN] per gate item 1). PH/Dean queue scope falls back
+    to department when section.program_head_user_id / college_dean_user_id is NULL, while the
+    procedure allows any matching-role actor when unassigned (minor mismatch noted).

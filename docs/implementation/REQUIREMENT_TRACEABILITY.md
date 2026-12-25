@@ -18,11 +18,11 @@ handling and tests work together (implementation prompt §6, Stage 10).
 | FR-06 | Versioned course grading formula | Gradebook and Formula Engine | grade_formula_versions | Weight=100.00 + immutability tests | Partial (see Stage 5 status) |
 | FR-07 | Component scores, provisional grade | Gradebook and Formula Engine | grade_entries | Bounds + conversion-boundary tests | Partial (see Stage 5 status) |
 | FR-08 | Submit/lock grade sheet with attestation | Submission and Attestation | grade_entries, grade_ledger, ledger_head | Atomicity/MFA/lock tests | Partial (see Stage 6 status) |
-| FR-09 | Request justified grade correction | Change-of-Grade Workflow | grade_change_requests | Route-window/prohibition tests | Not implemented |
-| FR-10 | Program Head recommendation (pre-deadline) | Academic Approval | grade_change_approvals | Scope/separation tests | Not implemented |
-| FR-11 | College Dean approval (pre-deadline) | Academic Approval | grade_change_approvals | Fresh-TOTP/independence tests | Not implemented |
-| FR-12 | VPAA post-deadline decision | Academic Approval | grade_change_approvals | Intake-cutoff/fresh-TOTP tests | Not implemented |
-| FR-13 | Apply fully approved correction | Grade Application | grade_entries, grade_ledger | Transaction/rowversion/ledger tests | Not implemented |
+| FR-09 | Request justified grade correction | Change-of-Grade Workflow | grade_change_requests | Route-window/prohibition tests | Partial (see Stage 7 status) |
+| FR-10 | Program Head recommendation (pre-deadline) | Academic Approval | grade_change_approvals | Scope/separation tests | Partial (see Stage 7 status) |
+| FR-11 | College Dean approval (pre-deadline) | Academic Approval | grade_change_approvals | Fresh-TOTP/independence tests | Partial (see Stage 7 status) |
+| FR-12 | VPAA post-deadline decision | Academic Approval | grade_change_approvals | Intake-cutoff/fresh-TOTP tests | Partial (see Stage 7 status) |
+| FR-13 | Apply fully approved correction | Grade Application | grade_entries, grade_ledger | Transaction/rowversion/ledger tests | Partial (see Stage 7 status) |
 | FR-14 | Student sees own grades/history | Student Grade Portal | grade_entries (scoped) | IDOR/ownership tests | Not implemented |
 | FR-15 | Issue term grade slip | Grade Slip Service | grade_slips | One-current-valid-slip tests | Not implemented |
 | FR-16 | Public slip verification | Public Verification | grade_slips (hash only) | Disclosure/rate-limit tests | Not implemented |
@@ -240,3 +240,46 @@ remain SUBMITTED after submission (no invented FINAL release).
 
 FR-09 … FR-20: **Not implemented at application level** (change-workflow, slip and ticket procedures
 exist at DB layer from Stage 3D, but no screens/routes/verification UI yet). NFR rows unchanged.
+
+## Stage 7 status (2026-12-24)
+
+FR-09 … FR-13 Change-of-Grade Workflow: **Partial** (Stage 7, commit 71cd6d3).
+app/Http/Controllers/Changes/: GradeChangeRequestController (POST
+/instructor/grade-entries/{entry}/change-requests → instructor.change-requests.store; assigned
+INSTRUCTOR only, 403 otherwise; validates reason_code / reason_text<=2000 / evidence_reference<=500 /
+mark_type NUMERIC|INC|DR; NUMERIC proposals computed via FormulaEngine + GradeConverter on the active
+formula; calls usp_CreateGradeChangeRequest; policy rejections mapped to validation errors: closed
+intake window, INC/DR transitions held, downgrade of passing grade blocked, open request already
+exists). ChangeQueueController (queues for PROGRAM_HEAD / COLLEGE_DEAN / VPAA via role middleware;
+read-only detail + approval history at changes.show; decision POSTs validate decision /
+decision_reason / totp_code, verify fresh TOTP from the encrypted secret, DB::transaction {
+usp_ConsumeTotpStep; usp_RecordGradeChangeDecision } with @totp_verified_at_utc = now UTC; errors
+mapped for TOTP replay, maker-checker violation, duplicate person decision, not-allowed step;
+procedures enforce role/step/scope, person_key independence, one decision per person, one open
+request per grade, rowversion snapshot). ChangeApplicationController (registrar.changes.approved
+lists APPROVED requests; changes.apply requires the one-use action-bound passkey step-up marker
+'registrar.apply_grade_change' (PasskeyStepUp::ACTION_REGISTRAR_APPLY_CHANGE) targeting the request —
+without it a pending context begins and a validation error returns; with a verified marker: consume,
+build GRADE_CHANGE_APPLIED canonical envelope, HMAC chain from ledger_head, DB::transaction {
+usp_ApplyApprovedGradeChange } verifying old_row_version, applying values, appending the ledger event,
+superseding valid slips, setting APPLIED, audit; concurrent-ledger and stale-grade errors mapped).
+Views: resources/views/changes/{queue,show,registrar-approved}.blade.php; gradebook "Request
+correction" details form per locked entry; layouts/app.blade.php role nav links (REGISTRAR "Approved
+corrections", PROGRAM_HEAD "Recommendations", COLLEGE_DEAN "Change approvals", VPAA "Post-deadline
+decisions"). Evidence: tests/Feature/Changes/GradeChangeWorkflowTest.php (8 tests / 85 assertions —
+full PRE_DEADLINE flow request→RECOMMEND→APPROVE→apply with step-up, grade 95.00000000 / 95.0 / 1.4,
+GRADE_CHANGE_APPLIED ledger event, chain valid, reconciliation clean; POST_DEADLINE VPAA approve;
+closed intake rejected; maker-checker via shared person_key rejected; same person filling two steps
+rejected; downgrade of passing grade blocked; INC/DR transitions held; one open request per grade;
+wrong TOTP rejected; student 403 on detail; dean 403 on PH queue; instructor 403 on dean queue).
+Full suite `php artisan test --compact` → 113 passed, 752 assertions; Pint passed; bakas_test
+restored + provisioning + gate exit 0. Gaps: GRADE_CHANGE_APPROVED ledger event not emitted (recorded
+in grade_change_approvals + audit_logs; only GRADE_CHANGE_APPLIED reaches the ledger); totp_action_hash
+passed NULL; evidence is a text reference only (private uploads Stage 9); WebAuthn browser ceremony
+JS pending (marker verified server-side in tests); idempotency via status transitions + filtered index
+(no idempotency keys); no SLIP_SUPERSEDED ledger event yet (Stage 8); PH/Dean queue department
+fallback vs procedure any-matching-role mismatch noted.
+
+FR-14 … FR-20: **Not implemented at application level** (slip and ticket procedures exist at DB layer
+from Stage 3D, but no student portal, concern UI, slip issuance, or public verification yet).
+NFR rows unchanged.

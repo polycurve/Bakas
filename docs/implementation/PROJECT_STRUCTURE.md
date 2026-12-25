@@ -1,9 +1,10 @@
 # BAKAS — Project Structure (actual, Stage 0)
 
 Date: 2026-12-23. Fresh Laravel 13.49.0 skeleton + BOOST tooling. Stage 0 baseline; tree
-below updated through Stage 6 (2026-12-24): auth flow, user/account procedures, academic +
+below updated through Stage 7 (2026-12-24): auth flow, user/account procedures, academic +
 grade procedures, 18 physical tables, 27 stored procedures, registrar structure CRUD,
-instructor gradebook + formula engine, tamper-evident grade submission + ledger.
+instructor gradebook + formula engine, tamper-evident grade submission + ledger,
+grade-correction approval workflow.
 
 ```
 C:\laragon\www\Bakas\
@@ -17,10 +18,13 @@ C:\laragon\www\Bakas\
 │                         Controllers/Registrar/{DepartmentController,TermController,
 │                         SubjectController,SectionController}.php;
 │                         Controllers/Instructor/GradebookController.php;
+│                         Controllers/Changes/{GradeChangeRequestController,
+│                         ChangeQueueController,ChangeApplicationController}.php;
 │                         Middleware/{EnforceSessionPolicy.php (alias session.policy),
 │                         EnsureUserHasRole.php (alias role)};
 │                         Support/Auth/{AuthSession,TotpService,SqlRowVersion,
-│                         PasskeyStepUp}.php; Support/Audit/AuditLogger.php;
+│                         PasskeyStepUp}.php — PasskeyStepUp::ACTION_REGISTRAR_APPLY_CHANGE
+│                         = 'registrar.apply_grade_change'; Support/Audit/AuditLogger.php;
 │                         Support/Grades/{GradeConverter,FormulaEngine}.php;
 │                         Support/Ledger/{CanonicalJson,LedgerCrypto,
 │                         GradeSubmissionService,LedgerVerifier}.php;
@@ -61,6 +65,9 @@ C:\laragon\www\Bakas\
 │                         registrar/{departments,terms,subjects,sections}/index.blade.php,
 │                         registrar/sections/enrollments.blade.php,
 │                         instructor/sections/{index,formulas,gradebook}.blade.php
+│                         (gradebook includes the "Request correction" details form per
+│                         locked SUBMITTED/FINAL entry),
+│                         changes/{queue,show,registrar-approved}.blade.php
 │                         (plain HTML5, no @vite/CDN)
 ├── routes/               web.php etc. — /login GET+POST (login, login.store), /logout POST,
 │                         /security/first-login-password GET+POST,
@@ -89,7 +96,19 @@ C:\laragon\www\Bakas\
 │                         PUT /instructor/grade-entries/{entry};
 │                         PUT /instructor/sections/{section}/enrollments/{enrollment}/grade-draft;
 │                         POST /instructor/sections/{section}/submit
-│                         (instructor.sections.submit — grade sheet submission + ledger)
+│                         (instructor.sections.submit — grade sheet submission + ledger),
+│                         POST /instructor/grade-entries/{entry}/change-requests
+│                         (instructor.change-requests.store — assigned instructor only),
+│                         /changes/queues/program-head|college-dean|vpaa GET
+│                         (changes.queues.*, role:PROGRAM_HEAD / COLLEGE_DEAN / VPAA),
+│                         /changes/{changeRequest}/program-head-decision|college-dean-decision|
+│                         vpaa-decision POST (changes.*, fresh TOTP required),
+│                         /changes/{changeRequest} GET (changes.show — requester, staff scope,
+│                         or section instructor),
+│                         /registrar/changes/approved-for-application GET
+│                         (registrar.changes.approved),
+│                         /changes/{changeRequest}/apply POST (changes.apply — action-bound
+│                         one-use passkey step-up 'registrar.apply_grade_change')
 ├── storage/              logs/cache/framework (gitignored runtime dirs)
 ├── tests/                Feature tests: ExampleTest, HealthCheckTest (pass),
                           SchemaTest (5/5 pass RefreshDatabase SQL Server bakas_test),
@@ -134,7 +153,16 @@ C:\laragon\www\Bakas\
                           TOTP replay rejected, unassigned 403, draft lock after submit,
                           tampering canonical bytes → chain invalid, tampering head →
                           head_consistent false, tampering grade row → reconciliation
-                          mismatch, no auto-repair))
+                          mismatch, no auto-repair),
+                          Changes/GradeChangeWorkflowTest (8 tests / 85 assertions — full
+                          PRE_DEADLINE flow request→RECOMMEND→APPROVE→apply with one-use
+                          step-up marker, grade 95.00000000/95.0/1.4, GRADE_CHANGE_APPLIED
+                          ledger event, chain valid, reconciliation clean; POST_DEADLINE
+                          VPAA approve; closed intake rejected; maker-checker shared
+                          person_key rejected; same person two steps rejected; downgrade of
+                          passing grade blocked; INC/DR transitions held; one open request
+                          per grade; wrong TOTP rejected; student 403 on detail; dean 403 on
+                          PH queue; instructor 403 on dean queue))
 ├── vendor/ node_modules/ Installed dependencies (gitignored)
 ├── .env                  LOCAL ONLY (gitignored) — runtime bakas_app_login (least privilege)
 ├── .env.example          Committed placeholders only (sqlsrv, empty credentials,
