@@ -518,3 +518,59 @@ Nothing below is resolved by this document; implementation must keep gated items
     - Caveats: P0-02 real ceremony remains human-blocked; dev `bakas` untouched in
       this batch (procedure/column changes apply via migrations on next sync/merge);
       no merge, no push — Sprint B merge/push is a separate approval.
+61. **[FIXED/PROVEN 2026-12-25] Sprint C Batch C-1 (P1-12, P1-05, P1-06, P1-07, P1-08).**
+    Branch `sprint-c` from pushed `main` c89a35c; checkpoint `checkpoint/pre-sprint-c`
+    at c89a35c (local only). Commits `241933e` (P1-12), `699d6a8` (P1-05), `8baf57a`
+    (P1-06), `1ca400a` (P1-07), `1aad8bf` (P1-08); no merge, no push, dev untouched.
+    - **P1-12:** `usp_SaveGradeDraft` update branch returns the existing
+      `grade_entry_id` (was `@enrollment_id`); audit target follows. Test 1/5 with
+      diverged IDs.
+    - **P1-05:** formulas referencing DRAFT entries are LOCKED against edits
+      (chosen over recompute — safe default, no silent recomputation policy invented),
+      and activating a new version while drafts exist is blocked; `FormulaEngine`
+      canonical JSON now uses shared `CanonicalJson` (sorted keys + NFC) and
+      `usp_SaveGradeFormula` recomputes the definition hash in SQL
+      (`HASHBYTES` over the UTF-16LE basis the engine now uses) rejecting mismatches;
+      `usp_SubmitGradeSheet` enforces section OPEN status, submission deadline, and
+      roster completeness (every ENROLLED student) plus numeric-value completeness
+      before mutating; attestation text is persisted in each GRADE_SUBMITTED ledger
+      payload; correction requests compute from the entry's own `formula_version_id`
+      (active formula is only a fallback). Tests 7/30.
+    - **P1-06:** enforced rule (flagged): a correction request must carry an uploaded
+      evidence file OR a non-empty recorded evidence reference; plain references are
+      recorded justification only, and crafted server-format `ev1:` references without
+      an upload are rejected. Files are stored BEFORE the DB transaction (storage
+      failure => no orphan row) and deleted on DB failure (no orphan file).
+      `usp_RecordGradeChangeDecision` computes `totp_action_hash` authoritatively in
+      SQL over actor/request/entry/role/step/decision/old+proposed values/verification
+      time — decision rows are never NULL. Tests 5/32.
+    - **P1-07:** slip IDs allocated from new `dbo.seq_grade_slip_id` SEQUENCE (guarded
+      migration `160002`, starts after existing max; not a table) with explicit
+      identity insert in `usp_IssueGradeSlip` (missing ID fails closed, THROW 51351);
+      MAX+1/TABLOCKX prediction removed. PDF renders INSIDE the issuance transaction
+      before insert (render failure => nothing issued, retryable). Snapshot now
+      requires `enrollment_status='ENROLLED'`. Student PDF downloads verify
+      hash/signature/snapshot-identity/ledger status via `verifiedSnapshot()` before
+      rendering (tampered => 403). Tests 4/16.
+    - **P1-08:** `CanonicalJson` NFC-normalizes object KEYS (sorted) so key-order and
+      Unicode variants hash identically; decimal strings preserved (`90.50` stays
+      `90.50`); empty PHP array encodes `[]` (defined). `LedgerVerifier` checks
+      envelope `schema_version` and `event_id` (format + column agreement), reads
+      `ledger_head` with UPDLOCK/HOLDLOCK inside the verification transaction, and
+      streams the ledger/entries/slip-events via chunked reads. Key strength enforced:
+      `LedgerCrypto` construction and slip signing refuse keys under 32 characters.
+      Tests 4/19.
+    - Verification: full suite **248 passed / 3282 assertions** (227/3180 baseline
+      +21/+102; exit 0); `composer audit` exit 0; `npm audit` exit 0;
+      `pint --test` exit 0; `RouteInventoryTest` 4/1495; `bakas_test` restored
+      (18/27/26, appender ungranted; sequence object does not affect counts);
+      runtime boundary Msg 229 verified. Evidence: `C:\laragon\tmp\bakas-sprint-c-evidence\`.
+    - Deferred/flagged: submission-time percentage recomputation and section locking
+      on submit NOT implemented (prompt scope was checks + persistence; locking
+      chosen for formula drafts instead); malware-scanner production enablement
+      unchanged (existing fail-closed-when-configured behavior); slip PDF watermark
+      and snapshot completeness statement not done (C-2/UI territory); 100k-event
+      verifier timing not run at prototype scale and per-entry ledger lookups in
+      reconciliation remain (set-based rewrite deferred); definition-hash basis
+      changed UTF-8 -> UTF-16LE to match SQL recomputation (stored dev hashes are
+      write-only going forward); P0-02 remains human-blocked.

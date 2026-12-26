@@ -265,6 +265,20 @@ Batch end verification: `php artisan test --compact` exit 0 — **227 tests, 227
 
 Notes/limitations: P0-02 real passkey ceremony remains human-blocked (not faked); dev `bakas` untouched in B-2 (changes land via migrations/procedures at merge/sync); `sprint-b` not merged and nothing pushed — Sprint B merge/push is a separate approval.
 
+## Stabilization Sprint C — Batch C-1 (2026-12-25, branch `sprint-c`)
+
+Findings closed in Batch C-1 (checkpoint `checkpoint/pre-sprint-c` at c89a35c; local only, no merge/push; dev `bakas` untouched):
+
+- **P1-12 (`241933e`):** `usp_SaveGradeDraft` update path returns the existing `grade_entry_id`. Test 1/5 (diverged IDs, pre-fix returned enrollment_id).
+- **P1-05 (`699d6a8`):** formula versions referenced by DRAFT entries are locked against edits and new activations are blocked while drafts exist (block chosen over recompute — flagged safe default); `usp_SaveGradeFormula` recomputes the definition hash in SQL over canonical JSON (engine basis aligned to UTF-16LE `HASHBYTES(CAST(...))`, canonical = sorted keys + NFC via shared `CanonicalJson`); `usp_SubmitGradeSheet` enforces OPEN section status, deadline, and complete ENROLLED roster before mutating; attestation persisted in GRADE_SUBMITTED ledger payloads; corrections compute from the entry's own formula version. Tests 7/30.
+- **P1-06 (`8baf57a`):** evidence rule enforced — upload OR non-empty recorded reference required, crafted `ev1:` references rejected (plain reference = recorded justification, not file proof — flagged); file stored before the DB transaction with cleanup on DB failure (no orphan rows/files); `totp_action_hash` computed authoritatively in the decision procedure over actor/request/entry/role/step/decision/old+new values/time (never NULL). Tests 5/32.
+- **P1-07 (`1ca400a`):** slip IDs from `dbo.seq_grade_slip_id` SEQUENCE (migration `160002`, explicit identity insert, duplicates rejected); PDF rendered inside the issuance transaction before insert (render failure = nothing issued, retryable); snapshot filters `enrollment_status='ENROLLED'`; student PDF download verifies snapshot via `verifiedSnapshot()` before rendering. Tests 4/16.
+- **P1-08 (`1aad8bf`):** `CanonicalJson` NFC-normalizes keys (sorted; decimal strings preserved; empty array = `[]` defined); `LedgerVerifier` validates envelope `schema_version`/`event_id`, reads `ledger_head` UPDLOCK/HOLDLOCK inside the verification transaction, and streams ledger/entries/slip-events in chunks; ledger/slip keys under 32 chars refused (`LedgerCrypto` construction / signing-key lookup). Tests 4/19.
+
+Batch end verification: `php artisan test --compact` exit 0 — **248 tests, 248 passed, 3282 assertions** (227/3180 baseline +21/+102); `composer audit` exit 0; `npm audit` exit 0; `pint --test` exit 0; `RouteInventoryTest` 4/1495; `bakas_test` restored (18/27/26, appender ungranted); runtime boundary Msg 229. Evidence in `C:\laragon\tmp\bakas-sprint-c-evidence\`. Decision register item 61.
+
+Deferred/flagged: submission-time recomputation and section locking on submit not implemented (checks + attestation were the C-1 scope); scanner production enablement unchanged; slip PDF watermark/completeness statement not done; 100k-event timing not run and reconciliation per-entry lookups remain (chunked reads done); P0-02 human-blocked. No merge/push.
+
 Next tasks (remaining, not yet executed):
 - Human UAT with SEAIT reviewers using the checklist in UAT_MATRIX.md (auth, real authenticator TOTP, real passkey ceremony over HTTPS/localhost, phone QR scan, compare)
 - Manual screen-reader audit at 360px + desktop (axe + keyboard + screenshots done; screen reader itself not exercised); automated browser-rendering suite in CI
