@@ -293,6 +293,11 @@ class SlipService
     /**
      * Compare printed values ("SUBJECT_CODE GRADE" per line) with the verified
      * snapshot; returns match/no-match only.
+     *
+     * The submission must be the COMPLETE printed set: exactly the snapshot's
+     * subject codes (no subset, superset, or duplicates), each compared
+     * against the official seait_grade only. percentage_normalized is never
+     * an acceptable substitute, so it cannot be used as a guessing oracle.
      */
     public function compare(string $token, string $printed): bool
     {
@@ -302,23 +307,31 @@ class SlipService
             return false;
         }
 
-        $grades = [];
+        $expected = [];
 
         foreach (($verified['snapshot']['grades'] ?? []) as $grade) {
-            $code = strtoupper((string) ($grade['subject_code'] ?? ''));
-            $candidates = [];
+            $code = strtoupper(trim((string) ($grade['subject_code'] ?? '')));
 
-            if (($grade['mark_type'] ?? '') === 'NUMERIC') {
-                $candidates[] = (string) ($grade['seait_grade'] ?? '');
-                $candidates[] = (string) ($grade['percentage_normalized'] ?? '');
-            } else {
-                $candidates[] = (string) ($grade['mark_type'] ?? '');
+            if ($code === '') {
+                return false;
             }
 
-            $grades[$code] = array_values(array_filter($candidates, static fn (string $value): bool => $value !== ''));
+            $expectedValue = ($grade['mark_type'] ?? '') === 'NUMERIC'
+                ? (string) ($grade['seait_grade'] ?? '')
+                : (string) ($grade['mark_type'] ?? '');
+
+            if ($expectedValue === '') {
+                return false;
+            }
+
+            $expected[$code] = $expectedValue;
         }
 
-        $pairs = 0;
+        if ($expected === []) {
+            return false;
+        }
+
+        $submitted = [];
 
         foreach (preg_split('/\r?\n/', $printed) ?: [] as $line) {
             $line = trim($line);
@@ -334,33 +347,35 @@ class SlipService
             }
 
             $code = strtoupper($parts[0]);
-            $submitted = $parts[1];
-            $pairs++;
 
-            if (! isset($grades[$code])) {
+            if (isset($submitted[$code])) {
                 return false;
             }
 
-            $matched = false;
+            $submitted[$code] = $parts[1];
+        }
 
-            foreach ($grades[$code] as $candidate) {
-                if (is_numeric($submitted) && is_numeric($candidate)) {
-                    if (bccomp($submitted, $candidate, 4) === 0) {
-                        $matched = true;
-                        break;
-                    }
-                } elseif (strtoupper($submitted) === strtoupper($candidate)) {
-                    $matched = true;
-                    break;
-                }
+        if (count($submitted) !== count($expected)) {
+            return false;
+        }
+
+        foreach ($expected as $code => $expectedValue) {
+            if (! isset($submitted[$code])) {
+                return false;
             }
 
-            if (! $matched) {
+            $value = $submitted[$code];
+
+            if (is_numeric($value) && is_numeric($expectedValue)) {
+                if (bccomp($value, $expectedValue, 4) !== 0) {
+                    return false;
+                }
+            } elseif (strtoupper($value) !== strtoupper($expectedValue)) {
                 return false;
             }
         }
 
-        return $pairs > 0;
+        return true;
     }
 
     /**
