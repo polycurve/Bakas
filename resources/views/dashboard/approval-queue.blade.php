@@ -15,17 +15,19 @@
                     <th scope="col">Section</th>
                     <th scope="col">Term</th>
                     <th scope="col">Requested (UTC)</th>
+                    <th scope="col">Review</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($requests as $changeRequest)
                     <tr>
                         <td>#{{ $changeRequest->change_request_id }}</td>
-                        <td>{{ $changeRequest->student_name }}</td>
+                        <td>{{ $changeRequest->student_name }} ({{ $changeRequest->student_number ?? '—' }})</td>
                         <td>{{ $changeRequest->subject_code }}</td>
                         <td>{{ $changeRequest->section_code }}</td>
                         <td>{{ $changeRequest->term_code }}</td>
                         <td>{{ $changeRequest->requested_at_utc }}</td>
+                        <td><a href="{{ route('changes.show', $changeRequest->change_request_id) }}">Review request</a></td>
                     </tr>
                 @endforeach
             </tbody>

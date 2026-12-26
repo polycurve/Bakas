@@ -74,5 +74,39 @@
         </table>
     @endif
 
+    @if ($decisionRoute !== null)
+        <section class="panel" aria-labelledby="decision-heading">
+            <h2 id="decision-heading">Record your decision</h2>
+
+            <p class="note">
+                Review the request details, approval history and evidence before deciding.
+                Recording a decision requires a fresh TOTP code; maker-checker rules apply.
+            </p>
+
+            <form method="POST" action="{{ route($decisionRoute, $changeRequest->change_request_id) }}">
+                @csrf
+
+                <label for="decision">Decision</label>
+                <select id="decision" name="decision" required>
+                    @foreach ($decisions as $d)
+                        <option value="{{ $d }}" @selected(old('decision') === $d)>{{ \App\Support\Ui\StatusCatalog::label('decision_option', $d) }}</option>
+                    @endforeach
+                </select>
+
+                <label for="decision_reason">Decision reason</label>
+                <textarea id="decision_reason" name="decision_reason" required maxlength="2000">{{ old('decision_reason') }}</textarea>
+
+                <label for="totp_code">Fresh TOTP code</label>
+                <input id="totp_code" name="totp_code" type="text" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
+
+                <button type="submit">Record decision</button>
+            </form>
+        </section>
+    @elseif ($decisionBlockedReason !== null)
+        <section class="panel">
+            <p class="note">{{ $decisionBlockedReason }}</p>
+        </section>
+    @endif
+
     <p><a href="{{ route('dashboard') }}">Back to dashboard</a></p>
 @endsection

@@ -86,7 +86,11 @@
             and the action requires passkey step-up. The user must re-enroll MFA at their next sign-in.
         </p>
 
-        <form method="POST" action="{{ route('admin.users.mfa-reset', $user) }}" data-confirm="Reset MFA for this user? This clears their TOTP secret, recovery codes and registered passkeys.">
+        <form method="POST" action="{{ route('admin.users.mfa-reset', $user) }}"
+              data-confirm="Reset MFA for this user? This clears their TOTP secret, recovery codes and registered passkeys."
+              data-passkey-protected-form
+              data-passkey-action="{{ \App\Support\Auth\PasskeyStepUp::ACTION_ADMIN_MFA_RESET }}"
+              data-passkey-target="{{ $user->user_id }}">
             @csrf
 
             <label for="mfa_reset_reason">Reason for MFA reset</label>

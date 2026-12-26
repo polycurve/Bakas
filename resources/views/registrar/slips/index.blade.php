@@ -74,11 +74,15 @@
                             <p><a href="{{ route('registrar.slips.pdf', $slip->grade_slip_id) }}">PDF</a></p>
 
                             @if ($slip->slip_status === 'VALID')
-                                <form method="POST" action="{{ route('registrar.slips.revoke', $slip->grade_slip_id) }}" data-confirm="Revoke this grade slip? Its public verification link will no longer show it as valid.">
+                                <form method="POST" action="{{ route('registrar.slips.revoke', $slip->grade_slip_id) }}"
+                                      data-confirm="Revoke this grade slip? Its public verification link will no longer show it as valid."
+                                      data-passkey-protected-form
+                                      data-passkey-action="{{ \App\Support\Auth\PasskeyStepUp::ACTION_REGISTRAR_REVOKE_SLIP }}"
+                                      data-passkey-target="{{ $slip->grade_slip_id }}">
                                     @csrf
 
                                     <label for="reason_{{ $slip->grade_slip_id }}">Revocation reason</label>
-                                    <input id="reason_{{ $slip->grade_slip_id }}" name="reason" type="text" required maxlength="1000" placeholder="Revocation reason">
+                                    <input id="reason_{{ $slip->grade_slip_id }}" name="reason" type="text" required maxlength="1000" placeholder="Revocation reason" value="{{ old('reason') }}">
 
                                     <p class="note">Requires passkey step-up</p>
 

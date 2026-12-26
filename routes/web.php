@@ -193,6 +193,8 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
             ->whereNumber('version')->name('formula-versions.update');
         Route::post('/sections/{section}/submit', [GradebookController::class, 'submit'])
             ->whereNumber('section')->name('sections.submit');
+        Route::get('/sections/{section}/submit', [GradebookController::class, 'submitReview'])
+            ->whereNumber('section')->name('sections.submit.review');
         Route::put('/grade-entries/{entry}', [GradebookController::class, 'updateGradeEntry'])
             ->whereNumber('entry')->name('grade-entries.update');
         Route::put('/sections/{section}/enrollments/{enrollment}/grade-draft', [GradebookController::class, 'storeGradeDraft'])

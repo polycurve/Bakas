@@ -200,6 +200,11 @@
             var form = event.target;
             var message = form instanceof HTMLFormElement ? form.getAttribute('data-confirm') : null;
 
+            if (form instanceof HTMLFormElement && form.hasAttribute('data-passkey-resume')) {
+                form.removeAttribute('data-passkey-resume');
+                message = null;
+            }
+
             if (message && !window.confirm(message)) {
                 event.preventDefault();
             }

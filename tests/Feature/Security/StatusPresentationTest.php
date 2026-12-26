@@ -258,14 +258,21 @@ class StatusPresentationTest extends TestCase
         $queue->assertSeeText('Pre-deadline');
         $queue->assertSeeText('Pending');
         $queue->assertSeeText('Numeric');
-        $queue->assertSeeText('Recommend');
-        $queue->assertSeeText('Reject');
+        $queue->assertSeeText('Review request');
         $queue->assertSeeText('#'.$pendingId);
         $queue->assertDontSeeText('PRE_DEADLINE');
         $queue->assertDontSeeText('PENDING');
         $queue->assertDontSeeText('NUMERIC');
         $queue->assertDontSeeText('RECOMMEND');
         $queue->assertDontSeeText('REJECT');
+
+        $pendingReview = $this->getAs($programHead, '/changes/'.$pendingId);
+        $pendingReview->assertOk();
+        $pendingReview->assertSeeText('Record your decision');
+        $pendingReview->assertSeeText('Recommend');
+        $pendingReview->assertSeeText('Reject');
+        $pendingReview->assertDontSeeText('RECOMMEND');
+        $pendingReview->assertDontSeeText('REJECT');
 
         $detail = $this->getAs($programHead, '/changes/'.$recommendedId);
         $detail->assertOk();

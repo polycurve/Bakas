@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Support\Auth\TotpService;
 use App\Support\Ledger\CanonicalJson;
 use App\Support\Ledger\LedgerCrypto;
+use App\Support\Ui\StudentReference;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -72,11 +73,14 @@ class ChangeQueueController extends Controller
             ->orderBy('r.requested_at_utc')
             ->get(self::COLUMNS);
 
+        foreach ($requests as $row) {
+            $row->student_name = StudentReference::maskName($row->student_name);
+            $row->student_number = StudentReference::maskNumber($row->student_number);
+        }
+
         return view('changes.queue', [
             'title' => 'Program Head — pre-deadline recommendations',
             'requests' => $requests,
-            'decisionRoute' => 'changes.program-head-decision',
-            'decisions' => ['RECOMMEND', 'REJECT'],
         ]);
     }
 
@@ -100,8 +104,6 @@ class ChangeQueueController extends Controller
         return view('changes.queue', [
             'title' => 'College Dean — pre-deadline approvals',
             'requests' => $requests,
-            'decisionRoute' => 'changes.college-dean-decision',
-            'decisions' => ['APPROVE', 'REJECT'],
         ]);
     }
 
@@ -116,8 +118,6 @@ class ChangeQueueController extends Controller
         return view('changes.queue', [
             'title' => 'VPAA — post-deadline decisions',
             'requests' => $requests,
-            'decisionRoute' => 'changes.vpaa-decision',
-            'decisions' => ['APPROVE', 'REJECT'],
         ]);
     }
 
@@ -163,20 +163,73 @@ class ChangeQueueController extends Controller
                 'a.step_no',
                 'a.required_role_code',
                 'a.decision',
+                'a.approver_person_key',
                 'u.display_name as decided_by_name',
                 'a.decision_reason',
                 'a.decided_at_utc',
             ]);
 
+        // Decision controls live only on this review screen (never inline in
+        // a queue row) and only for the role/step currently authorized.
+        $decisionRoute = null;
+        $decisions = [];
+        $decisionBlockedReason = null;
+
+        if ($user->role_code === 'PROGRAM_HEAD' && $isAssignedProgramHead
+            && $row->route_type === 'PRE_DEADLINE' && $row->request_status === 'PENDING') {
+            $decisionRoute = 'changes.program-head-decision';
+            $decisions = ['RECOMMEND', 'REJECT'];
+        } elseif ($user->role_code === 'COLLEGE_DEAN' && $isAssignedCollegeDean
+            && $row->route_type === 'PRE_DEADLINE' && $row->request_status === 'RECOMMENDED') {
+            $decisionRoute = 'changes.college-dean-decision';
+            $decisions = ['APPROVE', 'REJECT'];
+        } elseif ($user->role_code === 'VPAA' && $row->route_type === 'POST_DEADLINE' && $row->request_status === 'PENDING') {
+            $decisionRoute = 'changes.vpaa-decision';
+            $decisions = ['APPROVE', 'REJECT'];
+        }
+
+        if ($decisionRoute !== null) {
+            $samePerson = (int) $row->requested_by === (int) $user->user_id
+                || (string) $row->requester_person_key === (string) $user->person_key;
+            $alreadyDecided = false;
+
+            foreach ($approvals as $approval) {
+                if ((string) $approval->approver_person_key === (string) $user->person_key) {
+                    $alreadyDecided = true;
+                    break;
+                }
+            }
+
+            if ($samePerson) {
+                $decisionRoute = null;
+                $decisionBlockedReason = 'Maker-checker rule: you cannot decide a request you requested or share a person key with the requester.';
+            } elseif ($alreadyDecided) {
+                $decisionRoute = null;
+                $decisionBlockedReason = 'You have already recorded a decision on this request.';
+            }
+        }
+
+        // Program Head views use a masked student reference (blueprint Screen 17).
+        $studentName = $row->student_name;
+        $studentNumber = $row->student_number;
+
+        if ($user->role_code === 'PROGRAM_HEAD') {
+            $studentName = StudentReference::maskName($studentName);
+            $studentNumber = StudentReference::maskNumber($studentNumber);
+        }
+
         return view('changes.show', [
             'changeRequest' => $row,
             'approvals' => $approvals,
-            'studentName' => $row->student_name,
-            'studentNumber' => $row->student_number,
+            'studentName' => $studentName,
+            'studentNumber' => $studentNumber,
             'subjectCode' => $row->subject_code,
             'sectionCode' => $row->section_code,
             'termCode' => $row->term_code,
             'requesterName' => $row->requester_name,
+            'decisionRoute' => $decisionRoute,
+            'decisions' => $decisions,
+            'decisionBlockedReason' => $decisionBlockedReason,
         ]);
     }
 

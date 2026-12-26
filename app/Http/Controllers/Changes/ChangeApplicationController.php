@@ -85,11 +85,11 @@ class ChangeApplicationController extends Controller
         $action = PasskeyStepUp::ACTION_REGISTRAR_APPLY_CHANGE;
 
         if (! $this->stepUp->isVerified($request, $action, $changeRequest)) {
-            if (! $this->stepUp->hasPending($request)) {
+            if (! $this->stepUp->hasPendingFor($request, $action, $changeRequest)) {
                 $this->stepUp->begin($request, $action, $changeRequest);
             }
 
-            return back()->withErrors([
+            return back()->withInput()->withErrors([
                 'passkey' => 'Passkey verification is required before applying this approved correction.',
             ]);
         }

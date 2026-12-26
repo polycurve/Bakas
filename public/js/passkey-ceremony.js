@@ -185,6 +185,28 @@
         });
     }
 
+    function resumeProtectedForm(button) {
+        var action = button.getAttribute('data-pending-action');
+        var target = button.getAttribute('data-pending-target');
+        if (!action || !target) {
+            return false;
+        }
+        var forms = document.querySelectorAll('form[data-passkey-protected-form]');
+        for (var i = 0; i < forms.length; i++) {
+            if (forms[i].getAttribute('data-passkey-action') === action
+                && forms[i].getAttribute('data-passkey-target') === target) {
+                forms[i].setAttribute('data-passkey-resume', '1');
+                if (typeof forms[i].requestSubmit === 'function') {
+                    forms[i].requestSubmit();
+                } else {
+                    forms[i].submit();
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
     function handleStepUpButton(button) {
         button.addEventListener('click', function () {
             var container = button.closest('[data-passkey-step-up-container]') || button.parentElement;
@@ -197,9 +219,8 @@
             jsonFetch(button.getAttribute('data-confirm-options-url'), {}, container)
                 .then(function (response) {
                     if (response.status === 409) {
-                        setStatus(container, 'No pending step-up action. Submit the protected action '
-                            + '(Apply / Revoke / Reset MFA) once first — that starts a pending, '
-                            + 'action-bound step-up — then verify here and submit it again.');
+                        setStatus(container, 'No pending step-up action. Submit the protected action first, '
+                            + 'then verify your passkey here to complete it.');
                         return null;
                     }
                     if (!response.ok) {
@@ -229,6 +250,10 @@
                     }
                     if (!response.ok) {
                         setStatus(container, 'Passkey verification failed (' + response.status + '). Try again.');
+                        return;
+                    }
+                    if (resumeProtectedForm(button)) {
+                        setStatus(container, 'Passkey verified. Completing the protected action…');
                         return;
                     }
                     setStatus(container, 'Passkey verified for this action. You may now submit the '

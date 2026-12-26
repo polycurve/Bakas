@@ -36,7 +36,10 @@
                         <td>
                             <p><a href="{{ route('changes.show', $r->change_request_id) }}">View</a></p>
 
-                            <form method="POST" action="{{ route('changes.apply', $r->change_request_id) }}">
+                            <form method="POST" action="{{ route('changes.apply', $r->change_request_id) }}"
+                                  data-passkey-protected-form
+                                  data-passkey-action="{{ \App\Support\Auth\PasskeyStepUp::ACTION_REGISTRAR_APPLY_CHANGE }}"
+                                  data-passkey-target="{{ $r->change_request_id }}">
                                 @csrf
 
                                 <p class="note">Requires passkey step-up</p>

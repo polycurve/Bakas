@@ -96,11 +96,11 @@ class SlipController extends Controller
         $action = PasskeyStepUp::ACTION_REGISTRAR_REVOKE_SLIP;
 
         if (! $stepUp->isVerified($request, $action, $slip)) {
-            if (! $stepUp->hasPending($request)) {
+            if (! $stepUp->hasPendingFor($request, $action, $slip)) {
                 $stepUp->begin($request, $action, $slip);
             }
 
-            return back()->withErrors([
+            return back()->withInput()->withErrors([
                 'passkey' => 'Passkey verification is required before revoking a grade slip.',
             ]);
         }

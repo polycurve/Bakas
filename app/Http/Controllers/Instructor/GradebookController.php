@@ -182,6 +182,58 @@ class GradebookController extends Controller
         return redirect()->route('instructor.sections.formulas.index', $section)->with('status', 'Formula version updated.');
     }
 
+    public function submitReview(Request $request, int $section): View
+    {
+        $sectionRow = $this->instructorSection($request, $section);
+
+        $formulaRow = DB::table('grade_formula_versions')
+            ->where('section_id', $section)
+            ->where('is_active', 1)
+            ->orderByDesc('version_no')
+            ->first();
+
+        $roster = DB::table('enrollments as e')
+            ->join('users as u', 'u.user_id', '=', 'e.student_user_id')
+            ->leftJoin('grade_entries as ge', 'ge.enrollment_id', '=', 'e.enrollment_id')
+            ->where('e.section_id', $section)
+            ->where('e.enrollment_status', 'ENROLLED')
+            ->orderBy('u.display_name')
+            ->get([
+                'e.enrollment_id',
+                'u.display_name',
+                'u.student_number',
+                'ge.grade_entry_id',
+                'ge.entry_state',
+                'ge.mark_type',
+                'ge.percentage_normalized',
+                'ge.seait_grade',
+            ]);
+
+        $missingCount = 0;
+        $draftCount = 0;
+        $submittedCount = 0;
+
+        foreach ($roster as $row) {
+            if ($row->entry_state === null) {
+                $missingCount++;
+            } elseif ($row->entry_state === 'DRAFT') {
+                $draftCount++;
+            } elseif (in_array($row->entry_state, ['SUBMITTED', 'FINAL'], true)) {
+                $submittedCount++;
+            }
+        }
+
+        return view('instructor.sections.submit', [
+            'section' => $sectionRow,
+            'activeFormula' => $formulaRow,
+            'roster' => $roster,
+            'enrolledCount' => $roster->count(),
+            'missingCount' => $missingCount,
+            'draftCount' => $draftCount,
+            'submittedCount' => $submittedCount,
+        ]);
+    }
+
     public function submit(Request $request, int $section): RedirectResponse
     {
         $this->instructorSection($request, $section);

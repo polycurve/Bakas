@@ -1,0 +1,114 @@
+@extends('layouts.app')
+
+@section('title', 'Review and attest grade sheet · BAKAS')
+
+@section('content')
+    <h1>Review and attest grade sheet</h1>
+
+    <p class="note">
+        {{ $section->subject_code }} {{ $section->section_code }} ({{ $section->term_code }}) —
+        section status <x-status-badge kind="section_status" :value="$section->section_status" />
+    </p>
+
+    @if ($activeFormula === null)
+        <section class="panel">
+            <p>No active formula version exists for this section. Create a formula before submitting grades.</p>
+        </section>
+    @else
+        <section class="panel" aria-labelledby="roster-summary-heading">
+            <h2 id="roster-summary-heading">Roster summary</h2>
+
+            <dl class="meta">
+                <dt>Formula version</dt>
+                <dd>{{ $activeFormula->formula_name }} (version {{ $activeFormula->version_no }})</dd>
+                <dt>Submission deadline (UTC)</dt>
+                <dd>{{ str_replace(' ', 'T', substr((string) $section->grade_submission_deadline_utc, 0, 16)) }}</dd>
+                <dt>Late-change cutoff (UTC)</dt>
+                <dd>{{ str_replace(' ', 'T', substr((string) $section->late_change_cutoff_utc, 0, 16)) }}</dd>
+            </dl>
+
+            <ul class="stat-grid">
+                <li class="stat-card">
+                    <span class="stat-value">{{ $enrolledCount }}</span>
+                    <span class="stat-label">Enrolled students</span>
+                </li>
+                <li class="stat-card">
+                    <span class="stat-value">{{ $missingCount }}</span>
+                    <span class="stat-label">Missing entries</span>
+                </li>
+                <li class="stat-card">
+                    <span class="stat-value">{{ $draftCount }}</span>
+                    <span class="stat-label">Draft entries</span>
+                </li>
+                <li class="stat-card">
+                    <span class="stat-value">{{ $submittedCount }}</span>
+                    <span class="stat-label">Submitted or final entries</span>
+                </li>
+            </ul>
+
+            @if ($roster->isEmpty())
+                <p>No enrolled students in this section.</p>
+            @else
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Student</th>
+                            <th scope="col">Entry state</th>
+                            <th scope="col">Mark type</th>
+                            <th scope="col">Normalized %</th>
+                            <th scope="col">SEAIT Grade</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($roster as $row)
+                            <tr>
+                                <td>{{ $row->display_name }} ({{ $row->student_number ?? '—' }})</td>
+                                <td>
+                                    @if ($row->entry_state === null)
+                                        <span class="note">Not started</span>
+                                    @else
+                                        <x-status-badge kind="entry_state" :value="$row->entry_state" />
+                                    @endif
+                                </td>
+                                <td>@if ($row->mark_type) <x-status-badge kind="mark_type" :value="$row->mark_type" /> @else — @endif</td>
+                                <td>{{ $row->percentage_normalized ?? '—' }}</td>
+                                <td>{{ $row->seait_grade ?? '—' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+
+            @if ($missingCount > 0 || $draftCount > 0)
+                <p class="note">
+                    Submission requires a complete roster with no draft entries left.
+                    Missing entries: {{ $missingCount }}; draft entries: {{ $draftCount }}.
+                </p>
+            @endif
+        </section>
+
+        <section class="panel" aria-labelledby="attestation-heading">
+            <h2 id="attestation-heading">Attestation</h2>
+
+            <p class="note">
+                Submission locks every draft grade in this section and appends one tamper-evident ledger event
+                per grade entry in a single transaction. It requires a fresh 6-digit TOTP code. After submission,
+                changes require the grade-change workflow.
+            </p>
+
+            <form method="POST" action="{{ route('instructor.sections.submit', $section->section_id) }}">
+                @csrf
+
+                <label for="attestation">Attestation</label>
+                <textarea id="attestation" name="attestation" rows="3" required maxlength="500">{{ old('attestation') }}</textarea>
+
+                <label for="totp_code">Authentication code (fresh 6-digit TOTP)</label>
+                <input id="totp_code" name="totp_code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+
+                <button type="submit">Submit and lock grades</button>
+            </form>
+        </section>
+    @endif
+
+    <p class="note"><a href="{{ route('instructor.sections.gradebook', $section->section_id) }}">Back to gradebook</a></p>
+@endsection

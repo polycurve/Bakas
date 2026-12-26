@@ -386,11 +386,11 @@ class AdminUserController extends Controller
         $action = PasskeyStepUp::ACTION_ADMIN_MFA_RESET;
 
         if (! $this->stepUp->isVerified($request, $action, $target->user_id)) {
-            if (! $this->stepUp->hasPending($request)) {
+            if (! $this->stepUp->hasPendingFor($request, $action, $target->user_id)) {
                 $this->stepUp->begin($request, $action, $target->user_id);
             }
 
-            return back()->withErrors([
+            return back()->withInput()->withErrors([
                 'passkey' => 'Passkey verification is required before resetting another user MFA.',
             ]);
         }

@@ -76,6 +76,18 @@ class PasskeyStepUp
     }
 
     /**
+     * Whether the pending step-up context is for exactly this action and target.
+     */
+    public function hasPendingFor(Request $request, string $action, int|string $targetId): bool
+    {
+        $pending = $this->pending($request);
+
+        return $pending !== null
+            && ($pending['action'] ?? null) === $action
+            && (string) ($pending['target_id'] ?? '') === (string) $targetId;
+    }
+
+    /**
      * Bind the serialized WebAuthn request options to the currently pending
      * step-up context so a later confirm must match nonce/action/target/user.
      */

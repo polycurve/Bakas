@@ -3,6 +3,7 @@
 namespace App\Support\Dashboard;
 
 use App\Models\User;
+use App\Support\Ui\StudentReference;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -151,7 +152,15 @@ class DashboardSummary
                 }
             });
 
-        return $this->pendingChangeRequests($query);
+        $summary = $this->pendingChangeRequests($query);
+
+        // Program Head views use a masked student reference (blueprint Screen 17).
+        foreach ($summary['requests'] as $changeRequest) {
+            $changeRequest->student_name = StudentReference::maskName($changeRequest->student_name);
+            $changeRequest->student_number = StudentReference::maskNumber($changeRequest->student_number);
+        }
+
+        return $summary;
     }
 
     /**
@@ -203,6 +212,7 @@ class DashboardSummary
                 'r.change_request_id',
                 'r.requested_at_utc',
                 'st.display_name as student_name',
+                'st.student_number',
                 'sub.subject_code',
                 's.section_code',
                 't.term_code',
