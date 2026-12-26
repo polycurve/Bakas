@@ -384,3 +384,64 @@ Nothing below is resolved by this document; implementation must keep gated items
       migrations/DDL run against `bakas` per batch rules; migration source + `bakas_test`
       carry the fix) — needs approved dev sync; P0-02 real ceremony still human-blocked;
       Batch A-2 not started.
+58. **[FIXED/PROVEN 2026-12-25] Sprint A Batch A-2 (P0-07 scope/atomicity procedures,
+    P0-08 atomicity, P0-10 session epoch, P0-11 bootstrap-only administrator) + approved
+    dev sync.** Branch `sprint-a-1` (local only, no push, not merged to `main`); commits
+    `f95fbc2` (P0-07), `81041ed` (P0-08), `5d941a1` (P0-10), `adbd850` (P0-11).
+    - **P0-07:** `usp_CreateGradeChangeRequest` requires the actor to be the section's
+      assigned instructor; `usp_RecordGradeChangeDecision` fails closed when
+      `program_head_user_id`/`college_dean_user_id` is NULL or not the actor (no role-holder
+      fallback, THROW 51325); request detail/evidence scoped to requester, section instructor,
+      assigned PH/Dean, VPAA only for `POST_DEADLINE`, and Registrar; concern tickets enforce
+      responders (Registrar, section instructor, or explicitly assigned staff) and legal
+      transitions `OPEN -> IN_REVIEW -> RESOLVED|CLOSED` only in `usp_UpdateGradeConcernTicket`
+      (THROW 51333/51335). `ScopeAndConcernPolicyTest` 7/60; existing concern fixtures moved to
+      the legal two-step flow.
+    - **P0-08:** all 24 mutation procedures (plus pre-existing submission guard) require a
+      caller-owned transaction (`@@TRANCOUNT = 0` -> THROW 51340) before mutating; decision/
+      apply/issue/revoke require non-NULL ledger parameters (THROW 51326/51341/51342/51343);
+      `usp_RevokeGradeSlip` no longer silently skips the ledger append; `usp_SaveGradeDraft`
+      writes `GRADE_DRAFT_SAVED` audit rows; every PHP mutation call site is wrapped in
+      `DB::transaction`. `ProcedureAtomicityTest` 5/44 proves outside-transaction refusal with
+      zero state change and forced rollback of grade+ledger+audit+slip together; direct-EXEC
+      test fixtures updated to supply the required transaction.
+    - **P0-10:** `users.session_epoch` column added (create-users migration inline plus guarded
+      forward migration `2026_12_24_160000_add_session_epoch_to_users`; still 18 tables);
+      `EnforceSessionPolicy` fails closed on missing `auth.started_at`/`auth.session_epoch` or
+      epoch mismatch and rechecks `is_active`, `must_change_password`, and staff TOTP
+      enrollment every request; `usp_UpdatePasswordHash`, `usp_ResetUserMfa`,
+      `usp_DisableUserTwoFactor` bump the epoch and `usp_UpdateUserAccount` bumps it on
+      deactivation, killing other live sessions (acting self-service session re-synced via
+      `AuthSession::syncEpoch`); pending-auth state carries an account-state snapshot
+      (epoch/active/must-change/role/email/student/department/TOTP-confirmed) revalidated in
+      `AuthSession::user`/`advance`. `SessionPolicyEpochTest` 9/70; all `activeSession` test
+      helpers now carry `auth.session_epoch` and staff fixtures carry confirmed TOTP.
+    - **P0-11 (option a, bootstrap-only administrator):** `ADMINISTRATOR` removed from the UI
+      creation allowlist and create form (existing administrators may retain the role on
+      update, promotion is rejected in controller and in `usp_ProvisionUser`/
+      `usp_UpdateUserAccount`, THROW 51216; first administrator remains the documented
+      out-of-band SQL bootstrap in `SETUP_GUIDE.md` / guarded dev script). Temporary passwords
+      are delivered once in the direct `no-store` response body — never session, never old
+      input (creation audit rows `USER_PROVISIONED` + `ADMIN_USER_PROVISIONED` verified, not
+      duplicated). Sensitive updates (email, student_number, role, active status) require fresh
+      password + TOTP + reason: TOTP step consumed inside the update transaction so rejections
+      roll back consumption and replays fail; audited as `ADMIN_USER_UPDATED` with
+      `changed_fields`. `BootstrapAdminAndSensitiveUpdateTest` 4/60; existing admin tests
+      updated to the new contracts.
+    - **Dev sync (approved once, `bakas` only):** before 18 tables / 27 procedures / 26
+      EXECUTE grants, `usp_AppendLedgerEvent` ungranted, no `session_epoch` column, old
+      `usp_ProvisionUser`; applied pending migration + current procedure sources via
+      migration login, then provisioning 02 + gate 03 (both exit 0). After: 18 / 27 / 26,
+      `usp_AppendLedgerEvent` still ungranted, `session_epoch` present, bootstrap-only guard
+      present, `@person_key` parameter gone, transaction guards in 25 procedures; the four
+      rotated dev accounts still exist with `must_change_password = 1` (passwords never
+      printed).
+    - Verification: full suite **210 passed / 3039 assertions** (exit 0); `composer audit`
+      exit 0 (no advisories); `npm audit` exit 0 (0 vulnerabilities); `pint --test` exit 0;
+      `RouteInventoryTest` 4/1495; `bakas_test` restored (18/27/26, ledger appender
+      ungranted); runtime-login boundary re-verified on `bakas_test` (SELECT allowed; UPDATE
+      ledger_head / DELETE users / EXEC `usp_AppendLedgerEvent` denied Msg 229). Evidence
+      outside repo: `C:\laragon\tmp\bakas-sprint-a-evidence\` (`dev-sync-before/after.*`,
+      `boundary-runtime-login.txt`, `batch-a2-*-audit.txt`, restore counts).
+    - Caveats: P0-02 real passkey ceremony remains human-blocked (not faked); branch not
+      merged and not pushed.
