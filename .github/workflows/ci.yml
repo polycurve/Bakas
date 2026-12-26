@@ -1,0 +1,139 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: BAKAS CI (SQL Server 2022 container)
+    runs-on: ubuntu-latest
+
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_PID: 'Developer'
+          MSSQL_SA_PASSWORD: 'BakasCiSyntheticSqlPassw0rd2026'
+        ports:
+          - 1433:1433
+
+    env:
+      BAKAS_SA_PASSWORD: 'BakasCiSyntheticSqlPassw0rd2026'
+      BAKAS_APP_PASSWORD: 'BakasCiSyntheticAppPassw0rd2026'
+      BAKAS_MIGRATION_PASSWORD: 'BakasCiSyntheticMigPassw0rd2026'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install ODBC Driver 18 and sqlcmd
+        run: |
+          . /etc/os-release
+          curl -sSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg
+          curl -sSL "https://packages.microsoft.com/config/ubuntu/${VERSION_ID}/prod.list" | sudo tee /etc/apt/sources.list.d/mssql-release.list
+          sudo apt-get update
+          sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 mssql-tools18 unixodbc-dev
+          echo "/opt/mssql-tools18/bin" >> "$GITHUB_PATH"
+
+      - name: Set up PHP 8.4 with sqlsrv extensions
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: sqlsrv-5.14.0, pdo_sqlsrv-5.14.0, mbstring, intl
+          coverage: none
+          tools: composer:v2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Install and build frontend assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: Composer security audit
+        run: composer audit --no-interaction
+
+      - name: npm security audit
+        run: npm audit
+
+      - name: Pint (test mode)
+        run: php vendor/bin/pint --test --format agent
+
+      - name: Wait for SQL Server
+        run: |
+          for attempt in $(seq 1 30); do
+            if sqlcmd -C -S 127.0.0.1,1433 -U sa -P "$BAKAS_SA_PASSWORD" -Q "SELECT 1" >/dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "SQL Server did not become ready in time" >&2
+          exit 1
+
+      - name: Provision SQL Server logins, database, migration and test env
+        run: |
+          sqlcmd -C -S 127.0.0.1,1433 -U sa -P "$BAKAS_SA_PASSWORD" -Q "CREATE DATABASE bakas_test;"
+          sqlcmd -C -S 127.0.0.1,1433 -U sa -P "$BAKAS_SA_PASSWORD" -v "BakasAppPassword=$BAKAS_APP_PASSWORD" "BakasMigrationPassword=$BAKAS_MIGRATION_PASSWORD" -i database/provisioning/01_create_logins.sql
+
+          cat > .env.migration <<EOF
+          APP_NAME=BAKAS
+          APP_ENV=migration
+          APP_KEY=base64:$(openssl rand -base64 32)
+          DB_CONNECTION=sqlsrv
+          DB_HOST=127.0.0.1
+          DB_PORT=1433
+          DB_DATABASE=bakas_test
+          DB_USERNAME=bakas_migration_login
+          DB_PASSWORD=${BAKAS_MIGRATION_PASSWORD}
+          DB_ENCRYPT=yes
+          DB_TRUST_SERVER_CERTIFICATE=true
+          SESSION_DRIVER=array
+          CACHE_STORE=array
+          QUEUE_CONNECTION=sync
+          EOF
+
+          cat > .env.testing <<EOF
+          APP_NAME=BAKAS
+          APP_ENV=testing
+          APP_KEY=base64:$(openssl rand -base64 32)
+          APP_DEBUG=false
+          DB_CONNECTION=sqlsrv
+          DB_HOST=127.0.0.1
+          DB_PORT=1433
+          DB_DATABASE=bakas_test
+          DB_USERNAME=bakas_migration_login
+          DB_PASSWORD=${BAKAS_MIGRATION_PASSWORD}
+          DB_ENCRYPT=yes
+          DB_TRUST_SERVER_CERTIFICATE=true
+          BAKAS_MIGRATION_DB_USERNAME=bakas_migration_login
+          BAKAS_MIGRATION_DB_PASSWORD=${BAKAS_MIGRATION_PASSWORD}
+          BAKAS_APP_DB_USERNAME=bakas_app_login
+          BAKAS_APP_DB_PASSWORD=${BAKAS_APP_PASSWORD}
+          LEDGER_HMAC_KEY_VERSION=v1
+          LEDGER_HMAC_KEY_V1=$(printf 'ab%.0s' {1..32})
+          SLIP_SIGNING_KEY_VERSION=v1
+          SLIP_SIGNING_KEY_V1=$(printf 'cd%.0s' {1..32})
+          SESSION_DRIVER=array
+          CACHE_STORE=array
+          QUEUE_CONNECTION=sync
+          EOF
+
+          DB_DATABASE=bakas_test php artisan migrate --env=migration --force
+          sqlcmd -C -S 127.0.0.1,1433 -d bakas_test -b -i database/provisioning/02_configure_database.sql
+          sqlcmd -C -S 127.0.0.1,1433 -d bakas_test -b -i database/provisioning/03_grant_application_execute.sql
+
+      - name: Full PHPUnit suite
+        run: php artisan test --compact
