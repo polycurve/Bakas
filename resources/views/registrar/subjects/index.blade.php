@@ -46,7 +46,8 @@
         <button type="submit">Add subject</button>
     </form>
 
-    <table>
+    @include('partials.table-tools')
+    <table data-table-enhance>
         <thead>
             <tr>
                 <th scope="col">Department</th>

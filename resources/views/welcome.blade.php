@@ -84,6 +84,28 @@
                 only; external verifiers need no account.
             </p>
         </section>
+
+        <section class="status-guide" data-status-guide aria-labelledby="status-guide-heading">
+            <h2 id="status-guide-heading">What each slip status means</h2>
+            <dl class="status-guide-list">
+                <div class="status-guide-item">
+                    <dt><span class="status-dot status-dot--valid" aria-hidden="true"></span>Valid</dt>
+                    <dd>The slip was issued by BAKAS and has not been superseded or revoked.</dd>
+                </div>
+                <div class="status-guide-item">
+                    <dt><span class="status-dot status-dot--superseded" aria-hidden="true"></span>Superseded</dt>
+                    <dd>A newer slip replaced this one for the same term; check the latest slip instead.</dd>
+                </div>
+                <div class="status-guide-item">
+                    <dt><span class="status-dot status-dot--revoked" aria-hidden="true"></span>Revoked</dt>
+                    <dd>The Registrar revoked this slip, so it is no longer valid.</dd>
+                </div>
+                <div class="status-guide-item">
+                    <dt><span class="status-dot status-dot--invalid" aria-hidden="true"></span>Invalid</dt>
+                    <dd>The code does not match a grade slip issued by BAKAS.</dd>
+                </div>
+            </dl>
+        </section>
     </main>
 
     <footer class="site-footer">

@@ -321,3 +321,36 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
   sort/filter/density/page-size/mobile cards, auth/step-up modals, landing/verify polish,
   toasts/live regions, gradebook autosave tests) are Batch U-3. Manual screen-reader audit
   remains outstanding; no notification bell was added because notifications do not exist.
+
+## Addendum 9 (2026-12-26) — UI/UX upgrade Batch U-3 (Work Screens)
+
+- Branch `design/ui-ux-upgrade` from U-2 `d59b58c`; local only, no merge/push at batch
+  gate; dev `bakas` untouched. Presentation/interaction only; no new routes, schema,
+  procedure, auth/scope/masking/audit behavior changes.
+- Evidence directory: `C:\laragon\tmp\bakas-ui-redesign-evidence\` (`u3-before/`,
+  `u3-after/`, `u3/all-after/`, `u3-interactions/`, logs). Temporary local server on
+  `127.0.0.1:8126` with synthetic demo data in `bakas_test`; stopped and `bakas_test`
+  restored for the gate.
+- Before/after screenshots at 1280×900 and 390×844 for 14 work screens in
+  `u3-before/*-{1280,390}.png` and `u3-after/*-{1280,390}.png`: landing, public verify,
+  password reset, TOTP enrollment, instructor gradebook (editable section), instructor
+  attestation review, registrar slips, registrar departments, registrar approved
+  corrections, admin users, Program Head queue, change request review, student grades,
+  student slips. Before = U-2 state (stashed WIP, rebuilt U-2 assets); after = U-3.
+- Accessibility: `agent-browser 0.45.1` embedded axe-core 4.12.1: **52 audit JSON files all
+  0 violations / 0 incomplete** — 24 desktop pages in `u3/all-after`, 28 work-screen audits
+  (14 × 1280/390) in `u3-after`.
+- Interaction verification (`u3-interactions/interactions-log.txt`, screenshots in
+  `u3-interactions/`): gradebook live edit 80→90 updated preview 80.0→90.0 and subtotal
+  90.00 pts; autosave indicator moved `Autosave ready…` → `Saving…` → `Saved HH:MM` using
+  the existing PUT draft endpoint (no new route); registrar slips table tools present
+  (filter/density/sort/page-size/count, 7 `data-label` cells), passkey sheet shows 3
+  steps; confirmation modal opened for Revoke with message and record "Grade slip #1 for
+  Demo Student (2026-2027-1S v1)" (`role="alertdialog"`), Cancel hid it; password strength
+  meter went Weak (15-char requirement) → Strong on a 26-char passphrase; search results
+  axe 0/0 from U-2 tooling. Gradebook keyboard/autosave and sheet markup covered by
+  `WorkScreensUxTest` 7 tests (tests-first evidence `u3-work-tests-first.txt`: 6 failed /
+  1 fixture error before implementation).
+- Not in U-3: WebAuthn ceremony remains human-blocked (P0-02); manual screen-reader audit;
+  load testing; `[OPEN]` policy gates untouched. Merge-readiness for `design/ui-ux-upgrade`
+  (U-1+U-2+U-3) is reported separately; no merge/push performed.

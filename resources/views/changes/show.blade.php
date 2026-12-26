@@ -43,6 +43,8 @@
         <dd>{{ $changeRequest->applied_at_utc ?? '—' }}</dd>
     </dl>
 
+    @php($evidenceReference = $changeRequest->evidence_reference ?? null)
+
     <h2>Approval history</h2>
 
     @if ($approvals->isEmpty())
@@ -74,13 +76,28 @@
         </table>
     @endif
 
+    <section class="panel evidence-panel" data-evidence-panel aria-labelledby="evidence-heading">
+        <h2 id="evidence-heading"><x-icon name="file-text" :size="20" />Evidence</h2>
+        @if ($evidenceReference)
+            <p class="evidence-reference"><x-icon name="clipboard-check" :size="16" /><span>{{ $evidenceReference }}</span></p>
+            @if (str_starts_with($evidenceReference, 'ev1:'))
+                <p><a class="btn-secondary" href="{{ route('changes.evidence.download', $changeRequest->change_request_id) }}"><x-icon name="download" :size="16" />Download uploaded evidence</a></p>
+                <p class="note">Downloads are private and restricted to the requester, assigned approvers, and the Registrar.</p>
+            @endif
+        @else
+            <p class="note">No evidence reference was recorded for this request.</p>
+        @endif
+    </section>
+
     @if ($decisionRoute !== null)
         <section class="panel" aria-labelledby="decision-heading">
             <h2 id="decision-heading">Record your decision</h2>
 
-            <p class="note">
+            <p class="note" data-decision-guidance>
                 Review the request details, approval history and evidence before deciding.
-                Recording a decision requires a fresh TOTP code; maker-checker rules apply.
+                Recording a decision requires a fresh TOTP code; maker-checker rules apply,
+                so you cannot decide a request you requested or one already decided by you.
+                The form below appears only when this stage is yours to decide.
             </p>
 
             <form method="POST" action="{{ route($decisionRoute, $changeRequest->change_request_id) }}">

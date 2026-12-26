@@ -14,7 +14,8 @@
         <input id="email" name="email" type="email" required autocomplete="username" value="{{ old('email', request('email')) }}" @if ($errors->has('email')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
         <label for="password">New password</label>
-        <input id="password" name="password" type="password" minlength="15" autocomplete="new-password" required @if ($errors->has('password')) aria-invalid="true" aria-describedby="form-errors" @endif>
+        <input id="password" name="password" type="password" minlength="15" autocomplete="new-password" required data-password-strength-input @if ($errors->has('password')) aria-invalid="true" aria-describedby="form-errors" @endif>
+        @include('partials.password-strength', ['strengthFieldId' => 'password'])
 
         <label for="password_confirmation">Confirm new password</label>
         <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required @if ($errors->has('password_confirmation')) aria-invalid="true" aria-describedby="form-errors" @endif>

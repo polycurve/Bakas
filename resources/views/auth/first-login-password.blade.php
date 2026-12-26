@@ -9,7 +9,8 @@
         @csrf
 
         <label for="password">New password</label>
-        <input id="password" name="password" type="password" required autocomplete="new-password" minlength="15" @if ($errors->has('password')) aria-invalid="true" aria-describedby="form-errors" @endif>
+        <input id="password" name="password" type="password" required autocomplete="new-password" minlength="15" data-password-strength-input @if ($errors->has('password')) aria-invalid="true" aria-describedby="form-errors" @endif>
+        @include('partials.password-strength', ['strengthFieldId' => 'password'])
 
         <label for="password_confirmation">Confirm password</label>
         <input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password" @if ($errors->has('password_confirmation')) aria-invalid="true" aria-describedby="form-errors" @endif>

@@ -88,6 +88,7 @@
 
         <form method="POST" action="{{ route('admin.users.mfa-reset', $user) }}"
               data-confirm="Reset MFA for this user? This clears their TOTP secret, recovery codes and registered passkeys."
+              data-confirm-record="User: {{ $user->display_name }} ({{ $user->email }})"
               data-passkey-protected-form
               data-passkey-action="{{ \App\Support\Auth\PasskeyStepUp::ACTION_ADMIN_MFA_RESET }}"
               data-passkey-target="{{ $user->user_id }}">

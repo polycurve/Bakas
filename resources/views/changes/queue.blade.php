@@ -10,8 +10,16 @@
     @endif
 
     @if ($requests->isEmpty())
-        <p>No requests in this queue.</p>
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="inbox" :size="24" /></span>
+            <div>
+                <p class="empty-title">No requests in this queue.</p>
+                <p class="note">Requests in your scope will appear here when they are ready for review.</p>
+            </div>
+        </div>
     @else
+        <p class="note queue-context"><x-icon name="list-checks" :size="16" />Only requests in your scope are listed. Unassigned approver rows stay visible but cannot be reviewed until an approver is assigned.</p>
+        <div class="table-wrap">
         <table>
             <thead>
                 <tr>
@@ -50,6 +58,7 @@
                 @endforeach
             </tbody>
         </table>
+        </div>
 
         <p class="note">Open a request to review its details and approval history before recording a decision.</p>
     @endif

@@ -44,7 +44,8 @@
     @if ($slips->isEmpty())
         <p>No grade slips issued yet.</p>
     @else
-        <table>
+        @include('partials.table-tools')
+        <table data-table-enhance>
             <thead>
                 <tr>
                     <th scope="col">Student</th>
@@ -76,6 +77,7 @@
                             @if ($slip->slip_status === 'VALID')
                                 <form method="POST" action="{{ route('registrar.slips.revoke', $slip->grade_slip_id) }}"
                                       data-confirm="Revoke this grade slip? Its public verification link will no longer show it as valid."
+                                      data-confirm-record="Grade slip #{{ $slip->grade_slip_id }} for {{ $slip->student_name }} ({{ $slip->term_code }} v{{ $slip->version_no }})"
                                       data-passkey-protected-form
                                       data-passkey-action="{{ \App\Support\Auth\PasskeyStepUp::ACTION_REGISTRAR_REVOKE_SLIP }}"
                                       data-passkey-target="{{ $slip->grade_slip_id }}">

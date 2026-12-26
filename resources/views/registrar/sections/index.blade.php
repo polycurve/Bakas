@@ -77,7 +77,8 @@
         <button type="submit">Add section</button>
     </form>
 
-    <table>
+    @include('partials.table-tools')
+    <table data-table-enhance>
         <thead>
             <tr>
                 <th scope="col">Term</th>

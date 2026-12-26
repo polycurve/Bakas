@@ -105,9 +105,11 @@
                     @include('partials.global-search-results', ['search' => $search])
                 @endif
 
-                @if (session('status'))
-                    <p role="status"><x-icon name="circle-check" :size="20" /><span>{{ session('status') }}</span></p>
-                @endif
+                <div class="toast-region" data-toast-region aria-live="polite" aria-atomic="true">
+                    @if (session('status'))
+                        <div class="toast toast--success" role="status" data-toast><x-icon name="circle-check" :size="20" /><span>{{ session('status') }}</span></div>
+                    @endif
+                </div>
 
                 @if ($errors->any())
                     <div id="form-errors" role="alert" tabindex="-1">
@@ -128,6 +130,7 @@
     </div>
 
     @include('partials.command-palette', ['paletteCommands' => $paletteCommands])
+    @include('partials.confirm-dialog')
 
     @stack('scripts')
 </body>

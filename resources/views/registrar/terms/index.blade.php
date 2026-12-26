@@ -33,7 +33,8 @@
         <button type="submit">Add term</button>
     </form>
 
-    <table>
+    @include('partials.table-tools')
+    <table data-table-enhance>
         <thead>
             <tr>
                 <th scope="col">Term code</th>

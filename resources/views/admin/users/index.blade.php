@@ -16,15 +16,16 @@
     @if ($users->isEmpty())
         <p>No accounts found.</p>
     @else
-        <table>
+        @include('partials.table-tools')
+        <table data-table-enhance>
             <thead>
                 <tr>
-                    <th scope="col">Display name</th>
-                    <th scope="col">Email</th>
-                    <th scope="col">Role</th>
-                    <th scope="col">Active</th>
-                    <th scope="col">Must change password</th>
-                    <th scope="col">Student number</th>
+                    <th scope="col"><button type="button" class="sort-button" data-sort-key="display_name">Display name<x-icon name="arrow-up-down" :size="12" /></button></th>
+                    <th scope="col"><button type="button" class="sort-button" data-sort-key="email">Email<x-icon name="arrow-up-down" :size="12" /></button></th>
+                    <th scope="col"><button type="button" class="sort-button" data-sort-key="role">Role<x-icon name="arrow-up-down" :size="12" /></button></th>
+                    <th scope="col"><button type="button" class="sort-button" data-sort-key="active">Active<x-icon name="arrow-up-down" :size="12" /></button></th>
+                    <th scope="col"><button type="button" class="sort-button" data-sort-key="password_change">Must change password<x-icon name="arrow-up-down" :size="12" /></button></th>
+                    <th scope="col"><button type="button" class="sort-button" data-sort-key="student_number">Student number<x-icon name="arrow-up-down" :size="12" /></button></th>
                     <th scope="col">Action</th>
                 </tr>
             </thead>

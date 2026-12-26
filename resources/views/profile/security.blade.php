@@ -18,7 +18,8 @@
             <input id="current_password" name="current_password" type="password" autocomplete="current-password" required @if ($errors->has('current_password')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
             <label for="new_password">New password</label>
-            <input id="new_password" name="password" type="password" autocomplete="new-password" minlength="15" required @if ($errors->has('password')) aria-invalid="true" aria-describedby="form-errors" @endif>
+            <input id="new_password" name="password" type="password" autocomplete="new-password" minlength="15" required data-password-strength-input @if ($errors->has('password')) aria-invalid="true" aria-describedby="form-errors" @endif>
+            @include('partials.password-strength', ['strengthFieldId' => 'new_password'])
 
             <label for="password_confirmation">Confirm new password</label>
             <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required @if ($errors->has('password_confirmation')) aria-invalid="true" aria-describedby="form-errors" @endif>
@@ -39,7 +40,7 @@
             </ul>
         @endif
 
-        <form method="POST" action="{{ route('profile.security.recovery-codes.rotate') }}" data-confirm="Rotate recovery codes? All existing recovery codes will stop working immediately.">
+        <form method="POST" action="{{ route('profile.security.recovery-codes.rotate') }}" data-confirm="Rotate recovery codes? All existing recovery codes will stop working immediately." data-confirm-record="Recovery codes for {{ $user->email }}">
             @csrf
 
             <label for="recovery_current_password">Current password</label>
@@ -57,7 +58,7 @@
             @if ($user->two_factor_confirmed_at)
                 <p>TOTP is enabled.</p>
 
-                <form method="POST" action="{{ route('profile.security.totp.destroy') }}" data-confirm="Disable two-factor authentication for this account?">
+                <form method="POST" action="{{ route('profile.security.totp.destroy') }}" data-confirm="Disable two-factor authentication for this account?" data-confirm-record="TOTP for {{ $user->email }}">
                     @csrf
                     @method('DELETE')
 
@@ -131,7 +132,7 @@
                                 <td>{{ $passkey->name }}</td>
                                 <td>{{ $passkey->created_at }}</td>
                                 <td>
-                                    <form method="POST" action="{{ route('profile.security.passkeys.destroy', $passkey->id) }}" data-confirm="Remove this passkey? Protected actions will require another registered passkey.">
+                                    <form method="POST" action="{{ route('profile.security.passkeys.destroy', $passkey->id) }}" data-confirm="Remove this passkey? Protected actions will require another registered passkey." data-confirm-record="Passkey {{ $passkey->name }}">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="button-danger">Remove</button>

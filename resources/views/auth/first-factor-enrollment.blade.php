@@ -5,6 +5,13 @@
 @section('content')
     <h1>Set up two-factor authentication</h1>
 
+    <ol class="step-indicator" data-step-indicator aria-label="Two-factor enrollment progress">
+        <li data-step="1" data-state="done"><span class="step-number">Step 1</span><span>Scan or add setup key</span></li>
+        <li data-step="2" data-state="current" aria-current="step"><span class="step-number">Step 2</span><span>Confirm code</span></li>
+        <li data-step="3"><span class="step-number">Step 3</span><span>Save recovery codes</span></li>
+    </ol>
+    <p class="step-count note">Step 2 of 3</p>
+
     <p class="note" style="margin-top:0;">
         Scan this QR code in Ente Auth (or Google/Microsoft Authenticator, etc.) — in Ente
         Auth choose <strong>+ → Scan QR</strong>. If you prefer typing, use

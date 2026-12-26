@@ -100,10 +100,35 @@ class GradebookController extends Controller
             $enrollment->component_scores = $scores;
         }
 
+        $completeness = [
+            'total' => $enrollments->count(),
+            'missing' => 0,
+            'draft' => 0,
+            'submitted' => 0,
+            'percent' => 0,
+        ];
+
+        foreach ($enrollments as $enrollment) {
+            if ($enrollment->entry_state === null) {
+                $completeness['missing']++;
+            } elseif ($enrollment->entry_state === 'DRAFT') {
+                $completeness['draft']++;
+            } elseif (in_array($enrollment->entry_state, ['SUBMITTED', 'FINAL'], true)) {
+                $completeness['submitted']++;
+            }
+        }
+
+        if ($completeness['total'] > 0) {
+            $completeness['percent'] = (int) floor(($completeness['submitted'] / $completeness['total']) * 100);
+        }
+
         return view('instructor.sections.gradebook', [
             'section' => $sectionRow,
             'activeFormula' => $activeFormula,
             'enrollments' => $enrollments,
+            'completeness' => $completeness,
+            'gradeBands' => GradeConverter::bands(),
+            'converterVersion' => GradeConverter::VERSION,
         ]);
     }
 

@@ -266,7 +266,45 @@ never as the sole boundary of an interactive control.
 - **Spacing rhythm:** 4px micro-gaps, 8–12px field rhythm, 16–24px card padding,
   24px section separation — whitespace separates before borders do.
 
-## 8. Accessibility Rules (as built)
+## 8. Work-Screen Interaction Patterns (Batch U-3)
+
+- **Gradebook grid:** spreadsheet-style table with sticky header and sticky student column,
+  formula summary chip (name, version, component weights/max), completeness meter
+  (`role="progressbar"` with submitted/total counts), autosave indicator
+  (`Saving…` / `Saved HH:MM`, live region), per-component weighted subtotal, live raw /
+  normalized / SEAIT grade preview computed from the server-provided formula/bands
+  (advisory; server authoritative), inline per-cell validation (`aria-invalid`,
+  `data-cell-error`), keyboard navigation (ArrowUp/Down across rows, ArrowLeft/Right at
+  field edges, Enter next cell, Tab natural), unsaved-changes `beforeunload` guard.
+  Autosave uses the existing PUT draft endpoint/form action (debounced `fetch` with
+  CSRF/session), no new routes; draft/submit semantics unchanged.
+- **Queue/review polish:** review screen has an Evidence panel (reference, guarded
+  download link for `ev1:` uploads, privacy note), clearer decision guidance; Program
+  Head masking and unassigned-approver labelling unchanged.
+- **Registrar/admin lists:** `table[data-table-enhance]` with a `.table-tools` toolbar
+  (client-side filter over visible rows, sortable column buttons with `aria-sort`,
+  compact-density toggle, current-page row count/page-size selection, live row count)
+  and mobile card layout under 768px using `data-label` per cell; no new endpoints.
+- **Confirmation modal:** destructive forms keep `data-confirm` plus a `data-confirm-record`
+  naming the record; the browser confirm is replaced by an accessible `alertdialog`
+  (`aria-modal`, Cancel/Confirm, Escape/backdrop cancel, focus restore). Passkey-resumed
+  forms still bypass the prompt.
+- **Passkey step-up sheet:** progress step list (`data-passkey-steps`, `aria-current="step"`),
+  progress states (`data-passkey-progress-state`: idle/waiting/verifying/complete/error),
+  skeleton while waiting/verifying, status live region; WebAuthn ceremony remains
+  human-pending (P0-02) and is never faked.
+- **TOTP enrollment + password strength:** three-step indicator on staff enrollment and
+  recovery-code acknowledgement; advisory password strength meter on new-password fields
+  (minimum 15 characters + variety hints; server rules unchanged).
+- **Feedback:** flash success renders in a bottom-right toast region (`role="status"`,
+  `aria-live="polite"`), errors remain inline `role="alert"` panels; submit buttons enter a
+  loading state (`aria-busy`, spinner, disabled after submit) preventing double-submit;
+  skeleton utility for existing async waits (no new async endpoints).
+- **Public copy:** landing adds “What each slip status means” plain-language guide; public
+  verification adds a matching status meaning line. No `[OPEN]` policy rules (GWA, honors,
+  rounding, deadlines) are invented.
+
+## 9. Accessibility Rules (as built)
 
 - Landmarks and order: sidebar `nav` landmark, single `h1` per page, labelled
   sections (`aria-labelledby`), semantic tables with captions where present.
@@ -285,8 +323,10 @@ never as the sole boundary of an interactive control.
 - Automated verification: axe-core reports **0 violations / 0 incomplete** on the 24
   audited desktop pages (login, landing, public verification, eight role dashboards and
   13 key screens), on all eight dashboards at 390px, on 390px login, and on the search
-  results view in the Batch U-2 evidence pass (see `VISUAL_VERIFICATION.md`). Keyboard-only
-  checks cover skip link → main focus, visible focus outlines, sidebar collapse toggle,
-  Ctrl+K palette open/filter/arrow/Enter/Escape with focus restoration, and the 390px
-  drawer open/focus trap/Escape restoration. §2 ratios are computed; pairings should be
-  re-confirmed in any future restyle. A manual screen-reader pass remains outstanding.
+  results view in the Batch U-2 evidence pass (see `VISUAL_VERIFICATION.md`). Batch U-3
+  re-audited 24 desktop pages and 14 work-screen views at both 1280 and 390 (28 audit
+  files, total 52 zero-violation/zero-incomplete audits). Keyboard/autosave checks cover the
+  gradebook grid preview/save/keyboard path, confirmation modal naming/cancel, table tools,
+  password strength live text, and the U-2 shell keyboard checks. §2 ratios are computed;
+  pairings should be re-confirmed in any future restyle. A manual screen-reader pass
+  remains outstanding.

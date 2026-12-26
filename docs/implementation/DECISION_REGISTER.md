@@ -724,3 +724,23 @@ Nothing below is resolved by this document; implementation must keep gated items
       list interactions, auth/step-up modals, landing/verify polish, toasts/live regions,
       gradebook autosave tests); manual screen-reader audit; P0-02 human-blocked; [OPEN]
       policy gates untouched.
+
+66. **[COMPLETE PENDING MERGE 2026-12-26] UI/UX upgrade Batch U-3 Work Screens (branch
+    `design/ui-ux-upgrade` from U-2 `d59b58c`).** Presentation/interaction only; no route,
+    schema, procedure, auth/scope/masking/audit behavior changes; dev `bakas` untouched;
+    local only. Gradebook grid (sticky header/student, formula chip, completeness meter,
+    existing-endpoint autosave Saving…/Saved HH:MM, live preview/subtotal, inline cell
+    validation, keyboard navigation, beforeunload guard); queue/review Evidence panel and
+    decision guidance; registrar/admin table tools + mobile cards; passkey sheet progress
+    states; TOTP step indicator; advisory password strength meter; plain-language public
+    status guide/meanings; toast region, loading double-submit guard, skeleton, accessible
+    confirmation modal naming the record (browser confirm removed). Tests:
+    `WorkScreensUxTest` 7 (tests-first); `GradebookController` view-data only. Evidence: 52
+    axe-core audits all 0/0; before/after 14 work screens ×1280/390; interaction log
+    (gradebook edit/autosave, table tools, confirm modal record, password meter) in
+    `C:\laragon\tmp\bakas-ui-redesign-evidence\`. Gate: build exit 0; full suite 330 passed
+    / 5143 assertions exit 0 (baseline 323/4977; +7/+166); composer audit exit 0; npm audit
+    0; pint --test exit 0; RouteInventoryTest 4/1511; bakas_test restored 18/27/26 appender
+    0; boundary Msg 229. No merge/push.
+    - Deferred: P0-02 passkey ceremony human-blocked; manual screen-reader audit; load
+      testing; [OPEN] policy gates untouched; final merge/push awaits approval.

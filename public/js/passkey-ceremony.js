@@ -105,6 +105,25 @@
         if (target) {
             target.textContent = message;
         }
+        var sheet = document.querySelector('[data-passkey-step-up-container]')
+            || (container && container.closest ? container.closest('[data-passkey-step-up-container]') : null);
+        if (sheet) {
+            var state = 'idle';
+            if (/Requesting|Waiting/i.test(message)) {
+                state = 'waiting';
+            } else if (/Verifying|Registering/i.test(message)) {
+                state = 'verifying';
+            } else if (/verified|Completing/i.test(message)) {
+                state = 'complete';
+            } else if (/cancelled|failed|did not complete|No pending|requires a secure context|unavailable/i.test(message)) {
+                state = 'error';
+            }
+            sheet.setAttribute('data-passkey-progress-state', state);
+            var skeleton = sheet.querySelector('[data-passkey-skeleton]');
+            if (skeleton) {
+                skeleton.hidden = !(state === 'waiting' || state === 'verifying');
+            }
+        }
     }
 
     function supportError() {
@@ -240,6 +259,7 @@
                     if (!credential) {
                         return null;
                     }
+                    setStatus(container, 'Verifying passkey…');
                     return jsonFetch(button.getAttribute('data-confirm-url'), {
                         credential: credentialToJSON(credential),
                     }, container);

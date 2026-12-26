@@ -16,10 +16,18 @@
                 'superseded' => 'clock',
                 default => 'circle-x',
             };
+            $statusMeaning = match ($statusKey ?? 'invalid') {
+                'valid' => 'This slip was issued by BAKAS and has not been superseded or revoked.',
+                'superseded' => 'A newer slip has replaced this one for the same term; check the latest slip instead.',
+                'revoked' => 'The Registrar revoked this slip, so it is no longer valid.',
+                default => 'This code does not match a grade slip issued by BAKAS.',
+            };
         @endphp
         <p role="status" class="status-{{ $statusKey ?? 'invalid' }}"><x-icon :name="$statusIcon" :size="24" /><span>{{ $statusLabel }}</span></p>
+        <p class="status-meaning" data-status-meaning>{{ $statusMeaning }}</p>
 
         <p class="note">This page never displays names, student numbers, or grades.</p>
+        <p class="note">Optional comparison checks printed subject codes and grades without showing or storing them here.</p>
 
         @if ($token !== null && $canCompare)
             <form method="POST" action="{{ route('slips.verify.compare', ['token' => $token]) }}">
