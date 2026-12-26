@@ -62,7 +62,7 @@
                         <td>{{ $slip->student_name }} ({{ $slip->student_number ?? '—' }})</td>
                         <td>{{ $slip->term_code }}</td>
                         <td>{{ $slip->version_no }}</td>
-                        <td>{{ $slip->slip_status }}</td>
+                        <td><x-status-badge kind="slip_status" :value="$slip->slip_status" /></td>
                         <td>{{ $slip->issued_at_utc }}</td>
                         <td>
                             {{ $slip->revoked_at_utc ?? '—' }}
@@ -74,7 +74,7 @@
                             <p><a href="{{ route('registrar.slips.pdf', $slip->grade_slip_id) }}">PDF</a></p>
 
                             @if ($slip->slip_status === 'VALID')
-                                <form method="POST" action="{{ route('registrar.slips.revoke', $slip->grade_slip_id) }}">
+                                <form method="POST" action="{{ route('registrar.slips.revoke', $slip->grade_slip_id) }}" data-confirm="Revoke this grade slip? Its public verification link will no longer show it as valid.">
                                     @csrf
 
                                     <label for="reason_{{ $slip->grade_slip_id }}">Revocation reason</label>
@@ -82,7 +82,7 @@
 
                                     <p class="note">Requires passkey step-up</p>
 
-                                    <button type="submit">Revoke</button>
+                                    <button type="submit" class="button-danger">Revoke</button>
                                 </form>
                             @endif
                         </td>

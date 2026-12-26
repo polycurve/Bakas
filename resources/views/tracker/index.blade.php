@@ -32,12 +32,12 @@
                 <tbody>
                     @foreach ($sections as $section)
                         <tr>
-                            <td>{{ $section->section_code }} ({{ $section->section_status }})</td>
+                            <td>{{ $section->section_code }} <x-status-badge kind="section_status" :value="$section->section_status" /></td>
                             <td>{{ $section->subject_code }} / {{ $section->term_code }}</td>
                             <td>{{ $section->instructor_name }}</td>
                             <td>{{ $section->grade_submission_deadline_utc }}</td>
                             <td>{{ $section->late_change_cutoff_utc }}</td>
-                            <td>{{ $section->deadline_status }}</td>
+                            <td><x-status-badge kind="deadline_status" :value="$section->deadline_status" /></td>
                             <td>{{ $section->enrolled_count }} / {{ $section->draft_count }} / {{ $section->submitted_count }}</td>
                             <td>{{ $section->inc_count }} / {{ $section->dr_count }}</td>
                             <td>
@@ -86,7 +86,7 @@
                         <tr>
                             <td>{{ $entry->student_name }} ({{ $entry->student_number ?? '—' }})</td>
                             <td>{{ $entry->subject_code }} / {{ $entry->section_code }} / {{ $entry->term_code }}</td>
-                            <td>{{ $entry->entry_state }}</td>
+                            <td><x-status-badge kind="entry_state" :value="$entry->entry_state" /></td>
                             <td>{{ $entry->submitted_at_utc ?? '—' }}</td>
                             <td>{{ $entry->grade_submission_deadline_utc }}</td>
                         </tr>

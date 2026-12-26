@@ -31,8 +31,8 @@
                     @foreach ($enrollments as $enrollment)
                         <tr>
                             <td>{{ $enrollment->display_name }} ({{ $enrollment->student_number ?? '—' }})</td>
-                            <td>{{ $enrollment->entry_state ?? '—' }}</td>
-                            <td>{{ $enrollment->mark_type ?? '—' }}</td>
+                            <td>@if ($enrollment->entry_state) <x-status-badge kind="entry_state" :value="$enrollment->entry_state" /> @else — @endif</td>
+                            <td>@if ($enrollment->mark_type) <x-status-badge kind="mark_type" :value="$enrollment->mark_type" /> @else — @endif</td>
                             <td>{{ $enrollment->percentage_raw ?? '—' }}</td>
                             <td>{{ $enrollment->percentage_normalized ?? '—' }}</td>
                             <td>{{ $enrollment->seait_grade ?? '—' }}</td>
@@ -45,9 +45,9 @@
 
                                         <label for="mark_type_{{ $enrollment->enrollment_id }}">Mark type</label>
                                         <select id="mark_type_{{ $enrollment->enrollment_id }}" name="mark_type">
-                                            <option value="NUMERIC" {{ old('mark_type', $enrollment->mark_type ?? 'NUMERIC') === 'NUMERIC' ? 'selected' : '' }}>NUMERIC</option>
-                                            <option value="INC" {{ old('mark_type', $enrollment->mark_type ?? 'NUMERIC') === 'INC' ? 'selected' : '' }}>INC</option>
-                                            <option value="DR" {{ old('mark_type', $enrollment->mark_type ?? 'NUMERIC') === 'DR' ? 'selected' : '' }}>DR</option>
+                                            <option value="NUMERIC" {{ old('mark_type', $enrollment->mark_type ?? 'NUMERIC') === 'NUMERIC' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'NUMERIC') }}</option>
+                                            <option value="INC" {{ old('mark_type', $enrollment->mark_type ?? 'NUMERIC') === 'INC' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'INC') }}</option>
+                                            <option value="DR" {{ old('mark_type', $enrollment->mark_type ?? 'NUMERIC') === 'DR' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'DR') }}</option>
                                         </select>
 
                                         @foreach ($activeFormula->components as $component)
@@ -64,7 +64,7 @@
                                         <button type="submit">Save draft</button>
                                     </form>
                                 @elseif ($enrollment->entry_state !== null)
-                                    <span>Locked ({{ $enrollment->entry_state }})</span>
+                                    <span>Locked <x-status-badge kind="entry_state" :value="$enrollment->entry_state" /></span>
 
                                     @if (in_array($enrollment->entry_state, ['SUBMITTED', 'FINAL'], true) && $enrollment->grade_entry_id)
                                         <details>
@@ -75,10 +75,10 @@
 
                                                 <label for="reason_code_{{ $enrollment->enrollment_id }}">Reason code</label>
                                                 <select id="reason_code_{{ $enrollment->enrollment_id }}" name="reason_code" required>
-                                                    <option value="COMPUTATION_ERROR" {{ old('reason_code') === 'COMPUTATION_ERROR' ? 'selected' : '' }}>COMPUTATION_ERROR</option>
-                                                    <option value="MISSING_COMPONENT" {{ old('reason_code') === 'MISSING_COMPONENT' ? 'selected' : '' }}>MISSING_COMPONENT</option>
-                                                    <option value="CLERICAL_ERROR" {{ old('reason_code') === 'CLERICAL_ERROR' ? 'selected' : '' }}>CLERICAL_ERROR</option>
-                                                    <option value="OTHER" {{ old('reason_code') === 'OTHER' ? 'selected' : '' }}>OTHER</option>
+                                                    <option value="COMPUTATION_ERROR" {{ old('reason_code') === 'COMPUTATION_ERROR' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'COMPUTATION_ERROR') }}</option>
+                                                    <option value="MISSING_COMPONENT" {{ old('reason_code') === 'MISSING_COMPONENT' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'MISSING_COMPONENT') }}</option>
+                                                    <option value="CLERICAL_ERROR" {{ old('reason_code') === 'CLERICAL_ERROR' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'CLERICAL_ERROR') }}</option>
+                                                    <option value="OTHER" {{ old('reason_code') === 'OTHER' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'OTHER') }}</option>
                                                 </select>
 
                                                 <label for="reason_text_{{ $enrollment->enrollment_id }}">Reason</label>
@@ -92,9 +92,9 @@
 
                                                 <label for="mark_type_{{ $enrollment->enrollment_id }}">Proposed mark type</label>
                                                 <select id="mark_type_{{ $enrollment->enrollment_id }}" name="mark_type" required>
-                                                    <option value="NUMERIC" {{ old('mark_type', 'NUMERIC') === 'NUMERIC' ? 'selected' : '' }}>NUMERIC</option>
-                                                    <option value="INC" {{ old('mark_type') === 'INC' ? 'selected' : '' }}>INC</option>
-                                                    <option value="DR" {{ old('mark_type') === 'DR' ? 'selected' : '' }}>DR</option>
+                                                    <option value="NUMERIC" {{ old('mark_type', 'NUMERIC') === 'NUMERIC' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'NUMERIC') }}</option>
+                                                    <option value="INC" {{ old('mark_type') === 'INC' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'INC') }}</option>
+                                                    <option value="DR" {{ old('mark_type') === 'DR' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'DR') }}</option>
                                                 </select>
 
                                                 @if ($activeFormula)

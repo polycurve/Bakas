@@ -20,7 +20,7 @@
                 @foreach ($events as $event)
                     <tr>
                         <td>{{ $event->sequence_no }}</td>
-                        <td>{{ $event->event_type }}</td>
+                        <td><x-status-badge kind="event_type" :value="$event->event_type" /></td>
                         <td>{{ $event->recorded_at_utc }}</td>
                     </tr>
                 @endforeach

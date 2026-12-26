@@ -195,6 +195,6 @@ class DraftGradeVisibilityTest extends TestCase
         $this->actingAs($ctx['student'])->withSession($this->activeSession())
             ->get('/student/slips')
             ->assertOk()
-            ->assertSee('VALID');
+            ->assertSeeText('Valid');
     }
 }

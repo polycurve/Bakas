@@ -29,12 +29,12 @@
                     <tr>
                         <td>{{ $r->student_name }} ({{ $r->student_number ?? '—' }})</td>
                         <td>{{ $r->subject_code }} {{ $r->section_code }} — {{ $r->term_code }}</td>
-                        <td>{{ $r->route_type }}</td>
-                        <td>{{ $r->request_status }}</td>
+                        <td><x-status-badge kind="route" :value="$r->route_type" /></td>
+                        <td><x-status-badge kind="change_status" :value="$r->request_status" /></td>
                         <td>{{ $r->requested_at_utc }}</td>
                         <td>
-                            {{ $r->old_mark_type }} {{ $r->old_grade ?? $r->old_percentage_normalized ?? '' }} →
-                            {{ $r->proposed_mark_type }} {{ $r->proposed_grade ?? $r->proposed_percentage_normalized ?? '' }}
+                            <x-status-badge kind="mark_type" :value="$r->old_mark_type" /> {{ $r->old_grade ?? $r->old_percentage_normalized ?? '' }} →
+                            <x-status-badge kind="mark_type" :value="$r->proposed_mark_type" /> {{ $r->proposed_grade ?? $r->proposed_percentage_normalized ?? '' }}
                         </td>
                         <td>
                             <p><a href="{{ route('changes.show', $r->change_request_id) }}">View</a></p>
@@ -45,7 +45,7 @@
                                 <label for="decision_{{ $r->change_request_id }}">Decision</label>
                                 <select id="decision_{{ $r->change_request_id }}" name="decision" required>
                                     @foreach ($decisions as $d)
-                                        <option value="{{ $d }}">{{ $d }}</option>
+                                        <option value="{{ $d }}">{{ \App\Support\Ui\StatusCatalog::label('decision_option', $d) }}</option>
                                     @endforeach
                                 </select>
 

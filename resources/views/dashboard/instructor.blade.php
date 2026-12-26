@@ -39,7 +39,7 @@
                         <td>{{ $section->term_code }}</td>
                         <td>{{ $section->subject_code }} — {{ $section->subject_title }}</td>
                         <td>{{ $section->section_code }}</td>
-                        <td>{{ $section->section_status }}</td>
+                        <td><x-status-badge kind="section_status" :value="$section->section_status" /></td>
                         <td>{{ str_replace(' ', 'T', substr((string) $section->grade_submission_deadline_utc, 0, 16)) }}</td>
                         <td>{{ $section->enrolled_count }}</td>
                         <td>{{ $section->draft_count }}</td>

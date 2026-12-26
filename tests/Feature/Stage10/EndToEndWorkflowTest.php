@@ -330,9 +330,9 @@ class EndToEndWorkflowTest extends TestCase
         $this->actingAs($student)->withSession($this->activeSession())
             ->get('/student/grades/'.$entryId.'/history')
             ->assertOk()
-            ->assertSee('GRADE_SUBMITTED')
-            ->assertSee('GRADE_CHANGE_APPROVED')
-            ->assertSee('GRADE_CHANGE_APPLIED');
+            ->assertSeeText('Grade submitted')
+            ->assertSeeText('Grade change approved')
+            ->assertSeeText('Grade change applied');
 
         // 8. Registrar issues a slip (HTTP PDF stream) and a token-bearing slip for
         //    public minimal-disclosure verification.

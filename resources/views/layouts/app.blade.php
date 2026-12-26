@@ -56,6 +56,13 @@
         .stat-card { border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1rem; background: var(--surface); }
         .stat-value { display: block; font-size: 1.6rem; font-weight: 700; line-height: 1.2; color: var(--ink-900); font-variant-numeric: tabular-nums; }
         .stat-label { display: block; margin-top: 0.25rem; font-size: 0.85rem; color: var(--muted-700); }
+        .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 6px; font-size: 0.8rem; font-weight: 600; line-height: 1.4; border: 1px solid var(--border); background: var(--page-bg); color: var(--muted-700); white-space: nowrap; }
+        .badge--success { background: var(--status-bg); color: var(--brand-800); border-color: var(--brand-700); }
+        .badge--info { background: #EEF3F0; color: var(--ink-900); border-color: var(--control-border); }
+        .badge--warning { background: var(--warning-700); color: var(--warning-text); border-color: var(--warning-700); }
+        .badge--danger { background: var(--error-bg); color: var(--danger-700); border-color: var(--danger-700); }
+        .skip-link { position: absolute; left: -9999px; top: 0; z-index: 100; padding: 0.6rem 1rem; background: var(--brand-900); color: #ffffff; text-decoration: none; font-weight: 600; border-radius: 0 0 6px 0; }
+        .skip-link:focus { left: 0; outline: 2px solid #ffffff; outline-offset: -4px; }
         h1 { font-size: 1.4rem; margin: 0 0 1rem 0; font-weight: 600; color: var(--ink-900); }
         h2 { font-size: 1.1rem; margin: 0 0 1rem 0; font-weight: 600; color: var(--ink-900); }
         p { margin: 0 0 1rem 0; color: var(--text); }
@@ -82,6 +89,8 @@
             margin-top: 1.25rem; padding: 0.6rem 1rem; font-size: 1rem; font-weight: 600; color: #ffffff; background: var(--brand-700); border: none; border-radius: 6px; cursor: pointer;
         }
         button[type="submit"]:hover { background: var(--brand-800); }
+        button[type="submit"].button-danger { background: var(--danger-700); }
+        button[type="submit"].button-danger:hover { background: #8F1C13; }
         table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
         th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border); font-size: 0.9rem; vertical-align: top; }
         th { font-weight: 600; background: #EEF3F0; color: var(--ink-900); }
@@ -111,6 +120,8 @@
     </style>
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
     <div class="shell">
         <aside class="sidebar">
             <div>
@@ -118,43 +129,43 @@
                 <p class="shell-subtitle">Grade management &amp; verification</p>
             </div>
             <nav aria-label="Main">
-                <a href="{{ route('dashboard') }}">Dashboard</a>
-                <a href="{{ route('profile.security') }}">Account security</a>
+                <a href="{{ route('dashboard') }}"@if (request()->routeIs('dashboard')) aria-current="page"@endif>Dashboard</a>
+                <a href="{{ route('profile.security') }}"@if (request()->routeIs('profile.security', 'profile.security.*')) aria-current="page"@endif>Account security</a>
                 @if (auth()->user()->role_code === 'ADMINISTRATOR')
-                    <a href="{{ route('admin.users.index') }}">Users</a>
+                    <a href="{{ route('admin.users.index') }}"@if (request()->routeIs('admin.users.*')) aria-current="page"@endif>Users</a>
                 @endif
                 @if (auth()->user()->role_code === 'REGISTRAR')
-                    <a href="{{ route('registrar.departments.index') }}">Departments</a>
-                    <a href="{{ route('registrar.terms.index') }}">Terms</a>
-                    <a href="{{ route('registrar.subjects.index') }}">Subjects</a>
-                    <a href="{{ route('registrar.sections.index') }}">Sections</a>
-                    <a href="{{ route('registrar.changes.approved') }}">Approved corrections</a>
-                    <a href="{{ route('registrar.slips.index') }}">Grade slips</a>
-                    <a href="{{ route('registrar.ledger.verify') }}">Ledger verify</a>
-                    <a href="{{ route('registrar.deadlines.index') }}">Deadlines &amp; INC tracker</a>
+                    <a href="{{ route('registrar.departments.index') }}"@if (request()->routeIs('registrar.departments.*')) aria-current="page"@endif>Departments</a>
+                    <a href="{{ route('registrar.terms.index') }}"@if (request()->routeIs('registrar.terms.*')) aria-current="page"@endif>Terms</a>
+                    <a href="{{ route('registrar.subjects.index') }}"@if (request()->routeIs('registrar.subjects.*')) aria-current="page"@endif>Subjects</a>
+                    <a href="{{ route('registrar.sections.index') }}"@if (request()->routeIs('registrar.sections.*')) aria-current="page"@endif>Sections</a>
+                    <a href="{{ route('registrar.changes.approved') }}"@if (request()->routeIs('registrar.changes.approved')) aria-current="page"@endif>Approved corrections</a>
+                    <a href="{{ route('registrar.slips.index') }}"@if (request()->routeIs('registrar.slips.*')) aria-current="page"@endif>Grade slips</a>
+                    <a href="{{ route('registrar.ledger.verify') }}"@if (request()->routeIs('registrar.ledger.verify')) aria-current="page"@endif>Ledger verify</a>
+                    <a href="{{ route('registrar.deadlines.index') }}"@if (request()->routeIs('registrar.deadlines.index')) aria-current="page"@endif>Deadlines &amp; INC tracker</a>
                 @endif
                 @if (auth()->user()->role_code === 'AUDITOR')
-                    <a href="{{ route('auditor.ledger.verify') }}">Ledger verify</a>
-                    <a href="{{ route('auditor.security-events') }}">Security events</a>
+                    <a href="{{ route('auditor.ledger.verify') }}"@if (request()->routeIs('auditor.ledger.verify')) aria-current="page"@endif>Ledger verify</a>
+                    <a href="{{ route('auditor.security-events') }}"@if (request()->routeIs('auditor.security-events')) aria-current="page"@endif>Security events</a>
                 @endif
                 @if (auth()->user()->role_code === 'INSTRUCTOR')
-                    <a href="{{ route('instructor.sections.index') }}">My sections</a>
-                    <a href="{{ route('instructor.deadlines.index') }}">Deadlines &amp; INC tracker</a>
+                    <a href="{{ route('instructor.sections.index') }}"@if (request()->routeIs('instructor.sections.*')) aria-current="page"@endif>My sections</a>
+                    <a href="{{ route('instructor.deadlines.index') }}"@if (request()->routeIs('instructor.deadlines.index')) aria-current="page"@endif>Deadlines &amp; INC tracker</a>
                 @endif
                 @if (auth()->user()->role_code === 'STUDENT')
-                    <a href="{{ route('student.grades.index') }}">My grades</a>
-                    <a href="{{ route('student.concerns.index') }}">Concerns</a>
-                    <a href="{{ route('student.slips.index') }}">My slips</a>
-                    <a href="{{ route('student.deadlines.index') }}">Deadlines &amp; INC</a>
+                    <a href="{{ route('student.grades.index') }}"@if (request()->routeIs('student.grades.*')) aria-current="page"@endif>My grades</a>
+                    <a href="{{ route('student.concerns.index') }}"@if (request()->routeIs('student.concerns.*')) aria-current="page"@endif>Concerns</a>
+                    <a href="{{ route('student.slips.index') }}"@if (request()->routeIs('student.slips.*')) aria-current="page"@endif>My slips</a>
+                    <a href="{{ route('student.deadlines.index') }}"@if (request()->routeIs('student.deadlines.index')) aria-current="page"@endif>Deadlines &amp; INC</a>
                 @endif
                 @if (auth()->user()->role_code === 'PROGRAM_HEAD')
-                    <a href="{{ route('changes.queues.program-head') }}">Recommendations</a>
+                    <a href="{{ route('changes.queues.program-head') }}"@if (request()->routeIs('changes.queues.program-head')) aria-current="page"@endif>Recommendations</a>
                 @endif
                 @if (auth()->user()->role_code === 'COLLEGE_DEAN')
-                    <a href="{{ route('changes.queues.college-dean') }}">Change approvals</a>
+                    <a href="{{ route('changes.queues.college-dean') }}"@if (request()->routeIs('changes.queues.college-dean')) aria-current="page"@endif>Change approvals</a>
                 @endif
                 @if (auth()->user()->role_code === 'VPAA')
-                    <a href="{{ route('changes.queues.vpaa') }}">Post-deadline decisions</a>
+                    <a href="{{ route('changes.queues.vpaa') }}"@if (request()->routeIs('changes.queues.vpaa')) aria-current="page"@endif>Post-deadline decisions</a>
                 @endif
             </nav>
             <div class="sidebar-footer">
@@ -165,7 +176,7 @@
             </div>
         </aside>
 
-        <main class="wrap">
+        <main id="main-content" class="wrap" tabindex="-1">
             @if (session('status'))
                 <p role="status">{{ session('status') }}</p>
             @endif
@@ -183,6 +194,17 @@
             @yield('content')
         </main>
     </div>
+
+    <script>
+        document.addEventListener('submit', function (event) {
+            var form = event.target;
+            var message = form instanceof HTMLFormElement ? form.getAttribute('data-confirm') : null;
+
+            if (message && !window.confirm(message)) {
+                event.preventDefault();
+            }
+        });
+    </script>
 
     @stack('scripts')
 </body>

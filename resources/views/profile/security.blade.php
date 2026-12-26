@@ -5,7 +5,7 @@
 @section('content')
     <h1>Account security</h1>
 
-    <p>Signed in as {{ $user->display_name }} ({{ $user->email }}) — role {{ $user->role_code }}.</p>
+    <p>Signed in as {{ $user->display_name }} ({{ $user->email }}) — role <x-status-badge kind="role" :value="$user->role_code" />.</p>
 
     <section class="panel" aria-labelledby="change-password-heading">
         <h2 id="change-password-heading">Change password</h2>
@@ -39,13 +39,13 @@
             </ul>
         @endif
 
-        <form method="POST" action="{{ route('profile.security.recovery-codes.rotate') }}">
+        <form method="POST" action="{{ route('profile.security.recovery-codes.rotate') }}" data-confirm="Rotate recovery codes? All existing recovery codes will stop working immediately.">
             @csrf
 
             <label for="recovery_current_password">Current password</label>
             <input id="recovery_current_password" name="current_password" type="password" autocomplete="current-password" required>
 
-            <button type="submit">Rotate recovery codes</button>
+            <button type="submit" class="button-danger">Rotate recovery codes</button>
             <p class="note">Rotating replaces all existing recovery codes; previously issued codes stop working immediately.</p>
         </form>
     </section>
@@ -57,14 +57,14 @@
             @if ($user->two_factor_confirmed_at)
                 <p>TOTP is enabled.</p>
 
-                <form method="POST" action="{{ route('profile.security.totp.destroy') }}">
+                <form method="POST" action="{{ route('profile.security.totp.destroy') }}" data-confirm="Disable two-factor authentication for this account?">
                     @csrf
                     @method('DELETE')
 
                     <label for="totp_current_password">Current password</label>
                     <input id="totp_current_password" name="current_password" type="password" autocomplete="current-password" required>
 
-                    <button type="submit">Disable TOTP</button>
+                    <button type="submit" class="button-danger">Disable TOTP</button>
                 </form>
             @elseif (session('totp_enrollment_secret'))
                 @if (session('totp_enrollment_qr'))
@@ -131,10 +131,10 @@
                                 <td>{{ $passkey->name }}</td>
                                 <td>{{ $passkey->created_at }}</td>
                                 <td>
-                                    <form method="POST" action="{{ route('profile.security.passkeys.destroy', $passkey) }}">
+                                    <form method="POST" action="{{ route('profile.security.passkeys.destroy', $passkey->id) }}" data-confirm="Remove this passkey? Protected actions will require another registered passkey.">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit">Remove</button>
+                                        <button type="submit" class="button-danger">Remove</button>
                                     </form>
                                 </td>
                             </tr>

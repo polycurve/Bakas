@@ -16,16 +16,16 @@
         <dd>{{ $requesterName }}</dd>
 
         <dt>Route</dt>
-        <dd>{{ $changeRequest->route_type }}</dd>
+        <dd><x-status-badge kind="route" :value="$changeRequest->route_type" /></dd>
 
         <dt>Status</dt>
-        <dd>{{ $changeRequest->request_status }}</dd>
+        <dd><x-status-badge kind="change_status" :value="$changeRequest->request_status" /></dd>
 
         <dt>Requested at (UTC)</dt>
         <dd>{{ $changeRequest->requested_at_utc }}</dd>
 
         <dt>Reason code</dt>
-        <dd>{{ $changeRequest->reason_code }}</dd>
+        <dd><x-status-badge kind="reason_code" :value="$changeRequest->reason_code" /></dd>
 
         <dt>Reason</dt>
         <dd>{{ $changeRequest->reason_text }}</dd>
@@ -34,10 +34,10 @@
         <dd>{{ $changeRequest->evidence_reference ?? '—' }}</dd>
 
         <dt>Old mark</dt>
-        <dd>{{ $changeRequest->old_mark_type }} {{ $changeRequest->old_percentage_normalized ?? '—' }} / grade {{ $changeRequest->old_grade ?? '—' }}</dd>
+        <dd><x-status-badge kind="mark_type" :value="$changeRequest->old_mark_type" /> {{ $changeRequest->old_percentage_normalized ?? '—' }} / grade {{ $changeRequest->old_grade ?? '—' }}</dd>
 
         <dt>Proposed mark</dt>
-        <dd>{{ $changeRequest->proposed_mark_type }} {{ $changeRequest->proposed_percentage_normalized ?? '—' }} / grade {{ $changeRequest->proposed_grade ?? '—' }}</dd>
+        <dd><x-status-badge kind="mark_type" :value="$changeRequest->proposed_mark_type" /> {{ $changeRequest->proposed_percentage_normalized ?? '—' }} / grade {{ $changeRequest->proposed_grade ?? '—' }}</dd>
 
         <dt>Applied at (UTC)</dt>
         <dd>{{ $changeRequest->applied_at_utc ?? '—' }}</dd>
@@ -63,8 +63,8 @@
                 @foreach ($approvals as $approval)
                     <tr>
                         <td>{{ $approval->step_no }}</td>
-                        <td>{{ $approval->required_role_code }}</td>
-                        <td>{{ $approval->decision }}</td>
+                        <td><x-status-badge kind="role" :value="$approval->required_role_code" /></td>
+                        <td><x-status-badge kind="decision" :value="$approval->decision" /></td>
                         <td>{{ $approval->decided_by_name }}</td>
                         <td>{{ $approval->decision_reason }}</td>
                         <td>{{ $approval->decided_at_utc }}</td>

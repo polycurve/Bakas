@@ -17,7 +17,7 @@
         <label for="role_code">Role</label>
         <select id="role_code" name="role_code" required>
             @foreach (['INSTRUCTOR', 'PROGRAM_HEAD', 'COLLEGE_DEAN', 'VPAA', 'REGISTRAR', 'STUDENT', 'AUDITOR'] as $role)
-                <option value="{{ $role }}" @selected(old('role_code') === $role)>{{ $role }}</option>
+                <option value="{{ $role }}" @selected(old('role_code') === $role)>{{ \App\Support\Ui\StatusCatalog::label('role', $role) }}</option>
             @endforeach
         </select>
         <p class="note">Administrator accounts are bootstrap-only and cannot be created here.</p>

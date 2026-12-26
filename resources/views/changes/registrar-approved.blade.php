@@ -30,8 +30,8 @@
                     <tr>
                         <td>{{ $r->student_name }} ({{ $r->student_number ?? '—' }})</td>
                         <td>{{ $r->subject_code }} {{ $r->section_code }} — {{ $r->term_code }}</td>
-                        <td>{{ $r->route_type }}</td>
-                        <td>{{ $r->proposed_mark_type }} {{ $r->proposed_grade ?? $r->proposed_percentage_normalized ?? '' }}</td>
+                        <td><x-status-badge kind="route" :value="$r->route_type" /></td>
+                        <td><x-status-badge kind="mark_type" :value="$r->proposed_mark_type" /> {{ $r->proposed_grade ?? $r->proposed_percentage_normalized ?? '' }}</td>
                         <td>{{ $r->requested_at_utc }}</td>
                         <td>
                             <p><a href="{{ route('changes.show', $r->change_request_id) }}">View</a></p>

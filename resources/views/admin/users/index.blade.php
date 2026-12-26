@@ -33,9 +33,9 @@
                     <tr>
                         <td>{{ $user->display_name }}</td>
                         <td>{{ $user->email }}</td>
-                        <td>{{ $user->role_code }}</td>
-                        <td>{{ $user->is_active ? 'Yes' : 'No' }}</td>
-                        <td>{{ $user->must_change_password ? 'Yes' : 'No' }}</td>
+                        <td><x-status-badge kind="role" :value="$user->role_code" /></td>
+                        <td><x-status-badge kind="active" :value="$user->is_active ? 'ACTIVE' : 'INACTIVE'" /></td>
+                        <td><x-status-badge kind="password_change" :value="$user->must_change_password ? 'REQUIRED' : 'NOT_REQUIRED'" /></td>
                         <td>{{ $user->student_number ?? '—' }}</td>
                         <td><a href="{{ route('admin.users.show', $user) }}">View</a></td>
                     </tr>

@@ -50,7 +50,7 @@
                     <td>{{ $grade['subject_code'] }}</td>
                     <td>{{ $grade['subject_title'] }}</td>
                     <td>{{ $grade['units'] }}</td>
-                    <td>{{ $grade['mark_type'] }}</td>
+                    <td>{{ \App\Support\Ui\StatusCatalog::label('mark_type', $grade['mark_type']) }}</td>
                     <td>{{ ($grade['mark_type'] === 'NUMERIC') ? ($grade['percentage_normalized'] ?? '—') : '—' }}</td>
                     <td>{{ ($grade['mark_type'] === 'NUMERIC') ? ($grade['seait_grade'] ?? '—') : '—' }}</td>
                 </tr>

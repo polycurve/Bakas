@@ -27,20 +27,20 @@
 
         <label for="is_academic">Academic</label>
         <select id="is_academic" name="is_academic" required>
-            <option value="1" {{ old('is_academic') === null || old('is_academic') === '1' ? 'selected' : '' }}>1 Yes</option>
-            <option value="0" {{ old('is_academic') === '0' ? 'selected' : '' }}>0 No</option>
+            <option value="1" {{ old('is_academic') === null || old('is_academic') === '1' ? 'selected' : '' }}>Yes</option>
+            <option value="0" {{ old('is_academic') === '0' ? 'selected' : '' }}>No</option>
         </select>
 
         <label for="includes_in_gwa">In GWA</label>
         <select id="includes_in_gwa" name="includes_in_gwa" required>
-            <option value="1" {{ old('includes_in_gwa') === null || old('includes_in_gwa') === '1' ? 'selected' : '' }}>1 Yes</option>
-            <option value="0" {{ old('includes_in_gwa') === '0' ? 'selected' : '' }}>0 No</option>
+            <option value="1" {{ old('includes_in_gwa') === null || old('includes_in_gwa') === '1' ? 'selected' : '' }}>Yes</option>
+            <option value="0" {{ old('includes_in_gwa') === '0' ? 'selected' : '' }}>No</option>
         </select>
 
         <label for="is_active">Active</label>
         <select id="is_active" name="is_active" required>
-            <option value="1" {{ old('is_active') === null || old('is_active') === '1' ? 'selected' : '' }}>1 Yes</option>
-            <option value="0" {{ old('is_active') === '0' ? 'selected' : '' }}>0 No</option>
+            <option value="1" {{ old('is_active') === null || old('is_active') === '1' ? 'selected' : '' }}>Active</option>
+            <option value="0" {{ old('is_active') === '0' ? 'selected' : '' }}>Inactive</option>
         </select>
 
         <button type="submit">Add subject</button>
@@ -89,20 +89,20 @@
 
                             <label for="is_academic_{{ $subject->subject_id }}">Academic</label>
                             <select id="is_academic_{{ $subject->subject_id }}" name="is_academic" required>
-                                <option value="1" {{ old('is_academic', $subject->is_academic) == 1 ? 'selected' : '' }}>1 Yes</option>
-                                <option value="0" {{ old('is_academic', $subject->is_academic) == 0 ? 'selected' : '' }}>0 No</option>
+                                <option value="1" {{ old('is_academic', $subject->is_academic) == 1 ? 'selected' : '' }}>Yes</option>
+                                <option value="0" {{ old('is_academic', $subject->is_academic) == 0 ? 'selected' : '' }}>No</option>
                             </select>
 
                             <label for="includes_in_gwa_{{ $subject->subject_id }}">In GWA</label>
                             <select id="includes_in_gwa_{{ $subject->subject_id }}" name="includes_in_gwa" required>
-                                <option value="1" {{ old('includes_in_gwa', $subject->includes_in_gwa) == 1 ? 'selected' : '' }}>1 Yes</option>
-                                <option value="0" {{ old('includes_in_gwa', $subject->includes_in_gwa) == 0 ? 'selected' : '' }}>0 No</option>
+                                <option value="1" {{ old('includes_in_gwa', $subject->includes_in_gwa) == 1 ? 'selected' : '' }}>Yes</option>
+                                <option value="0" {{ old('includes_in_gwa', $subject->includes_in_gwa) == 0 ? 'selected' : '' }}>No</option>
                             </select>
 
                             <label for="is_active_{{ $subject->subject_id }}">Active</label>
                             <select id="is_active_{{ $subject->subject_id }}" name="is_active" required>
-                                <option value="1" {{ old('is_active', $subject->is_active) == 1 ? 'selected' : '' }}>1 Yes</option>
-                                <option value="0" {{ old('is_active', $subject->is_active) == 0 ? 'selected' : '' }}>0 No</option>
+                                <option value="1" {{ old('is_active', $subject->is_active) == 1 ? 'selected' : '' }}>Active</option>
+                                <option value="0" {{ old('is_active', $subject->is_active) == 0 ? 'selected' : '' }}>Inactive</option>
                             </select>
 
                             <button type="submit">Save</button>
@@ -111,7 +111,7 @@
                     <td>{{ $subject->units }}</td>
                     <td>{{ $subject->is_academic ? 'Yes' : 'No' }}</td>
                     <td>{{ $subject->includes_in_gwa ? 'Yes' : 'No' }}</td>
-                    <td>{{ $subject->is_active ? 'Yes' : 'No' }}</td>
+                    <td><x-status-badge kind="active" :value="$subject->is_active ? 'ACTIVE' : 'INACTIVE'" /></td>
                 </tr>
             @endforeach
         </tbody>

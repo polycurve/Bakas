@@ -25,9 +25,9 @@
 
         <label for="term_status">Status</label>
         <select id="term_status" name="term_status" required>
-            <option value="DRAFT" @selected(old('term_status') === 'DRAFT')>DRAFT</option>
-            <option value="ACTIVE" @selected(old('term_status') === 'ACTIVE')>ACTIVE</option>
-            <option value="CLOSED" @selected(old('term_status') === 'CLOSED')>CLOSED</option>
+            <option value="DRAFT" @selected(old('term_status') === 'DRAFT')>{{ \App\Support\Ui\StatusCatalog::label('term_status', 'DRAFT') }}</option>
+            <option value="ACTIVE" @selected(old('term_status') === 'ACTIVE')>{{ \App\Support\Ui\StatusCatalog::label('term_status', 'ACTIVE') }}</option>
+            <option value="CLOSED" @selected(old('term_status') === 'CLOSED')>{{ \App\Support\Ui\StatusCatalog::label('term_status', 'CLOSED') }}</option>
         </select>
 
         <button type="submit">Add term</button>
@@ -53,6 +53,8 @@
                     <td>{{ date('Y-m-d', strtotime($term->starts_on)) }}</td>
                     <td>{{ date('Y-m-d', strtotime($term->ends_on)) }}</td>
                     <td>
+                        <p><x-status-badge kind="term_status" :value="$term->term_status" /></p>
+
                         <form method="POST" action="{{ route('registrar.terms.update', $term->term_id) }}">
                             @method('PATCH')
                             @csrf
@@ -71,9 +73,9 @@
 
                             <label for="term_status_{{ $term->term_id }}">Status</label>
                             <select id="term_status_{{ $term->term_id }}" name="term_status" required>
-                                <option value="DRAFT" @selected(old('term_status', $term->term_status) === 'DRAFT')>DRAFT</option>
-                                <option value="ACTIVE" @selected(old('term_status', $term->term_status) === 'ACTIVE')>ACTIVE</option>
-                                <option value="CLOSED" @selected(old('term_status', $term->term_status) === 'CLOSED')>CLOSED</option>
+                                <option value="DRAFT" @selected(old('term_status', $term->term_status) === 'DRAFT')>{{ \App\Support\Ui\StatusCatalog::label('term_status', 'DRAFT') }}</option>
+                                <option value="ACTIVE" @selected(old('term_status', $term->term_status) === 'ACTIVE')>{{ \App\Support\Ui\StatusCatalog::label('term_status', 'ACTIVE') }}</option>
+                                <option value="CLOSED" @selected(old('term_status', $term->term_status) === 'CLOSED')>{{ \App\Support\Ui\StatusCatalog::label('term_status', 'CLOSED') }}</option>
                             </select>
 
                             <button type="submit">Save</button>

@@ -25,8 +25,8 @@
                         <td>{{ $entry->subject_code }} — {{ $entry->subject_title }}</td>
                         <td>{{ $entry->term_code }}</td>
                         <td>{{ $entry->section_code }}</td>
-                        <td>{{ $entry->entry_state }}</td>
-                        <td>{{ $entry->mark_type }}</td>
+                        <td><x-status-badge kind="entry_state" :value="$entry->entry_state" /></td>
+                        <td><x-status-badge kind="mark_type" :value="$entry->mark_type" /></td>
                         <td>{{ $entry->percentage_normalized ?? '—' }}</td>
                         <td>{{ $entry->seait_grade ?? '—' }}</td>
                         <td><a href="{{ route('student.grades.history', $entry->grade_entry_id) }}">History</a></td>
@@ -67,7 +67,7 @@
                     <tr>
                         <td>{{ $slip->term_code }}</td>
                         <td>{{ $slip->version_no }}</td>
-                        <td>{{ $slip->slip_status }}</td>
+                        <td><x-status-badge kind="slip_status" :value="$slip->slip_status" /></td>
                         <td>{{ $slip->issued_at_utc }}</td>
                         <td><a href="{{ route('student.slips.pdf', $slip->grade_slip_id) }}">Download PDF</a></td>
                     </tr>

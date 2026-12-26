@@ -127,7 +127,8 @@ class AuditViewsTest extends TestCase
             ->get('/auditor/security-events');
 
         $response->assertOk()
-            ->assertSee('SYNTHETIC_PROBE_EVENT')
+            ->assertSee('Synthetic probe event')
+            ->assertDontSee('SYNTHETIC_PROBE_EVENT')
             ->assertSee('192.168.10.x')
             ->assertDontSee('192.168.10.55')
             ->assertDontSee('SyntheticAgent/1.0-Secret')

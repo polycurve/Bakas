@@ -28,10 +28,10 @@
 
                                     <label for="category_{{ $enrollment->enrollment_id }}">Category</label>
                                     <select id="category_{{ $enrollment->enrollment_id }}" name="category" required>
-                                        <option value="GRADE_QUERY" {{ old('category') === 'GRADE_QUERY' ? 'selected' : '' }}>GRADE_QUERY</option>
-                                        <option value="COMPUTATION_QUERY" {{ old('category') === 'COMPUTATION_QUERY' ? 'selected' : '' }}>COMPUTATION_QUERY</option>
-                                        <option value="MISSING_GRADE" {{ old('category') === 'MISSING_GRADE' ? 'selected' : '' }}>MISSING_GRADE</option>
-                                        <option value="OTHER" {{ old('category') === 'OTHER' ? 'selected' : '' }}>OTHER</option>
+                                        <option value="GRADE_QUERY" {{ old('category') === 'GRADE_QUERY' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('concern_category', 'GRADE_QUERY') }}</option>
+                                        <option value="COMPUTATION_QUERY" {{ old('category') === 'COMPUTATION_QUERY' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('concern_category', 'COMPUTATION_QUERY') }}</option>
+                                        <option value="MISSING_GRADE" {{ old('category') === 'MISSING_GRADE' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('concern_category', 'MISSING_GRADE') }}</option>
+                                        <option value="OTHER" {{ old('category') === 'OTHER' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('concern_category', 'OTHER') }}</option>
                                     </select>
 
                                     <label for="message_{{ $enrollment->enrollment_id }}">Message</label>
@@ -68,8 +68,8 @@
                     @foreach ($tickets as $ticket)
                         <tr>
                             <td>{{ $ticket->subject_code }} {{ $ticket->section_code }}</td>
-                            <td>{{ $ticket->category }}</td>
-                            <td>{{ $ticket->ticket_status }}</td>
+                            <td><x-status-badge kind="concern_category" :value="$ticket->category" /></td>
+                            <td><x-status-badge kind="ticket_status" :value="$ticket->ticket_status" /></td>
                             <td>{{ $ticket->opened_at_utc }}</td>
                             <td>{{ $ticket->staff_response ?? '—' }}</td>
                             <td><a href="{{ route('concerns.show', $ticket->ticket_id) }}">View</a></td>

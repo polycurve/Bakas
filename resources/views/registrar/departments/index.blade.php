@@ -27,8 +27,8 @@
 
         <label for="is_active">Active</label>
         <select id="is_active" name="is_active" required>
-            <option value="1" {{ old('is_active') === null || old('is_active') === '1' ? 'selected' : '' }}>1 Active</option>
-            <option value="0" {{ old('is_active') === '0' ? 'selected' : '' }}>0 Inactive</option>
+            <option value="1" {{ old('is_active') === null || old('is_active') === '1' ? 'selected' : '' }}>Active</option>
+            <option value="0" {{ old('is_active') === '0' ? 'selected' : '' }}>Inactive</option>
         </select>
 
         <button type="submit">Add department</button>
@@ -50,7 +50,7 @@
                     <td>{{ $department->department_code }}</td>
                     <td>{{ $department->department_name }}</td>
                     <td>{{ $department->college_name }}</td>
-                    <td>{{ $department->is_active ? 'Yes' : 'No' }}</td>
+                    <td><x-status-badge kind="active" :value="$department->is_active ? 'ACTIVE' : 'INACTIVE'" /></td>
                     <td>
                         <form method="POST" action="{{ route('registrar.departments.update', $department->department_id) }}">
                             @method('PATCH')
@@ -62,8 +62,8 @@
 
                             <label for="is_active_{{ $department->department_id }}">Active</label>
                             <select name="is_active" id="is_active_{{ $department->department_id }}" required>
-                                <option value="1" {{ old('is_active') === '1' || (old('is_active') === null && $department->is_active == 1) ? 'selected' : '' }}>1 Active</option>
-                                <option value="0" {{ old('is_active') === '0' || (old('is_active') === null && $department->is_active == 0) ? 'selected' : '' }}>0 Inactive</option>
+                                <option value="1" {{ old('is_active') === '1' || (old('is_active') === null && $department->is_active == 1) ? 'selected' : '' }}>Active</option>
+                                <option value="0" {{ old('is_active') === '0' || (old('is_active') === null && $department->is_active == 0) ? 'selected' : '' }}>Inactive</option>
                             </select>
 
                             <button type="submit">Save</button>

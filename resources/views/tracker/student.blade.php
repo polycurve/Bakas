@@ -31,14 +31,14 @@
                             <td>{{ $row->subject_code }} / {{ $row->section_code }} / {{ $row->term_code }}</td>
                             <td>{{ $row->grade_submission_deadline_utc }}</td>
                             <td>{{ $row->late_change_cutoff_utc }}</td>
-                            <td>{{ $row->deadline_status }}</td>
+                            <td><x-status-badge kind="deadline_status" :value="$row->deadline_status" /></td>
                             <td>
                                 @if ($row->mark_type === null)
                                     No grade recorded yet
                                 @elseif ($row->mark_type === 'NUMERIC')
-                                    {{ $row->seait_grade ?? '—' }} ({{ $row->entry_state }})
+                                    {{ $row->seait_grade ?? '—' }} <x-status-badge kind="entry_state" :value="$row->entry_state" />
                                 @else
-                                    {{ $row->mark_type }} ({{ $row->entry_state }})
+                                    <x-status-badge kind="mark_type" :value="$row->mark_type" /> <x-status-badge kind="entry_state" :value="$row->entry_state" />
                                 @endif
                             </td>
                         </tr>
@@ -69,8 +69,8 @@
                     @foreach ($ownIncomplete as $entry)
                         <tr>
                             <td>{{ $entry->subject_code }} / {{ $entry->section_code }}</td>
-                            <td>{{ $entry->mark_type }}</td>
-                            <td>{{ $entry->entry_state }}</td>
+                            <td><x-status-badge kind="mark_type" :value="$entry->mark_type" /></td>
+                            <td><x-status-badge kind="entry_state" :value="$entry->entry_state" /></td>
                             <td>{{ $entry->submitted_at_utc ?? '—' }}</td>
                             <td>{{ $entry->grade_submission_deadline_utc }}</td>
                         </tr>

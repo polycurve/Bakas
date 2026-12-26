@@ -27,7 +27,7 @@
                     <tr>
                         <td>{{ $slip->term_code }}</td>
                         <td>{{ $slip->version_no }}</td>
-                        <td>{{ $slip->slip_status }}</td>
+                        <td><x-status-badge kind="slip_status" :value="$slip->slip_status" /></td>
                         <td>{{ $slip->issued_at_utc }}</td>
                         <td><a href="{{ route('student.slips.pdf', $slip->grade_slip_id) }}">Download PDF</a></td>
                     </tr>

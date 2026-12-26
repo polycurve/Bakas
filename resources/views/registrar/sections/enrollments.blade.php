@@ -24,10 +24,10 @@
 
         <label for="enrollment_status">Enrollment status</label>
         <select id="enrollment_status" name="enrollment_status" required>
-            <option value="ENROLLED" @selected(old('enrollment_status') === 'ENROLLED')>ENROLLED</option>
-            <option value="DROPPED" @selected(old('enrollment_status') === 'DROPPED')>DROPPED</option>
-            <option value="WITHDRAWN" @selected(old('enrollment_status') === 'WITHDRAWN')>WITHDRAWN</option>
-            <option value="COMPLETED" @selected(old('enrollment_status') === 'COMPLETED')>COMPLETED</option>
+            <option value="ENROLLED" @selected(old('enrollment_status') === 'ENROLLED')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'ENROLLED') }}</option>
+            <option value="DROPPED" @selected(old('enrollment_status') === 'DROPPED')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'DROPPED') }}</option>
+            <option value="WITHDRAWN" @selected(old('enrollment_status') === 'WITHDRAWN')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'WITHDRAWN') }}</option>
+            <option value="COMPLETED" @selected(old('enrollment_status') === 'COMPLETED')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'COMPLETED') }}</option>
         </select>
 
         <button type="submit">Add to roster</button>
@@ -48,7 +48,7 @@
                 <tr>
                     <td>{{ $enrollment->display_name }}</td>
                     <td>{{ $enrollment->student_number ?? '—' }}</td>
-                    <td>{{ $enrollment->enrollment_status }}</td>
+                    <td><x-status-badge kind="enrollment_status" :value="$enrollment->enrollment_status" /></td>
                     <td>{{ $enrollment->enrolled_at_utc !== null ? str_replace(' ', 'T', substr((string) $enrollment->enrolled_at_utc, 0, 16)) : '—' }}</td>
                     <td>
                         <form method="POST" action="{{ route('registrar.sections.enrollments.update', [$section->section_id, $enrollment->enrollment_id]) }}">
@@ -57,10 +57,10 @@
 
                             <label for="enrollment_status_{{ $enrollment->enrollment_id }}">Status</label>
                             <select id="enrollment_status_{{ $enrollment->enrollment_id }}" name="enrollment_status" required>
-                                <option value="ENROLLED" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'ENROLLED')>ENROLLED</option>
-                                <option value="DROPPED" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'DROPPED')>DROPPED</option>
-                                <option value="WITHDRAWN" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'WITHDRAWN')>WITHDRAWN</option>
-                                <option value="COMPLETED" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'COMPLETED')>COMPLETED</option>
+                                <option value="ENROLLED" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'ENROLLED')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'ENROLLED') }}</option>
+                                <option value="DROPPED" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'DROPPED')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'DROPPED') }}</option>
+                                <option value="WITHDRAWN" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'WITHDRAWN')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'WITHDRAWN') }}</option>
+                                <option value="COMPLETED" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'COMPLETED')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'COMPLETED') }}</option>
                             </select>
 
                             <button type="submit">Update</button>

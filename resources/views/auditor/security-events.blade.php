@@ -28,10 +28,19 @@
                 @foreach ($events as $event)
                     <tr>
                         <td>{{ $event->occurred_at_utc }}</td>
-                        <td>{{ $event->event_category }}</td>
-                        <td>{{ $event->event_name }}</td>
-                        <td>{{ $event->target_type ?? '—' }}{{ $event->target_id ? ' #'.$event->target_id : '' }}</td>
-                        <td>{{ $event->result }}</td>
+                        <td><x-status-badge kind="audit_category" :value="$event->event_category" /></td>
+                        <td>{{ \App\Support\Ui\StatusCatalog::label('audit_event', $event->event_name) }}</td>
+                        <td>
+                            @if ($event->target_type !== null)
+                                <x-status-badge kind="target_type" :value="$event->target_type" />
+                            @else
+                                —
+                            @endif
+                            @if ($event->target_id)
+                                <span>#{{ $event->target_id }}</span>
+                            @endif
+                        </td>
+                        <td><x-status-badge kind="audit_result" :value="$event->result" /></td>
                         <td>{{ $event->actor_user_id ?? '—' }}</td>
                         <td>{{ $event->ip_address ?? '—' }}</td>
                     </tr>

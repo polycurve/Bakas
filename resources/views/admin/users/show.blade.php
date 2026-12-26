@@ -22,11 +22,11 @@
             <dt>Email</dt>
             <dd>{{ $user->email }}</dd>
             <dt>Role</dt>
-            <dd>{{ $user->role_code }}</dd>
+            <dd><x-status-badge kind="role" :value="$user->role_code" /></dd>
             <dt>Active</dt>
-            <dd>{{ $user->is_active ? 'Yes' : 'No' }}</dd>
+            <dd><x-status-badge kind="active" :value="$user->is_active ? 'ACTIVE' : 'INACTIVE'" /></dd>
             <dt>Must change password</dt>
-            <dd>{{ $user->must_change_password ? 'Yes' : 'No' }}</dd>
+            <dd><x-status-badge kind="password_change" :value="$user->must_change_password ? 'REQUIRED' : 'NOT_REQUIRED'" /></dd>
             <dt>Student number</dt>
             <dd>{{ $user->student_number ?? '—' }}</dd>
             <dt>Last login (UTC)</dt>
@@ -50,7 +50,7 @@
             <label for="role_code">Role</label>
             <select id="role_code" name="role_code" required>
                 @foreach (array_merge(['INSTRUCTOR', 'PROGRAM_HEAD', 'COLLEGE_DEAN', 'VPAA', 'REGISTRAR', 'STUDENT'], $user->role_code === 'ADMINISTRATOR' ? ['ADMINISTRATOR'] : [], ['AUDITOR']) as $role)
-                    <option value="{{ $role }}" @selected(old('role_code', $user->role_code) === $role)>{{ $role }}</option>
+                    <option value="{{ $role }}" @selected(old('role_code', $user->role_code) === $role)>{{ \App\Support\Ui\StatusCatalog::label('role', $role) }}</option>
                 @endforeach
             </select>
             <p class="note">Administrator is bootstrap-only: it can be retained for an existing administrator, but cannot be assigned to another account here.</p>
@@ -86,13 +86,13 @@
             and the action requires passkey step-up. The user must re-enroll MFA at their next sign-in.
         </p>
 
-        <form method="POST" action="{{ route('admin.users.mfa-reset', $user) }}">
+        <form method="POST" action="{{ route('admin.users.mfa-reset', $user) }}" data-confirm="Reset MFA for this user? This clears their TOTP secret, recovery codes and registered passkeys.">
             @csrf
 
             <label for="mfa_reset_reason">Reason for MFA reset</label>
             <input id="mfa_reset_reason" name="reason" type="text" required value="{{ old('reason') }}">
 
-            <button type="submit">Reset user MFA</button>
+            <button type="submit" class="button-danger">Reset user MFA</button>
         </form>
     </section>
 

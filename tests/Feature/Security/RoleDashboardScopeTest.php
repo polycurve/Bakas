@@ -736,7 +736,7 @@ class RoleDashboardScopeTest extends TestCase
         $response->assertSeeText('OWN-SEC-1');
         $response->assertSeeText('OWN-TERM-101');
         $response->assertSeeText('1.4');
-        $response->assertSeeText('VALID');
+        $response->assertSeeText('Valid');
         $response->assertDontSeeText('OWN-DRAFT-SECRET');
         $response->assertDontSeeText('DRAFT-TERM-SECRET');
         $response->assertDontSeeText('OTHER-STUDENT-GRADE');

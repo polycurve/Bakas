@@ -13,13 +13,13 @@
         <dd>{{ $ticket->subject_code }} {{ $ticket->section_code }} — {{ $ticket->term_code }}</dd>
 
         <dt>Category</dt>
-        <dd>{{ $ticket->category }}</dd>
+        <dd><x-status-badge kind="concern_category" :value="$ticket->category" /></dd>
 
         <dt>Message</dt>
         <dd>{{ $ticket->message }}</dd>
 
         <dt>Status</dt>
-        <dd>{{ $ticket->ticket_status }}</dd>
+        <dd><x-status-badge kind="ticket_status" :value="$ticket->ticket_status" /></dd>
 
         <dt>Staff response</dt>
         <dd>{{ $ticket->staff_response ?? '—' }}</dd>
@@ -41,10 +41,10 @@
 
                 <label for="ticket_status">Status</label>
                 <select id="ticket_status" name="ticket_status" required>
-                    <option value="OPEN" {{ old('ticket_status', $ticket->ticket_status) === 'OPEN' ? 'selected' : '' }}>OPEN</option>
-                    <option value="IN_REVIEW" {{ old('ticket_status', $ticket->ticket_status) === 'IN_REVIEW' ? 'selected' : '' }}>IN_REVIEW</option>
-                    <option value="RESOLVED" {{ old('ticket_status', $ticket->ticket_status) === 'RESOLVED' ? 'selected' : '' }}>RESOLVED</option>
-                    <option value="CLOSED" {{ old('ticket_status', $ticket->ticket_status) === 'CLOSED' ? 'selected' : '' }}>CLOSED</option>
+                    <option value="OPEN" {{ old('ticket_status', $ticket->ticket_status) === 'OPEN' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('ticket_status', 'OPEN') }}</option>
+                    <option value="IN_REVIEW" {{ old('ticket_status', $ticket->ticket_status) === 'IN_REVIEW' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('ticket_status', 'IN_REVIEW') }}</option>
+                    <option value="RESOLVED" {{ old('ticket_status', $ticket->ticket_status) === 'RESOLVED' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('ticket_status', 'RESOLVED') }}</option>
+                    <option value="CLOSED" {{ old('ticket_status', $ticket->ticket_status) === 'CLOSED' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('ticket_status', 'CLOSED') }}</option>
                 </select>
 
                 <label for="staff_response">Staff response</label>

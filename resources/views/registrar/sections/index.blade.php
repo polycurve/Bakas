@@ -68,10 +68,10 @@
 
         <label for="section_status">Status</label>
         <select id="section_status" name="section_status" required>
-            <option value="DRAFT" @selected(old('section_status') === 'DRAFT')>DRAFT</option>
-            <option value="OPEN" @selected(old('section_status') === 'OPEN')>OPEN</option>
-            <option value="LOCKED" @selected(old('section_status') === 'LOCKED')>LOCKED</option>
-            <option value="CLOSED" @selected(old('section_status') === 'CLOSED')>CLOSED</option>
+            <option value="DRAFT" @selected(old('section_status') === 'DRAFT')>{{ \App\Support\Ui\StatusCatalog::label('section_status', 'DRAFT') }}</option>
+            <option value="OPEN" @selected(old('section_status') === 'OPEN')>{{ \App\Support\Ui\StatusCatalog::label('section_status', 'OPEN') }}</option>
+            <option value="LOCKED" @selected(old('section_status') === 'LOCKED')>{{ \App\Support\Ui\StatusCatalog::label('section_status', 'LOCKED') }}</option>
+            <option value="CLOSED" @selected(old('section_status') === 'CLOSED')>{{ \App\Support\Ui\StatusCatalog::label('section_status', 'CLOSED') }}</option>
         </select>
 
         <button type="submit">Add section</button>
@@ -97,7 +97,7 @@
                     <td>{{ $section->subject_code }}</td>
                     <td>{{ $section->section_code }}</td>
                     <td>{{ $section->instructor_name ?? '—' }}</td>
-                    <td>{{ $section->section_status }}</td>
+                    <td><x-status-badge kind="section_status" :value="$section->section_status" /></td>
                     <td>{{ $section->grade_submission_deadline_utc !== null ? str_replace(' ', 'T', substr((string) $section->grade_submission_deadline_utc, 0, 16)) : '—' }}</td>
                     <td>{{ $section->late_change_cutoff_utc !== null ? str_replace(' ', 'T', substr((string) $section->late_change_cutoff_utc, 0, 16)) : '—' }}</td>
                     <td>
@@ -177,10 +177,10 @@
 
                                 <label for="section_status_{{ $section->section_id }}">Status</label>
                                 <select id="section_status_{{ $section->section_id }}" name="section_status" required>
-                                    <option value="DRAFT" @selected(old('section_status', $section->section_status) === 'DRAFT')>DRAFT</option>
-                                    <option value="OPEN" @selected(old('section_status', $section->section_status) === 'OPEN')>OPEN</option>
-                                    <option value="LOCKED" @selected(old('section_status', $section->section_status) === 'LOCKED')>LOCKED</option>
-                                    <option value="CLOSED" @selected(old('section_status', $section->section_status) === 'CLOSED')>CLOSED</option>
+                                    <option value="DRAFT" @selected(old('section_status', $section->section_status) === 'DRAFT')>{{ \App\Support\Ui\StatusCatalog::label('section_status', 'DRAFT') }}</option>
+                                    <option value="OPEN" @selected(old('section_status', $section->section_status) === 'OPEN')>{{ \App\Support\Ui\StatusCatalog::label('section_status', 'OPEN') }}</option>
+                                    <option value="LOCKED" @selected(old('section_status', $section->section_status) === 'LOCKED')>{{ \App\Support\Ui\StatusCatalog::label('section_status', 'LOCKED') }}</option>
+                                    <option value="CLOSED" @selected(old('section_status', $section->section_status) === 'CLOSED')>{{ \App\Support\Ui\StatusCatalog::label('section_status', 'CLOSED') }}</option>
                                 </select>
 
                                 <button type="submit">Save section</button>
