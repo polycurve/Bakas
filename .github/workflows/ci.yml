@@ -134,8 +134,8 @@ jobs:
           EOF
 
           DB_DATABASE=bakas_test php artisan migrate --env=migration --force
-          sqlcmd -C -S 127.0.0.1,1433 -d bakas_test -b -i database/provisioning/02_configure_database.sql
-          sqlcmd -C -S 127.0.0.1,1433 -d bakas_test -b -i database/provisioning/03_grant_application_execute.sql
+          sqlcmd -C -S 127.0.0.1,1433 -U sa -P "$BAKAS_SA_PASSWORD" -d bakas_test -b -i database/provisioning/02_configure_database.sql
+          sqlcmd -C -S 127.0.0.1,1433 -U sa -P "$BAKAS_SA_PASSWORD" -d bakas_test -b -i database/provisioning/03_grant_application_execute.sql
 
       - name: Full PHPUnit suite
         run: php artisan test --compact
