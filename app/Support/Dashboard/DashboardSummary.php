@@ -158,6 +158,8 @@ class DashboardSummary
         foreach ($summary['requests'] as $changeRequest) {
             $changeRequest->student_name = StudentReference::maskName($changeRequest->student_name);
             $changeRequest->student_number = StudentReference::maskNumber($changeRequest->student_number);
+            $changeRequest->unassigned_approver = $changeRequest->program_head_user_id === null;
+            $changeRequest->approver_role_label = 'Program Head';
         }
 
         return $summary;
@@ -182,7 +184,14 @@ class DashboardSummary
                 }
             });
 
-        return $this->pendingChangeRequests($query);
+        $summary = $this->pendingChangeRequests($query);
+
+        foreach ($summary['requests'] as $changeRequest) {
+            $changeRequest->unassigned_approver = $changeRequest->college_dean_user_id === null;
+            $changeRequest->approver_role_label = 'College Dean';
+        }
+
+        return $summary;
     }
 
     /**
@@ -215,6 +224,8 @@ class DashboardSummary
                 'st.student_number',
                 'sub.subject_code',
                 's.section_code',
+                's.program_head_user_id',
+                's.college_dean_user_id',
                 't.term_code',
             ]);
 

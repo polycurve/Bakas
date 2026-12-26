@@ -144,6 +144,10 @@ class StatusCatalog
             'REQUIRED' => 'Password change required',
             'NOT_REQUIRED' => 'No password change required',
         ],
+        'approver_assignment' => [
+            'UNASSIGNED' => 'Unassigned approver',
+            'ASSIGNED' => 'Assigned approver',
+        ],
     ];
 
     /**
@@ -225,6 +229,10 @@ class StatusCatalog
         'password_change' => [
             'REQUIRED' => 'warning',
             'NOT_REQUIRED' => 'neutral',
+        ],
+        'approver_assignment' => [
+            'UNASSIGNED' => 'warning',
+            'ASSIGNED' => 'success',
         ],
     ];
 

@@ -76,6 +76,8 @@ class ChangeQueueController extends Controller
         foreach ($requests as $row) {
             $row->student_name = StudentReference::maskName($row->student_name);
             $row->student_number = StudentReference::maskNumber($row->student_number);
+            $row->unassigned_approver = $row->program_head_user_id === null;
+            $row->approver_role_label = 'Program Head';
         }
 
         return view('changes.queue', [
@@ -101,6 +103,11 @@ class ChangeQueueController extends Controller
             ->orderBy('r.requested_at_utc')
             ->get(self::COLUMNS);
 
+        foreach ($requests as $row) {
+            $row->unassigned_approver = $row->college_dean_user_id === null;
+            $row->approver_role_label = 'College Dean';
+        }
+
         return view('changes.queue', [
             'title' => 'College Dean — pre-deadline approvals',
             'requests' => $requests,
@@ -114,6 +121,11 @@ class ChangeQueueController extends Controller
             ->where('r.request_status', 'PENDING')
             ->orderBy('r.requested_at_utc')
             ->get(self::COLUMNS);
+
+        foreach ($requests as $row) {
+            $row->unassigned_approver = false;
+            $row->approver_role_label = null;
+        }
 
         return view('changes.queue', [
             'title' => 'VPAA — post-deadline decisions',

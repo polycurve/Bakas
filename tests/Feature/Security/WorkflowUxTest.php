@@ -413,6 +413,55 @@ class WorkflowUxTest extends TestCase
         $this->assertStringContainsString('data-pending-action', $script);
     }
 
+    public function test_unassigned_approver_queue_rows_are_labelled_and_have_no_blocked_review_action(): void
+    {
+        $departmentId = $this->makeDepartment();
+        $instructor = $this->makeUser('INSTRUCTOR');
+        $programHead = $this->makeUser('PROGRAM_HEAD', ['department_id' => $departmentId]);
+        $collegeDean = $this->makeUser('COLLEGE_DEAN', ['department_id' => $departmentId]);
+        $termId = $this->makeTerm($instructor);
+        $subjectId = $this->makeSubject($departmentId);
+
+        $assignedSection = $this->makeSection($departmentId, $termId, $subjectId, $instructor, $programHead, $collegeDean);
+        $unassignedPhSection = $this->makeSection($departmentId, $termId, $subjectId, $instructor, null, $collegeDean);
+        $unassignedDeanSection = $this->makeSection($departmentId, $termId, $subjectId, $instructor, $programHead, null);
+
+        [, $assignedPhRequestId] = $this->addRequestToSection($instructor, $assignedSection, 'PRE_DEADLINE', 'PENDING');
+        [, $unassignedPhRequestId] = $this->addRequestToSection($instructor, $unassignedPhSection, 'PRE_DEADLINE', 'PENDING');
+        [, $assignedDeanRequestId] = $this->addRequestToSection($instructor, $assignedSection, 'PRE_DEADLINE', 'RECOMMENDED');
+        [, $unassignedDeanRequestId] = $this->addRequestToSection($instructor, $unassignedDeanSection, 'PRE_DEADLINE', 'RECOMMENDED');
+
+        $phQueue = $this->getAs($programHead, '/changes/queues/program-head');
+        $phQueue->assertOk();
+        $phQueue->assertSeeText('Unassigned approver');
+        $phQueue->assertSeeText('Registrar');
+        $phQueue->assertSeeText('Administrator');
+        $phQueue->assertSee('#'.$unassignedPhRequestId);
+        $phQueue->assertSee(route('changes.show', $assignedPhRequestId), false);
+        $phQueue->assertDontSee(route('changes.show', $unassignedPhRequestId), false);
+
+        // Fail-closed access is unchanged: the unassigned review screen still 403s.
+        $this->getAs($programHead, '/changes/'.$unassignedPhRequestId)->assertForbidden();
+
+        $phDashboard = $this->getAs($programHead, '/dashboard');
+        $phDashboard->assertOk();
+        $phDashboard->assertSeeText('Unassigned approver');
+        $phDashboard->assertSeeText('Registrar');
+        $phDashboard->assertSeeText('Administrator');
+        $phDashboard->assertSee(route('changes.show', $assignedPhRequestId), false);
+        $phDashboard->assertDontSee(route('changes.show', $unassignedPhRequestId), false);
+
+        $deanQueue = $this->getAs($collegeDean, '/changes/queues/college-dean');
+        $deanQueue->assertOk();
+        $deanQueue->assertSeeText('Unassigned approver');
+        $deanQueue->assertSeeText('Registrar');
+        $deanQueue->assertSeeText('Administrator');
+        $deanQueue->assertSee(route('changes.show', $assignedDeanRequestId), false);
+        $deanQueue->assertDontSee(route('changes.show', $unassignedDeanRequestId), false);
+
+        $this->getAs($collegeDean, '/changes/'.$unassignedDeanRequestId)->assertForbidden();
+    }
+
     public function test_admin_mfa_reset_form_carries_passkey_action_marker(): void
     {
         $admin = $this->makeUser('ADMINISTRATOR');

@@ -27,7 +27,14 @@
                         <td>{{ $changeRequest->section_code }}</td>
                         <td>{{ $changeRequest->term_code }}</td>
                         <td>{{ $changeRequest->requested_at_utc }}</td>
-                        <td><a href="{{ route('changes.show', $changeRequest->change_request_id) }}">Review request</a></td>
+                        <td>
+                            @if ($changeRequest->unassigned_approver ?? false)
+                                <x-status-badge kind="approver_assignment" value="UNASSIGNED" />
+                                <span class="note">The Registrar (Sections) or an Administrator must assign a {{ $changeRequest->approver_role_label ?? 'approver' }}.</span>
+                            @else
+                                <a href="{{ route('changes.show', $changeRequest->change_request_id) }}">Review request</a>
+                            @endif
+                        </td>
                     </tr>
                 @endforeach
             </tbody>

@@ -39,7 +39,12 @@
                             <x-status-badge kind="mark_type" :value="$r->proposed_mark_type" /> {{ $r->proposed_grade ?? $r->proposed_percentage_normalized ?? '' }}
                         </td>
                         <td>
-                            <a href="{{ route('changes.show', $r->change_request_id) }}">Review request</a>
+                            @if ($r->unassigned_approver)
+                                <x-status-badge kind="approver_assignment" value="UNASSIGNED" />
+                                <p class="note">The Registrar (Sections) or an Administrator must assign a {{ $r->approver_role_label }} before this request can be reviewed.</p>
+                            @else
+                                <a href="{{ route('changes.show', $r->change_request_id) }}">Review request</a>
+                            @endif
                         </td>
                     </tr>
                 @endforeach
