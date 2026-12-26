@@ -1,10 +1,30 @@
-<section class="panel">
-    <h2>{{ $heading }}</h2>
+<section class="panel" aria-labelledby="approval-queue-heading">
+    <h2 id="approval-queue-heading">{{ $heading }}</h2>
+
+    <ul class="stat-grid">
+        <li class="stat-card">
+            <span class="stat-icon" aria-hidden="true"><x-icon name="list-checks" :size="20" /></span>
+            <span class="stat-value">{{ $pendingCount }}</span>
+            <span class="stat-label">{{ $pendingLabel }}</span>
+            <span class="stat-context">Requests awaiting a decision in your scope</span>
+        </li>
+    </ul>
 
     @if ($pendingCount === 0)
-        <p>{{ $emptyMessage }}</p>
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="inbox" :size="24" /></span>
+            <div>
+                <p class="empty-title">{{ $emptyMessage }}</p>
+                <p class="note">New requests in your scope will appear here when they are ready for your review.</p>
+            </div>
+        </div>
+        <div class="dash-actions">
+            <a class="btn-primary" data-primary-action href="{{ route($queueRoute) }}"><x-icon name="list-checks" :size="16" />{{ $queueLinkLabel }}</a>
+        </div>
     @else
-        <p>{{ $pendingLabel }}: <strong>{{ $pendingCount }}</strong>.</p>
+        <div class="dash-actions">
+            <a class="btn-primary" data-primary-action href="{{ route($queueRoute) }}"><x-icon name="list-checks" :size="16" />{{ $queueLinkLabel }}</a>
+        </div>
 
         <table>
             <thead>
@@ -44,6 +64,4 @@
             <p class="note">Showing the {{ count($requests) }} oldest pending requests.</p>
         @endif
     @endif
-
-    <p class="note"><a href="{{ route($queueRoute) }}">{{ $queueLinkLabel }}</a></p>
 </section>

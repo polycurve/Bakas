@@ -7,84 +7,127 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="page-app">
+@php
+    $currentUser = auth()->user();
+    $currentRoute = request()->route()?->getName();
+    $navGroups = \App\Support\Ui\NavigationCatalog::groupsFor($currentUser, $currentRoute);
+    $paletteCommands = \App\Support\Ui\NavigationCatalog::paletteCommands($currentUser);
+    $pageMeta = \App\Support\Ui\NavigationCatalog::pageMeta(request());
+    $initials = \App\Support\Ui\NavigationCatalog::initials((string) $currentUser->display_name);
+@endphp
     <a class="skip-link" href="#main-content">Skip to main content</a>
 
     <div class="shell">
-        <aside class="sidebar">
-            <div>
-                <a class="brand" href="{{ route('dashboard') }}">BAKAS</a>
-                <p class="shell-subtitle">Grade management &amp; verification</p>
+        <button type="button" class="sidebar-overlay" data-sidebar-overlay aria-label="Close navigation" tabindex="-1"></button>
+
+        <aside id="app-sidebar" class="sidebar" data-sidebar aria-label="Sidebar">
+            <div class="sidebar-head">
+                <a class="brand" href="{{ route('dashboard') }}">
+                    <span class="brand-mark" aria-hidden="true"><x-icon name="shield-check" :size="20" /></span>
+                    <span class="nav-label brand-word">BAKAS</span>
+                </a>
+                <button type="button" class="sidebar-collapse" data-sidebar-collapse aria-controls="app-sidebar" aria-expanded="true" aria-label="Collapse sidebar">
+                    <x-icon name="chevrons-left" :size="16" />
+                </button>
             </div>
+            <p class="shell-subtitle nav-label">Grade management &amp; verification</p>
+
             <nav aria-label="Main">
-                <a href="{{ route('dashboard') }}"@if (request()->routeIs('dashboard')) aria-current="page"@endif>Dashboard</a>
-                <a href="{{ route('profile.security') }}"@if (request()->routeIs('profile.security', 'profile.security.*')) aria-current="page"@endif>Account security</a>
-                @if (auth()->user()->role_code === 'ADMINISTRATOR')
-                    <a href="{{ route('admin.users.index') }}"@if (request()->routeIs('admin.users.*')) aria-current="page"@endif>Users</a>
-                @endif
-                @if (auth()->user()->role_code === 'REGISTRAR')
-                    <a href="{{ route('registrar.departments.index') }}"@if (request()->routeIs('registrar.departments.*')) aria-current="page"@endif>Departments</a>
-                    <a href="{{ route('registrar.terms.index') }}"@if (request()->routeIs('registrar.terms.*')) aria-current="page"@endif>Terms</a>
-                    <a href="{{ route('registrar.subjects.index') }}"@if (request()->routeIs('registrar.subjects.*')) aria-current="page"@endif>Subjects</a>
-                    <a href="{{ route('registrar.sections.index') }}"@if (request()->routeIs('registrar.sections.*')) aria-current="page"@endif>Sections</a>
-                    <a href="{{ route('registrar.changes.approved') }}"@if (request()->routeIs('registrar.changes.approved')) aria-current="page"@endif>Approved corrections</a>
-                    <a href="{{ route('registrar.slips.index') }}"@if (request()->routeIs('registrar.slips.*')) aria-current="page"@endif>Grade slips</a>
-                    <a href="{{ route('registrar.ledger.verify') }}"@if (request()->routeIs('registrar.ledger.verify')) aria-current="page"@endif>Ledger verify</a>
-                    <a href="{{ route('registrar.deadlines.index') }}"@if (request()->routeIs('registrar.deadlines.index')) aria-current="page"@endif>Deadlines &amp; INC tracker</a>
-                @endif
-                @if (auth()->user()->role_code === 'AUDITOR')
-                    <a href="{{ route('auditor.ledger.verify') }}"@if (request()->routeIs('auditor.ledger.verify')) aria-current="page"@endif>Ledger verify</a>
-                    <a href="{{ route('auditor.security-events') }}"@if (request()->routeIs('auditor.security-events')) aria-current="page"@endif>Security events</a>
-                @endif
-                @if (auth()->user()->role_code === 'INSTRUCTOR')
-                    <a href="{{ route('instructor.sections.index') }}"@if (request()->routeIs('instructor.sections.*')) aria-current="page"@endif>My sections</a>
-                    <a href="{{ route('instructor.deadlines.index') }}"@if (request()->routeIs('instructor.deadlines.index')) aria-current="page"@endif>Deadlines &amp; INC tracker</a>
-                @endif
-                @if (auth()->user()->role_code === 'STUDENT')
-                    <a href="{{ route('student.grades.index') }}"@if (request()->routeIs('student.grades.*')) aria-current="page"@endif>My grades</a>
-                    <a href="{{ route('student.concerns.index') }}"@if (request()->routeIs('student.concerns.*')) aria-current="page"@endif>Concerns</a>
-                    <a href="{{ route('student.slips.index') }}"@if (request()->routeIs('student.slips.*')) aria-current="page"@endif>My slips</a>
-                    <a href="{{ route('student.deadlines.index') }}"@if (request()->routeIs('student.deadlines.index')) aria-current="page"@endif>Deadlines &amp; INC</a>
-                @endif
-                @if (auth()->user()->role_code === 'PROGRAM_HEAD')
-                    <a href="{{ route('changes.queues.program-head') }}"@if (request()->routeIs('changes.queues.program-head')) aria-current="page"@endif>Recommendations</a>
-                @endif
-                @if (auth()->user()->role_code === 'COLLEGE_DEAN')
-                    <a href="{{ route('changes.queues.college-dean') }}"@if (request()->routeIs('changes.queues.college-dean')) aria-current="page"@endif>Change approvals</a>
-                @endif
-                @if (auth()->user()->role_code === 'VPAA')
-                    <a href="{{ route('changes.queues.vpaa') }}"@if (request()->routeIs('changes.queues.vpaa')) aria-current="page"@endif>Post-deadline decisions</a>
-                @endif
+                @foreach ($navGroups as $group)
+                    <div class="nav-section">
+                        <p class="nav-section-label nav-label">{{ $group['label'] }}</p>
+                        <div class="nav-items">
+                            @foreach ($group['items'] as $item)
+                                <a href="{{ route($item['route']) }}" class="nav-link"@if ($item['active_now']) aria-current="page"@endif title="{{ $item['label'] }}"><x-icon :name="$item['icon']" :size="16" /><span class="nav-label">{{ $item['label'] }}</span></a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endforeach
             </nav>
+
             <div class="sidebar-footer">
+                <div class="user-card">
+                    <span class="avatar" aria-hidden="true">{{ $initials }}</span>
+                    <div class="user-card-meta">
+                        <span class="user-name">{{ $currentUser->display_name }}</span>
+                        <x-status-badge kind="role" :value="$currentUser->role_code" />
+                    </div>
+                </div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button type="submit">Sign out</button>
+                    <button type="submit"><x-icon name="log-out" :size="16" /><span class="nav-label">Sign out</span></button>
                 </form>
             </div>
         </aside>
 
-        <main id="main-content" class="wrap" tabindex="-1">
-            @if (session('status'))
-                <p role="status"><x-icon name="circle-check" :size="20" /><span>{{ session('status') }}</span></p>
-            @endif
-
-            @if ($errors->any())
-                <div id="form-errors" role="alert" tabindex="-1">
-                    <x-icon name="circle-alert" :size="20" />
-                    <div>
-                        <ul>
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
+        <div class="workspace">
+            <header class="topbar">
+                <div class="topbar-heading">
+                    <button type="button" class="topbar-menu" data-sidebar-open aria-controls="app-sidebar" aria-expanded="false" aria-label="Open navigation">
+                        <x-icon name="menu" :size="24" />
+                    </button>
+                    <div class="page-heading">
+                        <nav aria-label="Breadcrumb" class="breadcrumbs">
+                            <ol>
+                                @foreach ($pageMeta['breadcrumbs'] as $crumb)
+                                    <li>
+                                        @if ($crumb['url'] !== null)
+                                            <a href="{{ $crumb['url'] }}">{{ $crumb['label'] }}</a>
+                                        @else
+                                            <span aria-current="location">{{ $crumb['label'] }}</span>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ol>
+                        </nav>
+                        <span class="topbar-title">{{ $pageMeta['title'] }}</span>
                     </div>
                 </div>
-            @endif
 
-            @yield('content')
-        </main>
+                <form class="topbar-search" role="search" method="GET" action="{{ route('dashboard') }}">
+                    <label class="sr-only" for="global-search">Search sections, subjects, and students in your scope</label>
+                    <span class="search-field">
+                        <x-icon name="search" :size="16" />
+                        <input id="global-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search sections, subjects, students…" maxlength="100" autocomplete="off">
+                    </span>
+                    <button type="submit" class="search-button">Search</button>
+                </form>
+
+                <button type="button" class="palette-trigger" data-command-palette-open aria-haspopup="dialog" aria-expanded="false" aria-label="Open command palette">
+                    <x-icon name="command" :size="16" />
+                    <span class="palette-trigger-label">Jump to</span>
+                    <kbd>Ctrl K</kbd>
+                </button>
+            </header>
+
+            <main id="main-content" class="wrap" tabindex="-1">
+                @if (isset($search) && is_array($search) && ($search['active'] ?? false))
+                    @include('partials.global-search-results', ['search' => $search])
+                @endif
+
+                @if (session('status'))
+                    <p role="status"><x-icon name="circle-check" :size="20" /><span>{{ session('status') }}</span></p>
+                @endif
+
+                @if ($errors->any())
+                    <div id="form-errors" role="alert" tabindex="-1">
+                        <x-icon name="circle-alert" :size="20" />
+                        <div>
+                            <ul>
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </div>
+                @endif
+
+                @yield('content')
+            </main>
+        </div>
     </div>
 
+    @include('partials.command-palette', ['paletteCommands' => $paletteCommands])
 
     @stack('scripts')
 </body>

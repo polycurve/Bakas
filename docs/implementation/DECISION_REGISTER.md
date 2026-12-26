@@ -699,3 +699,28 @@ Nothing below is resolved by this document; implementation must keep gated items
       and U-3 work screens (gradebook grid/autosave, queue/review, lists interactions,
       toasts, landing/verify polish) not started; manual screen-reader audit and P0-02
       remain open; [OPEN] policies untouched.
+
+65. **[IN PROGRESS 2026-12-26] UI/UX upgrade Batch U-2 Shell + Dashboards (branch
+    `design/ui-ux-upgrade` from U-1 `a87df12`).** Presentation/interaction only; no route,
+    schema, procedure, auth/session, scope/masking or audit behavior changes; dev `bakas`
+    untouched; local only. Collapsible sidebar with grouped role-filtered icon nav, user
+    card and subordinate sign-out; sticky topbar with breadcrumbs/page title/global search
+    and Ctrl+K command palette (`NavigationCatalog` role-filtered commands, keyboard
+    navigation, focus trap, Escape/focus restore); mobile drawer with overlay/focus trap/
+    Escape at 390px. Read-only global search uses `GET /dashboard?q=` (no new route) via
+    `GlobalSearch` scoped per role (PH masked with StudentReference, no grade values,
+    escaped LIKE wildcards, no audit writes). All 8 dashboards rebuilt with icon stat
+    cards/context, one `data-primary-action` primary action, empty states and recent
+    activity limited to visible data (`recent_slips`, `attention_accounts`,
+    `recent_events`). Tests: `GlobalSearchScopeTest` 6 (tests-first), `ShellUiTest` 6;
+    StatusPresentationTest nav regex updated for icon/span markup only. Evidence: 45
+    axe-core audits all 0 violations/0 incomplete, before/after 8-role dashboards 1280/390,
+    palette/drawer/collapsed/search screenshots and keyboard-only log in
+    `C:\laragon\tmp\bakas-ui-redesign-evidence\`. Gate: build exit 0; full suite 323 passed
+    / 4977 assertions exit 0 (baseline 311/4467; +12/+510); composer audit exit 0; npm
+    audit 0; pint --test exit 0; RouteInventoryTest 4/1511; bakas_test restored 18/27/26
+    appender 0; runtime boundary Msg 229. No merge/push.
+    - Deferred: U-3 work screens (gradebook grid/autosave/live preview, queue/review,
+      list interactions, auth/step-up modals, landing/verify polish, toasts/live regions,
+      gradebook autosave tests); manual screen-reader audit; P0-02 human-blocked; [OPEN]
+      policy gates untouched.

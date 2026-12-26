@@ -432,11 +432,11 @@ class StatusPresentationTest extends TestCase
         $slips->assertSee('aria-current="page"', false);
         $this->assertSame(1, substr_count($slips->getContent(), 'aria-current="page"'));
         $this->assertMatchesRegularExpression(
-            '#<a href="'.preg_quote(route('registrar.slips.index'), '#').'"\s+aria-current="page">Grade slips</a>#',
+            '#<a href="'.preg_quote(route('registrar.slips.index'), '#').'"[^>]*\saria-current="page"[^>]*>.*?<span class="nav-label">Grade slips</span>#s',
             $slips->getContent()
         );
         $this->assertDoesNotMatchRegularExpression(
-            '#<a href="'.preg_quote(route('dashboard'), '#').'"\s+aria-current="page"#',
+            '#<a href="'.preg_quote(route('dashboard'), '#').'"[^>]*\saria-current="page"#',
             $slips->getContent()
         );
 
@@ -444,7 +444,7 @@ class StatusPresentationTest extends TestCase
         $users->assertOk();
         $this->assertSame(1, substr_count($users->getContent(), 'aria-current="page"'));
         $this->assertMatchesRegularExpression(
-            '#<a href="'.preg_quote(route('admin.users.index'), '#').'"\s+aria-current="page">Users</a>#',
+            '#<a href="'.preg_quote(route('admin.users.index'), '#').'"[^>]*\saria-current="page"[^>]*>.*?<span class="nav-label">Users</span>#s',
             $users->getContent()
         );
     }

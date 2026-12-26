@@ -131,10 +131,10 @@ never as the sole boundary of an interactive control.
   standalone icons supply `label="..."` and render `role="img"` with
   `aria-label`, never both. Icons never replace text for status.
 - **Licensing:** Lucide ISC License (`resources/icons/LICENSE-Lucide.txt`).
-- **Coverage:** shared icon usage in U-1 covers alerts/status banners, status
-  badges, pagination, auth/brand points, landing feature marks and the sign-in
-  action. Navigation items, dashboard stats, table actions and empty states adopt
-  the component in the shell/dashboard/work-screen batches.
+- **Coverage:** icons are used across alerts/status banners, status badges, pagination,
+  auth/brand points, landing feature marks, the sign-in action, every sidebar navigation
+  item, dashboard stat cards, primary/secondary actions, empty states, search results and
+  the command palette. Table action rows adopt icons in the work-screen batch (U-3).
 
 ## 5. Tokens v2
 
@@ -204,15 +204,48 @@ never as the sole boundary of an interactive control.
 ## 7. Layout Principles
 
 - **Authenticated shell (≥768px):** fixed left sidebar, 248px wide in Deep Forest
-  Green, with the BAKAS wordmark, one-line descriptor, role-filtered primary
-  navigation (landmark `nav[aria-label="Main"]`, 44px items, `aria-current="page"`
-  with Brand 700 active state), and sign-out pinned to the foot. The main column
-  centers content up to 1440px with 32px side padding on a Pale Sage Mist canvas.
-- **Narrow screens (<768px):** the shell stacks — sidebar becomes a top bar with
-  wrapping navigation; content padding tightens; panels scroll horizontally
-  internally rather than pushing the page sideways. At 360px there is no
-  page-level horizontal overflow. (A drawer/overlay shell with command palette is
-  planned in the shell batch.)
+  Green (collapses to a 76px icon rail; the collapsed state is announced via
+  `aria-expanded` and persisted in `localStorage`), with the BAKAS shield-check mark and
+  wordmark, one-line descriptor, grouped role-filtered navigation (Overview,
+  role workspace/approvals/administration/audit, Account; landmark
+  `nav[aria-label="Main"]`; 44px items with icon + label; `aria-current="page"` with
+  Brand 700 active state), a user card (initials avatar, display name, humanized role
+  badge) and subordinate outline sign-out pinned to the foot. The workspace column holds
+  a sticky 68px topbar (breadcrumbs `nav[aria-label="Breadcrumb"]` with
+  `aria-current="location"`, current page title, global search form with labelled input
+  and 44px submit, palette trigger with `Ctrl K` chip) above the main column (max width
+  1440px, 32px side padding).
+- **Global search (read-only):** the topbar form submits `GET /dashboard?q=...` (no new
+  route). Results render in a labelled `<section class="search-results panel">` above the
+  dashboard with Sections, Subjects and Students groups, a clear-search link and an empty
+  state. Scope mirrors existing role access: Registrar all sections/subjects and student
+  records; Instructor assigned sections, their subjects and enrolled students; Program
+  Head assigned sections or department fallback with student references masked exactly
+  via `StudentReference`; College Dean same section scope with full references; VPAA only
+  records tied to post-deadline requests; Student own submitted/final sections/subjects
+  (never drafts or other students); Administrator student account metadata only;
+  Auditor no directory results. Wildcards `%`, `_`, `[` are literal (`ESCAPE '\'`);
+  grade values are never selected or rendered; search writes no audit rows.
+- **Command palette (Ctrl/Cmd+K):** modal dialog triggered by the topbar button or the
+  keyboard shortcut; lists navigation/actions filtered server-side by role
+  (`NavigationCatalog::paletteCommands`), filters client-side as you type, supports
+  ArrowDown/ArrowUp, Enter activation, Escape close and Tab focus trapping, and restores
+  focus on close. No bell/notification placeholder is rendered because no notification
+  feature exists yet.
+- **Mobile (<768px):** the sidebar becomes a left drawer (`min(288px, 86vw)`) with a
+  dimmed overlay, opened from the topbar menu button (44px), closed by overlay click,
+  Escape or following a link; JS traps focus inside the open drawer and restores focus to
+  the menu button on close. Sidebar collapse is hidden on mobile. Topbar wraps into two
+  rows (menu/title/palette icon; full-width search) with no page-level horizontal
+  overflow at 390px.
+- **Role dashboards:** every dashboard uses stat cards (40px brand-mist icon tile, 32px
+  display-font tabular value, 14px label, 12px one-line context), one `data-primary-action`
+  Brand 700 button per role, secondary outline buttons, and dashed empty states (icon tile,
+  explanation, next action). Recent activity is limited to data the role already sees:
+  Registrar recent grade slips, Administrator accounts needing attention, Auditor recent
+  audit events; queue dashboards use their scoped request tables; instructor/student use
+  their own section/grade/slip tables. No fake charts and no invented `[OPEN]` policy copy
+  (no GWA/honors/rounding/deadline rules).
 - **Sign-in flows (branded split screen):** at desktop width the screen is split
   — Deep Forest Green identity panel on the left (max 560px / 44%: shield-check
   icon mark in a Brand 700 tile, BAKAS wordmark, promise line, three check-marked
@@ -249,9 +282,11 @@ never as the sole boundary of an interactive control.
 - Status is never color-only: every state has a text label/badge
   (StatusCatalog / `<x-status-badge>` with icon + word), including destructive
   actions which use danger styling plus a confirmation prompt.
-- Automated verification: axe-core reports **0 violations / 0 incomplete** on the
-  23 audited pages (login, landing, public verification, eight role dashboards and
-  key screens) in Sprint D 0b and the UI upgrade evidence pass; see
-  `docs/implementation/VISUAL_VERIFICATION.md`. §2 ratios are computed; pairings
-  should be re-confirmed in any future restyle. A manual screen-reader pass
-  remains outstanding.
+- Automated verification: axe-core reports **0 violations / 0 incomplete** on the 24
+  audited desktop pages (login, landing, public verification, eight role dashboards and
+  13 key screens), on all eight dashboards at 390px, on 390px login, and on the search
+  results view in the Batch U-2 evidence pass (see `VISUAL_VERIFICATION.md`). Keyboard-only
+  checks cover skip link → main focus, visible focus outlines, sidebar collapse toggle,
+  Ctrl+K palette open/filter/arrow/Enter/Escape with focus restoration, and the 390px
+  drawer open/focus trap/Escape restoration. §2 ratios are computed; pairings should be
+  re-confirmed in any future restyle. A manual screen-reader pass remains outstanding.

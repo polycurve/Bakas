@@ -1,0 +1,293 @@
+<?php
+
+namespace App\Support\Ui;
+
+use App\Models\User;
+use Illuminate\Http\Request;
+
+/**
+ * Single server-side source for the authenticated shell navigation:
+ * sidebar groups (role-filtered), command-palette commands (role-filtered),
+ * page titles/breadcrumbs and avatar initials. No permission is widened here:
+ * every link is a route the signed-in role already owns.
+ */
+class NavigationCatalog
+{
+    /**
+     * @return array<int, array{label: string, items: array<int, array{label: string, route: string, icon: string, active: array<int, string>, active_now: bool}>}>
+     */
+    public static function groupsFor(User $user, ?string $currentRoute = null): array
+    {
+        $groups = [];
+
+        $groups[] = [
+            'label' => 'Overview',
+            'items' => [
+                [
+                    'label' => 'Dashboard',
+                    'route' => 'dashboard',
+                    'icon' => 'layout-dashboard',
+                    'active' => ['dashboard'],
+                    'active_now' => self::matches($currentRoute, ['dashboard']),
+                ],
+            ],
+        ];
+
+        $roleGroup = self::roleGroup($user);
+        if ($roleGroup !== null) {
+            foreach ($roleGroup['items'] as $index => $item) {
+                $roleGroup['items'][$index]['active_now'] = self::matches($currentRoute, $item['active']);
+            }
+            $groups[] = $roleGroup;
+        }
+
+        $groups[] = [
+            'label' => 'Account',
+            'items' => [
+                [
+                    'label' => 'Account security',
+                    'route' => 'profile.security',
+                    'icon' => 'shield-check',
+                    'active' => ['profile.security', 'profile.security.*'],
+                    'active_now' => self::matches($currentRoute, ['profile.security', 'profile.security.*']),
+                ],
+            ],
+        ];
+
+        return $groups;
+    }
+
+    /**
+     * @return array{label: string, items: array<int, array{label: string, route: string, icon: string, active: array<int, string>}>}|null
+     */
+    private static function roleGroup(User $user): ?array
+    {
+        return match ($user->role_code) {
+            'ADMINISTRATOR' => [
+                'label' => 'Administration',
+                'items' => [
+                    ['label' => 'Users', 'route' => 'admin.users.index', 'icon' => 'users', 'active' => ['admin.users.*']],
+                ],
+            ],
+            'REGISTRAR' => [
+                'label' => 'Registrar workspace',
+                'items' => [
+                    ['label' => 'Departments', 'route' => 'registrar.departments.index', 'icon' => 'building-2', 'active' => ['registrar.departments.*']],
+                    ['label' => 'Terms', 'route' => 'registrar.terms.index', 'icon' => 'calendar-days', 'active' => ['registrar.terms.*']],
+                    ['label' => 'Subjects', 'route' => 'registrar.subjects.index', 'icon' => 'book-open', 'active' => ['registrar.subjects.*']],
+                    ['label' => 'Sections', 'route' => 'registrar.sections.index', 'icon' => 'layers', 'active' => ['registrar.sections.*']],
+                    ['label' => 'Approved corrections', 'route' => 'registrar.changes.approved', 'icon' => 'file-check-2', 'active' => ['registrar.changes.approved']],
+                    ['label' => 'Grade slips', 'route' => 'registrar.slips.index', 'icon' => 'scroll-text', 'active' => ['registrar.slips.*']],
+                    ['label' => 'Ledger verify', 'route' => 'registrar.ledger.verify', 'icon' => 'scale', 'active' => ['registrar.ledger.verify']],
+                    ['label' => 'Deadlines & INC tracker', 'route' => 'registrar.deadlines.index', 'icon' => 'calendar-clock', 'active' => ['registrar.deadlines.index']],
+                ],
+            ],
+            'AUDITOR' => [
+                'label' => 'Audit & oversight',
+                'items' => [
+                    ['label' => 'Ledger verify', 'route' => 'auditor.ledger.verify', 'icon' => 'scale', 'active' => ['auditor.ledger.verify']],
+                    ['label' => 'Security events', 'route' => 'auditor.security-events', 'icon' => 'shield-alert', 'active' => ['auditor.security-events']],
+                ],
+            ],
+            'INSTRUCTOR' => [
+                'label' => 'Instructor workspace',
+                'items' => [
+                    ['label' => 'My sections', 'route' => 'instructor.sections.index', 'icon' => 'graduation-cap', 'active' => ['instructor.sections.*', 'instructor.formula-versions.*', 'instructor.grade-entries.*']],
+                    ['label' => 'Deadlines & INC tracker', 'route' => 'instructor.deadlines.index', 'icon' => 'calendar-clock', 'active' => ['instructor.deadlines.index']],
+                ],
+            ],
+            'STUDENT' => [
+                'label' => 'Student workspace',
+                'items' => [
+                    ['label' => 'My grades', 'route' => 'student.grades.index', 'icon' => 'graduation-cap', 'active' => ['student.grades.*']],
+                    ['label' => 'Concerns', 'route' => 'student.concerns.index', 'icon' => 'message-square', 'active' => ['student.concerns.*', 'concerns.show']],
+                    ['label' => 'My slips', 'route' => 'student.slips.index', 'icon' => 'receipt-text', 'active' => ['student.slips.*']],
+                    ['label' => 'Deadlines & INC', 'route' => 'student.deadlines.index', 'icon' => 'calendar-clock', 'active' => ['student.deadlines.index']],
+                ],
+            ],
+            'PROGRAM_HEAD' => [
+                'label' => 'Approvals',
+                'items' => [
+                    ['label' => 'Recommendations', 'route' => 'changes.queues.program-head', 'icon' => 'list-checks', 'active' => ['changes.queues.program-head']],
+                ],
+            ],
+            'COLLEGE_DEAN' => [
+                'label' => 'Approvals',
+                'items' => [
+                    ['label' => 'Change approvals', 'route' => 'changes.queues.college-dean', 'icon' => 'badge-check', 'active' => ['changes.queues.college-dean']],
+                ],
+            ],
+            'VPAA' => [
+                'label' => 'Approvals',
+                'items' => [
+                    ['label' => 'Post-deadline decisions', 'route' => 'changes.queues.vpaa', 'icon' => 'gavel', 'active' => ['changes.queues.vpaa']],
+                ],
+            ],
+            default => null,
+        };
+    }
+
+    /**
+     * @return array<int, array{label: string, route: string, icon: string, group: string, keywords: string}>
+     */
+    public static function paletteCommands(User $user): array
+    {
+        $commands = [];
+
+        foreach (self::groupsFor($user) as $group) {
+            foreach ($group['items'] as $item) {
+                $commands[] = [
+                    'label' => $item['label'],
+                    'route' => $item['route'],
+                    'icon' => $item['icon'],
+                    'group' => $group['label'],
+                    'keywords' => $item['label'].' '.$group['label'],
+                ];
+            }
+        }
+
+        if ($user->role_code === 'ADMINISTRATOR') {
+            $commands[] = [
+                'label' => 'Create user account',
+                'route' => 'admin.users.create',
+                'icon' => 'user-plus',
+                'group' => 'Administration',
+                'keywords' => 'create user account new provision',
+            ];
+        }
+
+        if ($user->role_code === 'INSTRUCTOR') {
+            $commands[] = [
+                'label' => 'Review and submit grade sheets',
+                'route' => 'instructor.sections.index',
+                'icon' => 'clipboard-check',
+                'group' => 'Instructor workspace',
+                'keywords' => 'review submit attest grade sheet',
+            ];
+        }
+
+        return $commands;
+    }
+
+    /**
+     * @return array{title: string, breadcrumbs: array<int, array{label: string, url: string|null}>}
+     */
+    public static function pageMeta(Request $request): array
+    {
+        $title = self::titleForRoute($request->route()?->getName());
+
+        $breadcrumbs = $title === 'Dashboard'
+            ? [['label' => 'Home', 'url' => null]]
+            : [
+                ['label' => 'Dashboard', 'url' => route('dashboard')],
+                ['label' => $title, 'url' => null],
+            ];
+
+        return ['title' => $title, 'breadcrumbs' => $breadcrumbs];
+    }
+
+    private static function titleForRoute(?string $route): string
+    {
+        if ($route === null || $route === 'dashboard') {
+            return 'Dashboard';
+        }
+
+        $exact = [
+            'profile.security' => 'Account security',
+            'admin.users.index' => 'Users',
+            'admin.users.create' => 'Create user account',
+            'admin.users.show' => 'User account',
+            'admin.users.update' => 'User account',
+            'admin.users.mfa-reset' => 'User account',
+            'registrar.departments.index' => 'Departments',
+            'registrar.terms.index' => 'Terms',
+            'registrar.subjects.index' => 'Subjects',
+            'registrar.sections.index' => 'Sections',
+            'registrar.sections.enrollments' => 'Section roster',
+            'registrar.sections.enrollments.update' => 'Section roster',
+            'registrar.changes.approved' => 'Approved corrections',
+            'registrar.slips.index' => 'Grade slips',
+            'registrar.slips.issue' => 'Grade slips',
+            'registrar.ledger.verify' => 'Ledger verify',
+            'registrar.deadlines.index' => 'Deadlines & INC tracker',
+            'auditor.ledger.verify' => 'Ledger verify',
+            'auditor.security-events' => 'Security events',
+            'instructor.sections.index' => 'My sections',
+            'instructor.sections.gradebook' => 'Gradebook',
+            'instructor.sections.formulas.index' => 'Grade formulas',
+            'instructor.sections.submit.review' => 'Review grade sheet',
+            'instructor.deadlines.index' => 'Deadlines & INC tracker',
+            'changes.queues.program-head' => 'Recommendations',
+            'changes.queues.college-dean' => 'Change approvals',
+            'changes.queues.vpaa' => 'Post-deadline decisions',
+            'changes.show' => 'Change request',
+            'concerns.show' => 'Concern ticket',
+            'student.grades.index' => 'My grades',
+            'student.grades.history' => 'Grade history',
+            'student.concerns.index' => 'Concerns',
+            'student.slips.index' => 'My slips',
+            'student.deadlines.index' => 'Deadlines & INC',
+        ];
+
+        if (isset($exact[$route])) {
+            return $exact[$route];
+        }
+
+        $prefixes = [
+            'profile.security.' => 'Account security',
+            'instructor.sections.' => 'My sections',
+            'student.grades.' => 'My grades',
+            'student.slips.' => 'My slips',
+            'registrar.slips.' => 'Grade slips',
+        ];
+
+        foreach ($prefixes as $prefix => $title) {
+            if (str_starts_with($route, $prefix)) {
+                return $title;
+            }
+        }
+
+        return 'Dashboard';
+    }
+
+    public static function initials(string $name): string
+    {
+        $parts = preg_split('/\s+/', trim($name)) ?: [];
+        $parts = array_values(array_filter($parts, static fn (string $part): bool => $part !== ''));
+
+        if ($parts === []) {
+            return 'BK';
+        }
+
+        if (count($parts) === 1) {
+            return mb_strtoupper(mb_substr($parts[0], 0, 2));
+        }
+
+        return mb_strtoupper(mb_substr($parts[0], 0, 1).mb_substr($parts[count($parts) - 1], 0, 1));
+    }
+
+    /**
+     * @param  array<int, string>  $patterns
+     */
+    private static function matches(?string $currentRoute, array $patterns): bool
+    {
+        if ($currentRoute === null) {
+            return false;
+        }
+
+        foreach ($patterns as $pattern) {
+            if ($pattern === $currentRoute) {
+                return true;
+            }
+
+            if (str_ends_with($pattern, '.*')) {
+                $prefix = substr($pattern, 0, -1);
+                if (str_starts_with($currentRoute, $prefix)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+}

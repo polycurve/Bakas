@@ -288,3 +288,36 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
 - Not in U-1: shell/dashboard rebuild (U-2), work-screen interactions such as gradebook
   grid/command palette/mobile drawer/tables density/sort (U-3). Manual screen-reader
   audit remains outstanding.
+
+## Addendum 8 (2026-12-26) — UI/UX upgrade Batch U-2 (Shell + Dashboards)
+
+- Branch `design/ui-ux-upgrade` from `a87df12` (U-1); local only, no merge/push at batch
+  gate; dev `bakas` untouched.
+- Evidence directory: `C:\laragon\tmp\bakas-ui-redesign-evidence\` (`u2-before/`,
+  `u2-after/`, `u2/after/`, `u2/all-after/`, `u2-interactions/`, logs). Temporary local
+  `php artisan serve` on `127.0.0.1:8125` with synthetic demo data in `bakas_test`;
+  server stopped and `bakas_test` restored for the gate.
+- Before/after screenshots per role dashboard at 1280×900 and 390×844: eight roles
+  (admin, registrar, instructor, program head, college dean, VPAA, auditor, student) in
+  `u2-before/dashboard-{role}-{1280,390}.png` and
+  `u2-after/dashboard-{role}-{1280,390}.png`. Before = U-1 tokens/components with old
+  shell/panels; after = grouped collapsible sidebar + user card + topbar/breadcrumbs/global
+  search/palette trigger + rebuilt dashboards (stat cards with icons/context, primary
+  action, recent activity, empty states).
+- Accessibility: `agent-browser 0.45.1` embedded axe-core 4.12.1: **45 audit JSON files,
+  all 0 violations / 0 incomplete** — 24 desktop pages (`u2/all-after`), all 8 dashboards
+  at 1280 and 390 (`u2-after`, 16 files), login 1280/390 + instructor dashboard + admin
+  users (`u2/after`), and search results (`u2-interactions`).
+- Keyboard-only verification (`u2-interactions/interactions-log.txt`): Tab lands on skip
+  link with visible 2px outline, Enter moves focus to `#main-content`; collapse toggle
+  via Enter sets `sidebar-collapsed`/`aria-expanded="false"` and persists in localStorage
+  then restores; Ctrl+K opens palette focused on its input, ArrowDown sets active item,
+  typing filters to "My slips", Enter navigates to `/student/slips`, Escape closes and
+  restores focus to the palette trigger; at 390px Tab reaches the menu button, Enter opens
+  the drawer with focus inside the sidebar, 12 Tabs stay trapped inside, Escape closes
+  and restores focus to the menu button. Search UI screenshot (`search-results-1280.png`)
+  shows Registrar results for `IT101` (section + subject, no grade values).
+- Not in U-2: work-screen interactions (gradebook grid/autosave, queue/review, list
+  sort/filter/density/page-size/mobile cards, auth/step-up modals, landing/verify polish,
+  toasts/live regions, gradebook autosave tests) are Batch U-3. Manual screen-reader audit
+  remains outstanding; no notification bell was added because notifications do not exist.

@@ -1,23 +1,44 @@
-<section class="panel">
-    <h2>My sections and grading work</h2>
+<section class="panel" aria-labelledby="instructor-work-heading">
+    <h2 id="instructor-work-heading">My sections and grading work</h2>
+
+    <ul class="stat-grid">
+        <li class="stat-card">
+            <span class="stat-icon" aria-hidden="true"><x-icon name="graduation-cap" :size="20" /></span>
+            <span class="stat-value">{{ $data['section_count'] }}</span>
+            <span class="stat-label">Assigned sections</span>
+            <span class="stat-context">Sections where you record grades</span>
+        </li>
+        <li class="stat-card">
+            <span class="stat-icon" aria-hidden="true"><x-icon name="pencil" :size="20" /></span>
+            <span class="stat-value">{{ $data['draft_count'] }}</span>
+            <span class="stat-label">Pending drafts</span>
+            <span class="stat-context">Draft entries not yet submitted</span>
+        </li>
+        <li class="stat-card">
+            <span class="stat-icon" aria-hidden="true"><x-icon name="badge-check" :size="20" /></span>
+            <span class="stat-value">{{ $data['submitted_count'] }}</span>
+            <span class="stat-label">Submitted or final entries</span>
+            <span class="stat-context">Sealed to the grade ledger</span>
+        </li>
+    </ul>
 
     @if ($data['section_count'] === 0)
-        <p>No sections are assigned to you yet.</p>
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="graduation-cap" :size="24" /></span>
+            <div>
+                <p class="empty-title">No sections are assigned to you yet.</p>
+                <p class="note">When the Registrar assigns you a class section, it will appear here with its gradebook and formula tools.</p>
+            </div>
+        </div>
+        <div class="dash-actions">
+            <a class="btn-primary" data-primary-action href="{{ route('instructor.sections.index') }}"><x-icon name="graduation-cap" :size="16" />Open my sections</a>
+            <a class="btn-secondary" href="{{ route('instructor.deadlines.index') }}"><x-icon name="calendar-clock" :size="16" />Deadlines and INC tracker</a>
+        </div>
     @else
-        <ul class="stat-grid">
-            <li class="stat-card">
-                <span class="stat-value">{{ $data['section_count'] }}</span>
-                <span class="stat-label">Assigned sections</span>
-            </li>
-            <li class="stat-card">
-                <span class="stat-value">{{ $data['draft_count'] }}</span>
-                <span class="stat-label">Pending drafts</span>
-            </li>
-            <li class="stat-card">
-                <span class="stat-value">{{ $data['submitted_count'] }}</span>
-                <span class="stat-label">Submitted or final entries</span>
-            </li>
-        </ul>
+        <div class="dash-actions">
+            <a class="btn-primary" data-primary-action href="{{ route('instructor.sections.index') }}"><x-icon name="graduation-cap" :size="16" />Open my sections</a>
+            <a class="btn-secondary" href="{{ route('instructor.deadlines.index') }}"><x-icon name="calendar-clock" :size="16" />Deadlines and INC tracker</a>
+        </div>
 
         <table>
             <thead>
@@ -53,9 +74,4 @@
             </tbody>
         </table>
     @endif
-
-    <p class="note">
-        <a href="{{ route('instructor.sections.index') }}">Open my sections</a>
-        · <a href="{{ route('instructor.deadlines.index') }}">Deadlines and INC tracker</a>
-    </p>
 </section>

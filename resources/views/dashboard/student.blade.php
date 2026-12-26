@@ -1,8 +1,34 @@
-<section class="panel">
-    <h2>My submitted grades</h2>
+<section class="panel" aria-labelledby="student-grades-heading">
+    <h2 id="student-grades-heading">My submitted grades</h2>
+
+    <ul class="stat-grid">
+        <li class="stat-card">
+            <span class="stat-icon" aria-hidden="true"><x-icon name="graduation-cap" :size="20" /></span>
+            <span class="stat-value">{{ $data['grade_count'] }}</span>
+            <span class="stat-label">Submitted grades</span>
+            <span class="stat-context">Submitted or final entries only</span>
+        </li>
+        <li class="stat-card">
+            <span class="stat-icon" aria-hidden="true"><x-icon name="receipt-text" :size="20" /></span>
+            <span class="stat-value">{{ $data['slip_count'] }}</span>
+            <span class="stat-label">Grade slips issued</span>
+            <span class="stat-context">Signed slips issued to you</span>
+        </li>
+    </ul>
+
+    <div class="dash-actions">
+        <a class="btn-primary" data-primary-action href="{{ route('student.grades.index') }}"><x-icon name="graduation-cap" :size="16" />Open my grades</a>
+        <a class="btn-secondary" href="{{ route('student.deadlines.index') }}"><x-icon name="calendar-clock" :size="16" />Deadlines and INC tracker</a>
+    </div>
 
     @if ($data['grade_count'] === 0)
-        <p>No submitted grades are available yet.</p>
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="graduation-cap" :size="24" /></span>
+            <div>
+                <p class="empty-title">No submitted grades are available yet.</p>
+                <p class="note">Submitted grades will appear here once your instructor completes submission.</p>
+            </div>
+        </div>
     @else
         <p>Submitted or final grade entries: <strong>{{ $data['grade_count'] }}</strong>.</p>
 
@@ -37,18 +63,19 @@
 
         <p class="note">INC/DR are academic marks and store no numeric percentage or grade.</p>
     @endif
-
-    <p class="note">
-        <a href="{{ route('student.grades.index') }}">Open my grades</a>
-        · <a href="{{ route('student.deadlines.index') }}">Deadlines and INC tracker</a>
-    </p>
 </section>
 
-<section class="panel">
-    <h2>My grade slips</h2>
+<section class="panel" aria-labelledby="student-slips-heading">
+    <h2 id="student-slips-heading">My grade slips</h2>
 
     @if ($data['slip_count'] === 0)
-        <p>No grade slips have been issued to you yet.</p>
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="receipt-text" :size="24" /></span>
+            <div>
+                <p class="empty-title">No grade slips have been issued to you yet.</p>
+                <p class="note">The Registrar issues signed grade slips for a term.</p>
+            </div>
+        </div>
     @else
         <p>Grade slips issued: <strong>{{ $data['slip_count'] }}</strong>.</p>
 
@@ -76,5 +103,7 @@
         </table>
     @endif
 
-    <p class="note"><a href="{{ route('student.slips.index') }}">Open my slips</a></p>
+    <div class="dash-actions">
+        <a class="btn-secondary" href="{{ route('student.slips.index') }}"><x-icon name="receipt-text" :size="16" />Open my slips</a>
+    </div>
 </section>

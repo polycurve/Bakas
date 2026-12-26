@@ -247,7 +247,7 @@ class DashboardSummary
     }
 
     /**
-     * @return array{approved_count: int, valid_slip_count: int, superseded_slip_count: int, revoked_slip_count: int, ledger_sequence: int}
+     * @return array{approved_count: int, valid_slip_count: int, superseded_slip_count: int, revoked_slip_count: int, ledger_sequence: int, recent_slips: mixed}
      */
     private function registrarData(): array
     {
@@ -260,20 +260,56 @@ class DashboardSummary
             ->groupBy('slip_status')
             ->pluck('aggregate', 'slip_status');
 
+        $recentSlips = DB::table('grade_slips as gs')
+            ->join('users as u', 'u.user_id', '=', 'gs.student_user_id')
+            ->join('academic_terms as t', 't.term_id', '=', 'gs.term_id')
+            ->orderByDesc('gs.issued_at_utc')
+            ->orderByDesc('gs.grade_slip_id')
+            ->limit(5)
+            ->get([
+                'gs.grade_slip_id',
+                'u.display_name as student_name',
+                't.term_code',
+                'gs.version_no',
+                'gs.slip_status',
+                'gs.issued_at_utc',
+            ]);
+
         return [
             'approved_count' => $approvedCount,
             'valid_slip_count' => (int) ($slipCounts['VALID'] ?? 0),
             'superseded_slip_count' => (int) ($slipCounts['SUPERSEDED'] ?? 0),
             'revoked_slip_count' => (int) ($slipCounts['REVOKED'] ?? 0),
             'ledger_sequence' => (int) (DB::table('ledger_head')->where('head_id', 1)->value('last_sequence') ?? 0),
+            'recent_slips' => $recentSlips,
         ];
     }
 
     /**
-     * @return array{active_account_count: int, inactive_account_count: int, pending_first_login_count: int, staff_without_totp_count: int}
+     * @return array{active_account_count: int, inactive_account_count: int, pending_first_login_count: int, staff_without_totp_count: int, attention_accounts: mixed}
      */
     private function administratorData(): array
     {
+        $attentionAccounts = DB::table('users')
+            ->where('is_active', 1)
+            ->where(function ($query): void {
+                $query->where('must_change_password', 1)
+                    ->orWhere(function ($staff): void {
+                        $staff->where('role_code', '<>', 'STUDENT')
+                            ->whereNull('two_factor_confirmed_at');
+                    });
+            })
+            ->orderBy('display_name')
+            ->limit(5)
+            ->get([
+                'user_id',
+                'display_name',
+                'email',
+                'role_code',
+                'must_change_password',
+                'two_factor_confirmed_at',
+            ]);
+
         return [
             'active_account_count' => (int) DB::table('users')->where('is_active', 1)->count(),
             'inactive_account_count' => (int) DB::table('users')->where('is_active', 0)->count(),
@@ -286,18 +322,31 @@ class DashboardSummary
                 ->where('role_code', '<>', 'STUDENT')
                 ->whereNull('two_factor_confirmed_at')
                 ->count(),
+            'attention_accounts' => $attentionAccounts,
         ];
     }
 
     /**
-     * @return array{audit_event_count: int, ledger_event_count: int, ledger_sequence: int}
+     * @return array{audit_event_count: int, ledger_event_count: int, ledger_sequence: int, recent_events: mixed}
      */
     private function auditorData(): array
     {
+        $recentEvents = DB::table('audit_logs')
+            ->orderByDesc('occurred_at_utc')
+            ->orderByDesc('audit_log_id')
+            ->limit(5)
+            ->get([
+                'event_category',
+                'event_name',
+                'result',
+                'occurred_at_utc',
+            ]);
+
         return [
             'audit_event_count' => (int) DB::table('audit_logs')->count(),
             'ledger_event_count' => (int) DB::table('grade_ledger')->count(),
             'ledger_sequence' => (int) (DB::table('ledger_head')->where('head_id', 1)->value('last_sequence') ?? 0),
+            'recent_events' => $recentEvents,
         ];
     }
 
