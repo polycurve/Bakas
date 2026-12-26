@@ -11,11 +11,7 @@
         <aside class="auth-brand" aria-label="About BAKAS">
             <a class="brand-lockup" href="{{ route('login') }}">
                 <span class="brand-mark" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ffffff" stroke-width="1.8"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                        <path d="M12 3l7 3v5c0 4.5-2.9 8.4-7 10-4.1-1.6-7-5.5-7-10V6l7-3z"/>
-                        <path d="M9 12l2 2 4-4"/>
-                    </svg>
+                    <x-icon name="shield-check" :size="24" />
                 </span>
                 <span class="brand-word">BAKAS</span>
             </a>
@@ -28,24 +24,15 @@
 
             <ul class="brand-points">
                 <li>
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#8FC7A6" stroke-width="2.2"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                        <path d="M5 12l4 4 10-10"/>
-                    </svg>
+                    <x-icon name="check" :size="16" />
                     <span>Every grade change is recorded in a hash-chained ledger</span>
                 </li>
                 <li>
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#8FC7A6" stroke-width="2.2"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                        <path d="M5 12l4 4 10-10"/>
-                    </svg>
+                    <x-icon name="check" :size="16" />
                     <span>Students see only their own records</span>
                 </li>
                 <li>
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#8FC7A6" stroke-width="2.2"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                        <path d="M5 12l4 4 10-10"/>
-                    </svg>
+                    <x-icon name="check" :size="16" />
                     <span>Public slip checks reveal validity — never personal data</span>
                 </li>
             </ul>
@@ -56,16 +43,19 @@
         <div class="auth-main">
             <main class="card">
                 @if (session('status'))
-                    <p role="status">{{ session('status') }}</p>
+                    <p role="status"><x-icon name="circle-check" :size="20" /><span>{{ session('status') }}</span></p>
                 @endif
 
                 @if ($errors->any())
                     <div id="form-errors" role="alert" tabindex="-1">
-                        <ul>
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
+                        <x-icon name="circle-alert" :size="20" />
+                        <div>
+                            <ul>
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
                     </div>
                 @endif
 

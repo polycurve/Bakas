@@ -7,9 +7,9 @@
         <ul class="pagination-list">
             <li>
                 @if ($paginator->onFirstPage())
-                    <span class="pagination-link pagination-link--disabled" aria-disabled="true">Previous</span>
+                    <span class="pagination-link pagination-link--disabled" aria-disabled="true"><x-icon name="chevron-left" :size="16" />Previous</span>
                 @else
-                    <a class="pagination-link" href="{{ $paginator->previousPageUrl() }}" rel="prev">Previous</a>
+                    <a class="pagination-link" href="{{ $paginator->previousPageUrl() }}" rel="prev"><x-icon name="chevron-left" :size="16" />Previous</a>
                 @endif
             </li>
 
@@ -33,9 +33,9 @@
 
             <li>
                 @if ($paginator->hasMorePages())
-                    <a class="pagination-link" href="{{ $paginator->nextPageUrl() }}" rel="next">Next</a>
+                    <a class="pagination-link" href="{{ $paginator->nextPageUrl() }}" rel="next">Next<x-icon name="chevron-right" :size="16" /></a>
                 @else
-                    <span class="pagination-link pagination-link--disabled" aria-disabled="true">Next</span>
+                    <span class="pagination-link pagination-link--disabled" aria-disabled="true">Next<x-icon name="chevron-right" :size="16" /></span>
                 @endif
             </li>
         </ul>

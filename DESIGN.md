@@ -1,142 +1,257 @@
 # Design System: BAKAS — Tamper-Evident Grade Management and Verification
 
 Source of truth for the BAKAS user interface. Tokens and rules below are the
-blueprint design system (Sections 8–9 of the final blueprint) **as implemented**
-once in `resources/css/app.css` (built through Vite and loaded with `@vite` by
-`layouts/app`, `layouts/auth`, `welcome`, and `slips/verify`; layout-specific
-rules are scoped under `page-app` / `page-auth` / `page-public` / `page-verify`
-body classes). Shared confirmation and password-toggle behaviour lives in
-`resources/js/app.js` (also built through Vite). The printed slip PDF
-(`resources/views/slips/pdf.blade.php`) intentionally keeps its own print
-stylesheet. Implementation note: the blueprint named Tailwind CSS, Alpine and
-Lucide; BAKAS instead keeps hand-written centralized CSS with the system font
-stack (offline-safe, no webfont downloads) and inline SVG icons, and removed
-the unused Tailwind tooling and bunny-fonts plugin in P1-11.
+implemented **tokens v2** design system in `resources/css/app.css` (built through
+Vite and loaded with `@vite` by `layouts/app`, `layouts/auth`, `welcome`, and
+`slips/verify`; layout-specific rules are scoped under `page-app` / `page-auth` /
+`page-public` / `page-verify` body classes). Shared browser behaviour lives in
+`resources/js/app.js`. The printed slip PDF (`resources/views/slips/pdf.blade.php`)
+intentionally keeps its own print stylesheet.
+
+Implementation note: the blueprint named Tailwind CSS, Alpine, Poppins and Lucide.
+BAKAS keeps hand-written centralized CSS with self-hosted fonts and inline SVG
+icons, and removed the unused Tailwind tooling and bunny-fonts plugin in P1-11.
+Batch U-1 (design/UI/UX upgrade) added self-hosted variable fonts, the Lucide
+icon component, tokens v2 and restyled shared components without changing any
+backend behavior, routes or permission boundaries.
 
 ## 1. Visual Theme & Atmosphere
 
 BAKAS should feel like an institutional records application: **calm, precise,
 legible, restrained, and dependable**. A dark forest-green identity anchors the
-sidebar and primary actions; warm amber is reserved for warnings. No decorative
-security imagery, gradients, glassmorphism, animated dashboards, or neon colors.
-Depth is flat by default — borders and spacing carry the hierarchy; shadows are
-not used on cards or tables.
+sidebar and primary actions; pale sage carries the canvas; warm amber is reserved
+for warnings; record red marks errors and revocations. No decorative security
+imagery, gradients, glassmorphism, animated dashboards, or neon colors. Depth is
+restrained: hairline borders and spacing carry most hierarchy, with subtle
+institutional elevation (`--shadow-xs/sm/md`) on cards, auth panels and raised
+surfaces. Motion is limited to 150–200ms ease transitions on hover/focus and is
+disabled under `prefers-reduced-motion: reduce`.
 
 ## 2. Color Palette & Roles
 
 | Token | Hex | Role in BAKAS |
 |---|---|---|
-| Brand 900 (Deep Forest Green) | `#123B2A` | Sidebar background, wordmark ground — gravitas anchor of every authenticated screen |
-| Brand 800 (Forest Green) | `#164C38` | Hover state for primary buttons and sidebar links; status text on tint |
-| Brand 700 (Primary Green) | `#1F6B4C` | Primary buttons, links, focus outline — the main action color (white text on it: 6.43:1) |
-| Ink 900 (Near-Black Green) | `#17221C` | Headings and body text (16.38:1 on white) |
-| Muted 700 (Sage Grey-Green) | `#53625A` | Secondary text, notes, captions (6.44:1 on white) |
+| Brand 900 (Deep Forest Green) | `#123B2A` | Sidebar background, wordmark ground, landing header — gravitas anchor of every authenticated screen |
+| Brand 800 (Forest Green) | `#164C38` | Hover state for primary buttons and sidebar links; success text on tint |
+| Brand 700 (Primary Green) | `#1F6B4C` | Primary buttons, links, focus outline — the main action color |
+| Brand 600 | `#2A7D5B` | Secondary accent / interactive border hover |
+| Brand 100 | `#D7E8DE` | Subtle brand hairline/border tint |
+| Brand 50 | `#EEF5F0` | Subtle hover/selected surface tint |
+| Ink 900 (Near-Black Green) | `#17221C` | Headings and body text |
+| Ink 700 | `#2E3D35` | Secondary headings and metadata values |
+| Muted 700 (Sage Grey-Green) | `#53625A` | Secondary text, notes, captions, table header text |
 | Page Background (Pale Sage Mist) | `#F7F9F7` | Application canvas behind white cards |
-| Surface (White) | `#FFFFFF` | Cards, panels, form fields |
-| Border (Pale Sage Line) | `#D9E3DC` | Decorative dividers and panel edges only — never an essential control boundary (~1.31:1) |
+| Surface / Surface Raised (White) | `#FFFFFF` | Cards, panels, form fields |
+| Border (Pale Sage Line) | `#D9E3DC` | Decorative dividers and panel edges only — never an essential control boundary |
 | Control Border (Slate Sage) | `#5F7065` | Input outlines and essential control boundaries (5.26:1 on white, exceeds 3:1 non-text target) |
-| Warning 700 (Warm Amber) | `#B57919` | Warning fill (e.g. Superseded slip status) — never with white text |
-| Warning Text (Near-Black) | `#101A14` | Text placed on Warning 700 fill (4.84:1) |
-| Danger 700 (Record Red) | `#B42318` | Error text, alerts, Revoked/Invalid status (6.57:1 on white) |
+| Warning 700 (Warm Amber) | `#B57919` | Warning fill (e.g. Superseded slip status, warning badge) — never with white text |
+| Warning Text (Near-Black) | `#101A14` | Text placed on Warning 700 fill |
+| Danger 700 (Record Red) | `#B42318` | Error text, alerts, Revoked/Invalid status, destructive buttons |
+| Danger 900 | `#8F1C13` | Danger button hover |
+| Info 700 | `#255B86` | Informational text and links-in-context |
+| Info 50 | `#EAF2F8` | Informational surface tint |
+| Neutral 50 | `#F1F4F2` | Neutral badge/surface tint |
+| Success Light | `#8FC7A6` | Decorative check icons on Brand 900 surfaces |
 | Status tint (Brand Mist) | `#E9F2ED` | Success/status surfaces with Brand 800 text and Brand 700 border |
 | Error tint (Danger Mist) | `#FDECEA` | Alert surfaces with Danger 700 text/border |
+| On-brand muted | `#BFD3C7` | Secondary text on Brand 900 surfaces |
+
+### Computed contrast ratios (WCAG 2.x relative luminance)
+
+| Text / foreground | Background | Ratio | Use |
+|---|---|---|---|
+| Ink 900 `#17221C` | Surface `#FFFFFF` | **16.38:1** | Body text, headings |
+| Ink 900 `#17221C` | Page `#F7F9F7` | **15.48:1** | Text on canvas |
+| Ink 900 `#17221C` | Brand 50 `#EEF5F0` | **14.79:1** | Text on subtle tint |
+| Ink 700 `#2E3D35` | Surface `#FFFFFF` | **11.44:1** | Metadata values |
+| Muted 700 `#53625A` | Surface `#FFFFFF` | **6.44:1** | Secondary text, captions |
+| Muted 700 `#53625A` | Page `#F7F9F7` | **6.08:1** | Notes on canvas |
+| Muted 700 `#53625A` | Neutral 50 `#F1F4F2` | **5.81:1** | Neutral badge text |
+| Brand 700 `#1F6B4C` | Surface `#FFFFFF` | **6.43:1** | Links, focus ring |
+| Brand 800 `#164C38` | Surface `#FFFFFF` | **9.88:1** | Emphasis text |
+| Brand 600 `#2A7D5B` | Surface `#FFFFFF` | **5.02:1** | Accent/hover text |
+| White `#FFFFFF` | Brand 700 `#1F6B4C` | **6.43:1** | Primary button text |
+| White `#FFFFFF` | Brand 800 `#164C38` | **9.88:1** | Primary hover text |
+| White `#FFFFFF` | Brand 900 `#123B2A` | **12.46:1** | Sidebar/header text |
+| Brand 800 `#164C38` | Status tint `#E9F2ED` | **8.65:1** | Success/status text |
+| Brand 700 `#1F6B4C` | Status tint `#E9F2ED` | **5.63:1** | Status border / text on tint |
+| Warning text `#101A14` | Warning 700 `#B57919` | **4.84:1** | Warning badge/superseded text |
+| Danger 700 `#B42318` | Surface `#FFFFFF` | **6.57:1** | Error/danger text and white text on danger button |
+| Danger 700 `#B42318` | Danger mist `#FDECEA` | **5.75:1** | Alert/error badge text |
+| Info 700 `#255B86` | Surface `#FFFFFF` | **7.19:1** | Info text |
+| Info 700 `#255B86` | Info 50 `#EAF2F8` | **6.36:1** | Info badge text |
+| Info 700 `#255B86` | Page `#F7F9F7` | **6.80:1** | Info text on canvas |
+| On-brand muted `#BFD3C7` | Brand 900 `#123B2A` | **7.93:1** | Sidebar/auth secondary text |
+| Success Light `#8FC7A6` | Brand 900 `#123B2A` | **6.46:1** | Decorative icons on dark |
+| Placeholder `#6B7A71` | Surface `#FFFFFF` | **4.52:1** | Input placeholder text |
+| White `#FFFFFF` | Danger 900 `#8F1C13` | **8.96:1** | Danger button hover text |
+| Control border `#5F7065` | Surface `#FFFFFF` | **5.26:1** | Non-text control boundary (≥3:1 target) |
+
+Border `#D9E3DC` on white is ≈1.31:1 and is used only for decorative dividers,
+never as the sole boundary of an interactive control.
 
 ## 3. Typography Rules
 
-- **Typeface:** system sans stack (`system-ui, -apple-system, Segoe UI, Roboto,
-  Helvetica, Arial, sans-serif`) — the blueprint's Poppins/Inter preference with
-  the system fallback it sanctions; no webfont downloads, so first paint is
-  instant and works offline.
-- **Scale:** body 16px/1.5 line-height; page titles ~22px semibold; section
-  headings ~18px semibold; table text ~14px. Labels are 14px semibold.
-- **Grades and numbers:** tabular alignment where columns compare values;
-  a grade is always paired with its label or status text (never a bare number
-  whose meaning depends on color).
-- Avoid long uppercase labels and dense all-caps navigation. The BAKAS
-  wordmark is the only display-cased text.
+- **UI typeface:** self-hosted **Inter** (variable weight 100–900, Latin subset,
+  woff2, `font-display: swap`) from `resources/fonts/inter-latin-wght-normal.woff2`
+  (SIL Open Font License, `resources/fonts/LICENSE-Inter.txt`).
+- **Display typeface:** self-hosted **Inter Tight** (variable weight 100–900,
+  Latin subset, woff2, `font-display: swap`) from
+  `resources/fonts/inter-tight-latin-wght-normal.woff2` (SIL Open Font License,
+  `resources/fonts/LICENSE-Inter-Tight.txt`) for page/section headings, hero,
+  brand wordmark and large stat numbers. Letter-spacing is tighter on headings
+  (`-0.015em` to `-0.025em`).
+- **Offline-safe:** both fonts are bundled through Vite from the repository; no
+  CDN, Google Fonts or runtime network request is required.
+- **Scale (tokens):** `--text-xs` 12px (`0.75rem`) for captions/badges/table
+  headers; `--text-sm` 14px (`0.875rem`) for labels, buttons, table cells, notes;
+  `--text-base` 16px (`1rem`) for body and form controls; `--text-lg` 20px
+  (`1.25rem`) section headings; `--text-xl` 24px (`1.5rem`) page titles;
+  `--text-2xl` 32px (`2rem`) stat values and the landing hero headline
+  (`clamp(1.75rem, 4vw, 2rem)`).
+- **Numbers:** tables, stat values, recovery-code lists and code blocks use
+  tabular numerals (`font-variant-numeric: tabular-nums`); a grade is always
+  paired with its label or status text (never a bare number whose meaning depends
+  on color).
+- Avoid long uppercase labels and dense all-caps navigation. Uppercase is limited
+  to the small landing eyebrow chip. Field labels are 14px semibold; helper text
+  and captions are 12–14px muted.
 
-## 4. Component Stylings
+## 4. Icon System
 
-- **Primary buttons:** rectangular with gently rounded corners (6px radius),
-  white semibold text on Brand 700, darkening to Brand 800 on hover, with a
-  2px Brand 700 focus outline. One primary action per form section.
-- **Sidebar sign-out:** quiet outline button (white on transparent, pale sage
-  border) in the sidebar footer — deliberately subordinate to primary actions.
-- **Cards and panels:** white surfaces, 14px generously rounded corners, 1px
-  Pale Sage Line border, generous internal padding (24px), no shadow. Wide
-  content (tables) scrolls *inside* the panel on narrow screens.
-- **Forms and inputs:** white fields, 1px Control Border outline, 6px radius,
-  full width; every visible control has a programmatic label; focus shows a
-  2px Brand 700 outline. Errors render in a Danger alert region (`role=alert`)
-  and success in a Brand-tinted status region (`role=status`).
-- **Tables:** full width, semantic `<th scope="col">` headers on a pale sage
-  header row, hairline row dividers, top-aligned cells. Status is always
-  communicated in words (Submitted, Past deadline, Late submissions recorded…)
-  — color supports text, never replaces it.
-- **Status notices:** tinted rounded boxes (see §2). Slip verification status
-  is color-coded per blueprint §9.6 — Valid (brand tint), Superseded (amber
-  fill with near-black text), Revoked/Invalid (danger tint) — always with the
-  status word visible.
-- **Secret/recovery displays:** dashed Control-Border box, monospace code,
-  "shown once" warnings in plain language.
+- **Lucide** icons are embedded as inline SVG through the Blade component
+  `<x-icon name="..." :size="16|20|24" label="..." />` backed by
+  `App\Support\Ui\IconCatalog` (`app/Support/Ui/IconCatalog.php`) and
+  `resources/views/components/icon.blade.php`.
+- One grid (`viewBox="0 0 24 24"`), one stroke width (`1.75`), round caps/joins,
+  `currentColor` stroke, `fill="none"`. Allowed sizes are 16, 20 and 24 (an
+  unsupported size falls back to 20). Unknown icon names throw at render time to
+  catch typos.
+- **Accessibility:** decorative icons are `aria-hidden="true" focusable="false"`;
+  standalone icons supply `label="..."` and render `role="img"` with
+  `aria-label`, never both. Icons never replace text for status.
+- **Licensing:** Lucide ISC License (`resources/icons/LICENSE-Lucide.txt`).
+- **Coverage:** shared icon usage in U-1 covers alerts/status banners, status
+  badges, pagination, auth/brand points, landing feature marks and the sign-in
+  action. Navigation items, dashboard stats, table actions and empty states adopt
+  the component in the shell/dashboard/work-screen batches.
 
-## 5. Layout Principles
+## 5. Tokens v2
 
-- **Authenticated shell (≥768px):** fixed left sidebar, exactly 248px wide in
-  Deep Forest Green, with the BAKAS wordmark, a one-line descriptor, the
-  role-filtered primary navigation (landmark `nav[aria-label="Main"]`), and
-  sign-out pinned to the foot. The main column centers content up to 1440px
-  with 32px side padding on a Pale Sage Mist canvas. Verified live: sidebar
-  computes to 248px / `rgb(18,59,42)`.
-- **Narrow screens (<768px):** the shell stacks — sidebar becomes a top bar
-  with wrapping horizontal navigation; content padding tightens; recovery-code
-  columns reduce; panels scroll horizontally internally rather than pushing
-  the page sideways. At 360px there is no page-level horizontal overflow
-  (measured in Chromium; headless-Chrome 360px screenshots are cropped by
-  Chrome's minimum window width and are not used as evidence).
-- **Sign-in flows (branded split screen):** at desktop width the screen is
-  split — a Deep Forest Green identity panel on the left (max 560px / 44%:
-  shield-check brand mark in a Brand 700 tile, BAKAS wordmark, promise line,
-  three check-marked principles, "Institutional prototype · synthetic data
-  only" foot) and one white form card (max 420px, 14px radius) centered on the
-  pale canvas at right. The sign-in card carries the email field, a password
-  field with an accessible **Show/Hide** toggle (`aria-pressed` +
-  `aria-label` swap, focus returns to the field), the primary Sign in button,
-  a "Forgot your password?" link, and staff security guidance. Below 900px the
-  identity panel compresses to a short green header (mark, wordmark, promise
-  line) above the card. Verified 1280px and 500px screenshots, 360px no page
-  overflow, axe 0 violations.
-- **Public landing page (`/`):** Deep Forest Green header with the brand
-  lockup and a white "Sign in" chip (or "Open dashboard" when signed in); a
-  pale-canvas hero with an uppercase eyebrow chip, a two-line editorial
-  headline, lede paragraph and primary CTA; three equal white feature cards
-  (Sealed grade ledger / Multi-person corrections / Verifiable grade slips)
-  each with a Brand-Mist icon tile; a brand-bordered privacy callout; and a
-  quiet footer stating the prototype scope. Single column below 860px.
-  Verified axe 0 violations, 360px no overflow.
-- **Public verification:** one centered card (max 480px) optimized for a phone
-  scanning a QR code, with the status announced via `role=status`.
-- **Spacing rhythm:** 4px micro-gaps, 8–12px field rhythm, 16–24px card
-  padding, 24px section separation — whitespace separates before borders do.
+- **Palette:** see §2. Tints and semantic tokens expose `--color-surface`,
+  `--color-surface-raised`, `--color-border`, `--color-text`, `--color-muted`,
+  `--color-accent`, `--color-success(--surface)`, `--color-warning(-text)`,
+  `--color-danger(-surface)`, `--color-info(-surface)`. Existing blueprint token
+  names (`--brand-900`, `--ink-900`, `--status-bg`, etc.) remain the underlying
+  source so all layouts share one source of truth in `resources/css/app.css`.
+- **Spacing scale:** 4 / 8 / 12 / 16 / 24 / 32 / 48 px (`--space-1`…`--space-12`).
+- **Radius scale:** 6px (`--radius-sm`), 10px (`--radius-md`), 14px
+  (`--radius-lg`), pill (`--radius-pill`).
+- **Elevation:** `--shadow-xs` (inputs/buttons), `--shadow-sm` (panels/cards),
+  `--shadow-md` (auth card/public verification/raised surfaces) — soft, low-spread
+  green-tinted shadows only.
+- **Motion:** `--transition-fast: 150ms ease`, `--transition-base: 180ms ease`;
+  all motion disabled under `prefers-reduced-motion: reduce`.
 
-## 6. Accessibility Rules (as built)
+## 6. Component Stylings
+
+- **Primary buttons (`button[type="submit"]`, `.btn-primary`):** inline-flex,
+  44px minimum height, 8px radius, 14px semibold white text on Brand 700, hover
+  Brand 800 with subtle shadow, 2px Brand 700 focus outline at 2px offset. One
+  primary action per form section. Icons inside buttons are 16–20px, separated by
+  8px (`gap`).
+- **Secondary/icon buttons (`button[type="button"]`, `.toggle-button`):** white
+  surface, 44px min height, Control Border outline, Brand 700 text, Brand 50
+  hover. The sidebar sign-out is a quiet white outline button on Brand 900.
+- **Danger buttons (`.button-danger`):** Danger 700 fill with white text, Danger
+  900 hover; exact class attribute `button-danger` preserved (destructive
+  confirmation remains `data-confirm`, announced in words).
+- **Inputs/selects/textareas:** 44px minimum height, 16px text (prevents mobile
+  zoom), 8px radius, Control Border outline, white surface, subtle xs shadow;
+  hover Brand 700 border; focus 2px Brand 700 outline plus soft brand ring;
+  invalid fields (`aria-invalid="true"`) use Danger 700 border and a faint danger
+  canvas. Placeholder text is `#6B7A71` (AA against white). Labels are 14px
+  semibold; errors use a Danger `role="alert"` panel (`id="form-errors"`) and
+  confirmations a Brand-tinted `role="status"` panel, both with icons.
+- **Badges** (`.badge`, `badge--success|info|warning|danger|neutral`): pill
+  shape, 12px semibold text, icon (14px) + text label; success tint is Brand Mist
+  with Brand 800 text/Brand 700 border; info is Info 50/Info 700; warning is
+  Warning 700 fill with Warning Text; danger is Danger Mist with Danger 700;
+  neutral is Neutral 50 with Muted 700. Status is always in words.
+- **Alerts and status notices:** flex layout with a leading icon, 10px radius,
+  12px/14px padding, 14px text. `role="alert"` uses Danger Mist/Danger 700;
+  `role="status"` uses Brand Mist/Brand 800. Long lists wrap cleanly.
+- **Cards and panels (`section.panel`, `.stat-card`, public cards):** white
+  surfaces, 14px radius (stat cards 12px), 1px Pale Sage Line border, generous
+  padding (24px panels), restrained `--shadow-sm`. Wide tables scroll inside the
+  panel on narrow screens. Stat cards show a 32px display-font tabular number
+  over a 14px muted label.
+- **Tables:** full width, semantic `<th scope="col">` headers, sticky header on
+  Brand-tinted surface (`#EEF3F0`), 14px text, 12px/14px cell padding, hairline
+  row dividers, subtle zebra and Brand 50 hover rows, tabular numerals, top-aligned
+  cells, wraps inside a horizontally scrollable panel on mobile. Status always
+  communicated in words (Submitted, Past deadline, Late submissions recorded…).
+- **Pagination:** 44px touch targets, 8px radius, Current page in Brand 700 with
+  white text and `aria-current="page"`, chevron icons on Previous/Next, accessible
+  summary line.
+- **Secret/recovery displays:** dashed Control-Border box on `#FBFCFB`,
+  monospace tabular codes, readable contrast, "shown once" warnings in plain
+  language.
+- **Slip verification status:** `role="status"` box with 24px icon and bold
+  status text — Valid (Brand Mist), Superseded (Warning 700 with near-black
+  text), Revoked/Invalid (Danger Mist) — always with the status word visible.
+
+## 7. Layout Principles
+
+- **Authenticated shell (≥768px):** fixed left sidebar, 248px wide in Deep Forest
+  Green, with the BAKAS wordmark, one-line descriptor, role-filtered primary
+  navigation (landmark `nav[aria-label="Main"]`, 44px items, `aria-current="page"`
+  with Brand 700 active state), and sign-out pinned to the foot. The main column
+  centers content up to 1440px with 32px side padding on a Pale Sage Mist canvas.
+- **Narrow screens (<768px):** the shell stacks — sidebar becomes a top bar with
+  wrapping navigation; content padding tightens; panels scroll horizontally
+  internally rather than pushing the page sideways. At 360px there is no
+  page-level horizontal overflow. (A drawer/overlay shell with command palette is
+  planned in the shell batch.)
+- **Sign-in flows (branded split screen):** at desktop width the screen is split
+  — Deep Forest Green identity panel on the left (max 560px / 44%: shield-check
+  icon mark in a Brand 700 tile, BAKAS wordmark, promise line, three check-marked
+  principles with icons, prototype footer) and a white form card (max 420px, 14px
+  radius, `--shadow-md`) centered on the canvas at right. The card carries the
+  email field, password field with an accessible Show/Hide toggle
+  (`aria-pressed` + `aria-label` swap), primary Sign in button with log-in icon,
+  recovery link and staff guidance. Below 900px the identity panel compresses to
+  a green header above the card.
+- **Public landing page (`/`):** Deep Forest Green header with brand lockup and
+  a white Sign in/Open dashboard chip (with icon, 44px min height); pale-canvas
+  hero with eyebrow chip, display-font headline, lede paragraph and primary CTA;
+  three equal white feature cards (Sealed grade ledger / Multi-person corrections
+  / Verifiable grade slips) with Brand-Mist icon tiles using the icon component; a
+  brand-bordered privacy callout; quiet footer. Single column below 860px.
+- **Public verification:** one centered card (max 480px, `--shadow-md`) optimized
+  for a phone scanning a QR code, status announced via `role="status"` with icon.
+- **Spacing rhythm:** 4px micro-gaps, 8–12px field rhythm, 16–24px card padding,
+  24px section separation — whitespace separates before borders do.
+
+## 8. Accessibility Rules (as built)
 
 - Landmarks and order: sidebar `nav` landmark, single `h1` per page, labelled
-  sections (`aria-labelledby`), semantic tables with captions.
+  sections (`aria-labelledby`), semantic tables with captions where present.
 - Every input/select/textarea has a matching `<label for>`; dynamic-ID forms
-  follow the same pairing. Errors use `role=alert` (with `id="form-errors"`) and
-  confirmations `role=status`. Controls whose field has a validation error get
+  follow the same pairing. Errors use `role="alert"` (with `id="form-errors"`) and
+  confirmations `role="status"`. Controls whose field has a validation error get
   `aria-invalid="true"` and `aria-describedby="form-errors"`.
-- Focus is always visible (2px outline); sidebar links use a white focus ring
-  against the dark ground. A skip link precedes the shell; the active nav link
-  carries `aria-current="page"`; the main landmark has `id="main-content"`.
+- Focus is always visible (2px outline; offset 1–2px); sidebar links use a white
+  focus ring against the dark ground. A skip link precedes the shell; the active
+  nav link carries `aria-current="page"`; the main landmark has `id="main-content"`.
+- Interactive controls meet 44px minimum touch targets (buttons, inputs, nav
+  links, pagination). Reduced motion is respected globally.
 - Status is never color-only: every state has a text label/badge
-  (StatusCatalog / `<x-status-badge>`), including destructive actions which
-  also use danger styling plus a confirmation prompt.
-- Verified: axe-core reported **0 violations** on 23 pages (login, public
-  verification, all eight role dashboards and key screens) in the Sprint D
-  0b evidence pass; an earlier pass covered login, password recovery, public
-  slip verification, student deadlines, account security, and student grades.
-  Contrast ratios in §2 are the blueprint's computed values; pairings should be
-  re-confirmed in any future restyle. A manual screen-reader pass remains
-  outstanding (see `docs/implementation/VISUAL_VERIFICATION.md`).
+  (StatusCatalog / `<x-status-badge>` with icon + word), including destructive
+  actions which use danger styling plus a confirmation prompt.
+- Automated verification: axe-core reports **0 violations / 0 incomplete** on the
+  23 audited pages (login, landing, public verification, eight role dashboards and
+  key screens) in Sprint D 0b and the UI upgrade evidence pass; see
+  `docs/implementation/VISUAL_VERIFICATION.md`. §2 ratios are computed; pairings
+  should be re-confirmed in any future restyle. A manual screen-reader pass
+  remains outstanding.

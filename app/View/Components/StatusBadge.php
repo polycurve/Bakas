@@ -15,9 +15,19 @@ class StatusBadge extends Component
 
     public function render(): View
     {
+        $icons = [
+            'success' => 'circle-check',
+            'info' => 'info',
+            'warning' => 'triangle-alert',
+            'danger' => 'circle-x',
+            'neutral' => 'circle',
+        ];
+        $tone = StatusCatalog::tone($this->kind, $this->value);
+
         return view('components.status-badge', [
             'label' => StatusCatalog::label($this->kind, $this->value),
-            'tone' => StatusCatalog::tone($this->kind, $this->value),
+            'tone' => $tone,
+            'icon' => $icons[$tone] ?? 'circle',
         ]);
     }
 }

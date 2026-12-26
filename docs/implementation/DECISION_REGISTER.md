@@ -679,3 +679,23 @@ Nothing below is resolved by this document; implementation must keep gated items
       into CI; P0-02 real passkey ceremony still human-blocked; [OPEN] policy gates
       unresolved; manual screen-reader/WCAG audit and human UAT sign-off remain open;
       no merge/push.
+
+64. **[IN PROGRESS 2026-12-26] UI/UX upgrade Batch U-1 Foundation (branch
+    `design/ui-ux-upgrade` from `e6f9f29`; checkpoint `checkpoint/pre-ui-ux-upgrade`).**
+    Presentation-only foundation, no backend/route/schema/auth changes: tokens v2
+    (spacing/radius/elevation/typography/motion/semantic aliases), self-hosted Inter +
+    Inter Tight variable fonts through Vite with OFL license files, Lucide inline SVG
+    `<x-icon>` component + 77-icon catalog (ISC), restyled buttons/inputs/badges/alerts/
+    cards/tables/pagination, icon usage in status badges/alerts/brand/landing/verify/
+    pagination, DESIGN.md updated with computed contrast ratios. Evidence: before/after
+    screenshots (login 1280/390, instructor dashboard, admin users) and 24-page axe-core
+    4.12.1 audit (0 violations/0 incomplete) in
+    `C:\laragon\tmp\bakas-ui-redesign-evidence\`; `VISUAL_VERIFICATION.md` addendum 7.
+    Gate: `npm run build` exit 0; full suite 311 passed / 4467 assertions exit 0
+    (baseline 304/4083; +7 UiFoundationTest); composer audit exit 0; npm audit 0; pint
+    --test exit 0; RouteInventoryTest 4/1511; `bakas_test` restored 18/27/26 appender 0;
+    runtime boundary Msg 229. Local only; no merge/push at batch gate.
+    - Deferred: U-2 shell/dashboards (drawer/topbar/search/command palette/8 dashboards)
+      and U-3 work screens (gradebook grid/autosave, queue/review, lists interactions,
+      toasts, landing/verify polish) not started; manual screen-reader audit and P0-02
+      remain open; [OPEN] policies untouched.

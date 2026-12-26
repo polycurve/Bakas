@@ -1,1 +1,1 @@
-<span class="badge badge--{{ $tone }}">{{ $label }}</span>
+<span class="badge badge--{{ $tone }}"><x-icon :name="$icon" :size="16" />{{ $label }}</span>

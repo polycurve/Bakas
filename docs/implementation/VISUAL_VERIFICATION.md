@@ -263,3 +263,28 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
   incomplete** on every page (`0b-a11y-summary.txt`, per-page `a11y-*.json`).
 - Not run / not claimed: manual screen-reader pass, WCAG 2.2 AA certification, real
   authenticator/passkey ceremony (P0-02), native phone QR scan.
+
+## Addendum 7 (2026-12-26) — UI/UX upgrade Batch U-1 (tokens v2 foundation)
+
+- Branch `design/ui-ux-upgrade` from `e6f9f29` (checkpoint `checkpoint/pre-ui-ux-upgrade`
+  at `e6f9f29`); local only, no merge/push at batch gate.
+- Evidence directory: `C:\laragon\tmp\bakas-ui-redesign-evidence\` (`before/`, `after/`,
+  `all-after/`, logs). Ran against a temporary local `php artisan serve` on
+  `127.0.0.1:8124` with synthetic demo data in `bakas_test` (dev `bakas` untouched);
+  server stopped after capture and `bakas_test` restored for the gate.
+- Before/after screenshots (1280×900 unless noted, plus login at 390×844): login,
+  instructor dashboard, admin users table page; same pages captured before (Arial/system
+  stack, flat components) and after (self-hosted Inter + Inter Tight, tokens v2 shadows/
+  radii/spacing, icon component, restyled inputs/buttons/badges/tables/pagination).
+- Accessibility: `agent-browser 0.45.1` embedded axe-core 4.12.1 audited 24 pages after
+  the change (login, landing, public verify, all 8 role dashboards, and 13 key screens
+  including the Program Head queue, change review, registrar slips/approved, instructor
+  gradebook/attestation, admin users, auditor ledger/security-events, student
+  grades/slips): **0 violations, 0 incomplete** on every page (per-page `a11y-*.json` and
+  `capture-log.txt` in `all-after/`). Also verified 0 violations at 390px login.
+- Fonts self-hosted via Vite (`resources/fonts/*.woff2`, OFL license files) and Lucide
+  icons embedded through `App\Support\Ui\IconCatalog` / `<x-icon>` (ISC license file);
+  no external CDN/network URLs in the stylesheet.
+- Not in U-1: shell/dashboard rebuild (U-2), work-screen interactions such as gradebook
+  grid/command palette/mobile drawer/tables density/sort (U-3). Manual screen-reader
+  audit remains outstanding.

@@ -65,16 +65,19 @@
 
         <main id="main-content" class="wrap" tabindex="-1">
             @if (session('status'))
-                <p role="status">{{ session('status') }}</p>
+                <p role="status"><x-icon name="circle-check" :size="20" /><span>{{ session('status') }}</span></p>
             @endif
 
             @if ($errors->any())
                 <div id="form-errors" role="alert" tabindex="-1">
-                    <ul>
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
+                    <x-icon name="circle-alert" :size="20" />
+                    <div>
+                        <ul>
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
                 </div>
             @endif
 

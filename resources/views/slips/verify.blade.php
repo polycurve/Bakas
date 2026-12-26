@@ -10,7 +10,14 @@
     <main class="card">
         <h1>Grade slip verification</h1>
 
-        <p role="status" class="status-{{ $statusKey ?? 'invalid' }}">{{ $statusLabel }}</p>
+        @php
+            $statusIcon = match ($statusKey ?? 'invalid') {
+                'valid' => 'circle-check',
+                'superseded' => 'clock',
+                default => 'circle-x',
+            };
+        @endphp
+        <p role="status" class="status-{{ $statusKey ?? 'invalid' }}"><x-icon :name="$statusIcon" :size="24" /><span>{{ $statusLabel }}</span></p>
 
         <p class="note">This page never displays names, student numbers, or grades.</p>
 

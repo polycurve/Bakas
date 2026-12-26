@@ -19,7 +19,7 @@
                     aria-controls="password" aria-pressed="false" aria-label="Show password">Show</button>
         </div>
 
-        <button type="submit">Sign in</button>
+        <button type="submit"><x-icon name="log-in" :size="20" />Sign in</button>
     </form>
 
     <div class="auth-links">
