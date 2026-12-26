@@ -64,6 +64,11 @@ BEGIN
         ;THROW 51202, 'Role code is not allowlisted.', 1;
     END;
 
+    IF @role_code = 'ADMINISTRATOR'
+    BEGIN
+        ;THROW 51216, 'Administrator accounts are bootstrap-only and cannot be provisioned via the application.', 1;
+    END;
+
     IF EXISTS (SELECT 1 FROM dbo.users WHERE email = @email)
     BEGIN
         ;THROW 51203, 'An account with this email already exists.', 1;
@@ -170,6 +175,11 @@ BEGIN
         OR @display_name IS NULL OR LEN(LTRIM(RTRIM(@display_name))) = 0
     BEGIN
         ;THROW 51202, 'Updating an account requires email and display name.', 1;
+    END;
+
+    IF @role_code = 'ADMINISTRATOR' AND @current_role <> 'ADMINISTRATOR'
+    BEGIN
+        ;THROW 51216, 'Administrator accounts are bootstrap-only and cannot be assigned via the application.', 1;
     END;
 
     IF @user_id = @actor_user_id AND (@role_code <> @current_role OR @is_active <> @current_is_active)

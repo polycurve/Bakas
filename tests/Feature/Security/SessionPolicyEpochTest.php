@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 /**
@@ -44,6 +45,13 @@ class SessionPolicyEpochTest extends TestCase
         ], $overrides));
 
         return User::find($user->user_id);
+    }
+
+    private function totpCode(string $secret = 'JBSWY3DPEHPK3PXP'): string
+    {
+        $google2fa = app(Google2FA::class);
+
+        return (string) $google2fa->oathTotp($secret, (int) $google2fa->getTimestamp());
     }
 
     public function test_missing_started_at_or_session_epoch_fails_closed(): void
@@ -218,6 +226,8 @@ class SessionPolicyEpochTest extends TestCase
                 'role_code' => 'INSTRUCTOR',
                 'is_active' => 0,
                 'current_password' => 'password',
+                'totp_code' => $this->totpCode(),
+                'reason' => 'Synthetic deactivation drill',
             ])->assertRedirect(route('admin.users.show', $target->user_id));
 
         $freshTarget = User::find($target->user_id);

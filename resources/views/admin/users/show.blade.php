@@ -5,10 +5,11 @@
 @section('content')
     <h1>{{ $user->display_name }}</h1>
 
-    @if (session('temporary_password'))
+    @if (! empty($temporaryPassword))
         <div role="status">
             <p>Temporary password (shown once):</p>
-            <p><code>{{ session('temporary_password') }}</code></p>
+            <p><code>{{ $temporaryPassword }}</code></p>
+            <p class="note">Account created. Share this temporary password securely; it is not stored in the session and will not be shown again. The user must change it at first login.</p>
         </div>
     @endif
 
@@ -48,10 +49,11 @@
 
             <label for="role_code">Role</label>
             <select id="role_code" name="role_code" required>
-                @foreach (['INSTRUCTOR', 'PROGRAM_HEAD', 'COLLEGE_DEAN', 'VPAA', 'REGISTRAR', 'STUDENT', 'ADMINISTRATOR', 'AUDITOR'] as $role)
+                @foreach (array_merge(['INSTRUCTOR', 'PROGRAM_HEAD', 'COLLEGE_DEAN', 'VPAA', 'REGISTRAR', 'STUDENT'], $user->role_code === 'ADMINISTRATOR' ? ['ADMINISTRATOR'] : [], ['AUDITOR']) as $role)
                     <option value="{{ $role }}" @selected(old('role_code', $user->role_code) === $role)>{{ $role }}</option>
                 @endforeach
             </select>
+            <p class="note">Administrator is bootstrap-only: it can be retained for an existing administrator, but cannot be assigned to another account here.</p>
 
             <label for="is_active">Active status</label>
             <select id="is_active" name="is_active" required>
@@ -67,7 +69,10 @@
 
             <label for="update_current_password">Your current password</label>
             <input id="update_current_password" name="current_password" type="password" autocomplete="current-password">
-            <p class="note">Required when changing role or active status.</p>
+            <p class="note">Required for sensitive changes (email, student number, role or active status), together with a reason above and your current authenticator code below.</p>
+
+            <label for="update_totp_code">Authenticator code</label>
+            <input id="update_totp_code" name="totp_code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
 
             <button type="submit">Save changes</button>
         </form>

@@ -256,7 +256,7 @@ class LoginAuditThrottleTest extends TestCase
                 'email' => 'syn.p104-admin-created@bakas.test',
                 'display_name' => 'Synthetic P104 Created',
                 'role_code' => 'INSTRUCTOR',
-            ])->assertRedirect();
+            ])->assertOk();
 
         $created = DB::table('audit_logs')->where('event_name', 'ADMIN_USER_PROVISIONED')->orderByDesc('audit_log_id')->first();
         $this->assertNotNull($created);

@@ -16,10 +16,11 @@
 
         <label for="role_code">Role</label>
         <select id="role_code" name="role_code" required>
-            @foreach (['INSTRUCTOR', 'PROGRAM_HEAD', 'COLLEGE_DEAN', 'VPAA', 'REGISTRAR', 'STUDENT', 'ADMINISTRATOR', 'AUDITOR'] as $role)
+            @foreach (['INSTRUCTOR', 'PROGRAM_HEAD', 'COLLEGE_DEAN', 'VPAA', 'REGISTRAR', 'STUDENT', 'AUDITOR'] as $role)
                 <option value="{{ $role }}" @selected(old('role_code') === $role)>{{ $role }}</option>
             @endforeach
         </select>
+        <p class="note">Administrator accounts are bootstrap-only and cannot be created here.</p>
 
         <label for="student_number">Student number (optional)</label>
         <input id="student_number" name="student_number" type="text" value="{{ old('student_number') }}">

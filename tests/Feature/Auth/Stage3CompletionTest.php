@@ -236,8 +236,10 @@ class Stage3CompletionTest extends TestCase
 
         $created = User::where('email', 'syn.created@example.test')->firstOrFail();
 
-        $response->assertRedirect(route('admin.users.show', $created->user_id));
-        $response->assertSessionHas('temporary_password');
+        $response->assertOk();
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $response->assertSessionMissing('temporary_password');
+        $response->assertSee('Temporary password (shown once)');
         $this->assertTrue($created->must_change_password);
         $this->assertSame('INSTRUCTOR', $created->role_code);
 
@@ -255,7 +257,11 @@ class Stage3CompletionTest extends TestCase
 
     public function test_administrator_role_change_requires_password_confirmation_and_self_change_is_blocked(): void
     {
-        $admin = User::factory()->create(['role_code' => 'ADMINISTRATOR', 'two_factor_confirmed_at' => now()]);
+        $admin = User::factory()->create([
+            'role_code' => 'ADMINISTRATOR',
+            'two_factor_secret' => Crypt::encryptString('JBSWY3DPEHPK3PXP'),
+            'two_factor_confirmed_at' => now(),
+        ]);
         $target = User::factory()->create(['role_code' => 'STUDENT']);
 
         $this->actingAs($admin)->withSession($this->activeSession())->patch('/admin/users/'.$target->user_id, [
@@ -273,9 +279,16 @@ class Stage3CompletionTest extends TestCase
             'role_code' => 'REGISTRAR',
             'is_active' => 1,
             'current_password' => 'password',
+            'totp_code' => $this->totpCode('JBSWY3DPEHPK3PXP'),
+            'reason' => 'Synthetic role update',
         ])->assertRedirect(route('admin.users.show', $target->user_id));
 
         $this->assertSame('REGISTRAR', User::find($target->user_id)->role_code);
+
+        // The successful sensitive change consumed the current TOTP step, so the
+        // self-change attempt uses the next step to reach the account-policy check.
+        $google2fa = app(Google2FA::class);
+        $nextStepCode = (string) $google2fa->oathTotp('JBSWY3DPEHPK3PXP', (int) $google2fa->getTimestamp() + 1);
 
         $this->actingAs($admin)->withSession($this->activeSession())->patch('/admin/users/'.$admin->user_id, [
             'email' => $admin->email,
@@ -283,6 +296,8 @@ class Stage3CompletionTest extends TestCase
             'role_code' => 'STUDENT',
             'is_active' => 1,
             'current_password' => 'password',
+            'totp_code' => $nextStepCode,
+            'reason' => 'Synthetic self-change attempt',
         ])->assertSessionHasErrors('account');
 
         $this->assertSame('ADMINISTRATOR', User::find($admin->user_id)->role_code);

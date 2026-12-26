@@ -99,7 +99,7 @@ class ProvisionUserPersonKeyTest extends TestCase
                 'display_name' => 'Synthetic HTTP User',
                 'role_code' => 'INSTRUCTOR',
                 'person_key' => $suppliedKey,
-            ])->assertRedirect();
+            ])->assertOk();
 
         $user = DB::table('users')->where('email', $email)->first();
         $this->assertNotNull($user, 'Admin HTTP creation should still succeed.');
