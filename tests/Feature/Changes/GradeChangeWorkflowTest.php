@@ -156,6 +156,7 @@ class GradeChangeWorkflowTest extends TestCase
                 'reason_text' => 'Synthetic correction reason for workflow testing.',
                 'mark_type' => 'NUMERIC',
                 'scores' => ['FINAL' => '95'],
+                'evidence_reference' => 'Synthetic paper evidence',
             ], $payload));
     }
 

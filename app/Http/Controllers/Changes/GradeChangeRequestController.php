@@ -12,10 +12,12 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Throwable;
 
 class GradeChangeRequestController extends Controller
 {
@@ -58,6 +60,24 @@ class GradeChangeRequestController extends Controller
         $evidenceReference = $validated['evidence_reference'] ?? null;
         $evidenceUpload = $request->file('evidence_file');
         $evidenceFileName = null;
+
+        // Evidence rule (P1-06, safe default — no institutional policy supplied):
+        // a correction request must carry either an uploaded evidence file or a
+        // non-empty recorded evidence reference as justification. A plain
+        // reference is a recorded justification only, never proof of a stored
+        // file: server-formatted ev1 references are issued exclusively for
+        // uploads in this request, so a crafted ev1 reference is rejected.
+        if ($evidenceUpload === null && trim((string) $evidenceReference) === '') {
+            throw ValidationException::withMessages([
+                'evidence_reference' => 'Evidence is required: upload an evidence file or record an evidence reference.',
+            ]);
+        }
+
+        if ($evidenceUpload === null && preg_match('/^ev1:/i', trim((string) $evidenceReference)) === 1) {
+            throw ValidationException::withMessages([
+                'evidence_reference' => 'Server-formatted ev1 evidence references are issued only for uploaded files.',
+            ]);
+        }
 
         if ($evidenceUpload !== null) {
             $extension = strtolower($evidenceUpload->getClientOriginalExtension());
@@ -155,6 +175,22 @@ class GradeChangeRequestController extends Controller
         // application can write full grade content atomically (P0-09).
         $proposedComponentScoresJson = $markType === 'NUMERIC' ? CanonicalJson::encode($scores) : null;
 
+        // Store the evidence file BEFORE the DB transaction: a storage
+        // failure leaves no orphan row, and a DB failure below deletes the
+        // just-stored file so no orphan file remains either.
+        $storedEvidencePath = null;
+
+        if ($evidenceUpload !== null && $evidenceFileName !== null) {
+            try {
+                $evidenceUpload->storeAs('evidence', $evidenceFileName, 'local');
+                $storedEvidencePath = 'evidence/'.$evidenceFileName;
+            } catch (Throwable) {
+                throw ValidationException::withMessages([
+                    'evidence_file' => 'The evidence file could not be stored. Please try again.',
+                ]);
+            }
+        }
+
         try {
             DB::transaction(function () use ($request, $entry, $markType, $validated, $raw, $normalized, $grade, $evidenceReference, $proposedComponentScoresJson): void {
                 DB::select(
@@ -179,11 +215,15 @@ class GradeChangeRequestController extends Controller
                     ]
                 );
             });
-
-            if ($evidenceFileName !== null) {
-                $evidenceUpload->storeAs('evidence', $evidenceFileName, 'local');
-            }
         } catch (QueryException $e) {
+            if ($storedEvidencePath !== null) {
+                try {
+                    Storage::disk('local')->delete($storedEvidencePath);
+                } catch (Throwable) {
+                    // Best-effort cleanup; the DB rollback already dropped the row.
+                }
+            }
+
             $message = $e->getMessage();
 
             if (str_contains($message, 'intake window has closed')) {

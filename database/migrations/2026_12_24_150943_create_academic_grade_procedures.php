@@ -1344,6 +1344,14 @@ BEGIN
     DECLARE @expected_step TINYINT;
     DECLARE @expected_decision VARCHAR(16);
     DECLARE @next_status VARCHAR(20);
+    DECLARE @old_mark_type VARCHAR(12);
+    DECLARE @old_percentage_raw DECIMAL(12,8);
+    DECLARE @old_percentage_normalized DECIMAL(5,1);
+    DECLARE @old_grade DECIMAL(2,1);
+    DECLARE @proposed_mark_type VARCHAR(12);
+    DECLARE @proposed_percentage_raw DECIMAL(12,8);
+    DECLARE @proposed_percentage_normalized DECIMAL(5,1);
+    DECLARE @proposed_grade DECIMAL(2,1);
     DECLARE @audit_id BIGINT;
     DECLARE @seq BIGINT;
     DECLARE @converted_canonical VARBINARY(MAX);
@@ -1398,7 +1406,15 @@ BEGIN
 
     SELECT @instructor_user_id = cs.instructor_user_id,
            @program_head_user_id = cs.program_head_user_id,
-           @college_dean_user_id = cs.college_dean_user_id
+           @college_dean_user_id = cs.college_dean_user_id,
+           @old_mark_type = ge.mark_type,
+           @old_percentage_raw = ge.percentage_raw,
+           @old_percentage_normalized = ge.percentage_normalized,
+           @old_grade = ge.seait_grade,
+           @proposed_mark_type = gcr.proposed_mark_type,
+           @proposed_percentage_raw = gcr.proposed_percentage_raw,
+           @proposed_percentage_normalized = gcr.proposed_percentage_normalized,
+           @proposed_grade = gcr.proposed_grade
     FROM dbo.grade_change_requests AS gcr
     INNER JOIN dbo.grade_entries AS ge ON gcr.grade_entry_id = ge.grade_entry_id
     INNER JOIN dbo.enrollments AS e ON ge.enrollment_id = e.enrollment_id
@@ -1493,6 +1509,18 @@ BEGIN
     BEGIN
         ;THROW 51326, 'Ledger event parameters are required when approving a grade change.', 1;
     END;
+
+    -- Bind the TOTP verification to this exact action (actor, request, entry,
+    -- role/step, decision, old and proposed values, verification time). The
+    -- hash is computed here authoritatively; any caller-supplied value is
+    -- overwritten, so decision rows never carry a NULL action hash (P1-06).
+    SET @totp_action_hash = HASHBYTES('SHA2_256', CAST(CONCAT(
+        'BAKAS-TOTP-ACTION-V1|', @actor_user_id, '|', @change_request_id, '|', @grade_entry_id, '|',
+        @expected_role, '|', @expected_step, '|', @decision, '|',
+        @old_mark_type, '|', CONVERT(VARCHAR(40), @old_percentage_raw), '|', CONVERT(VARCHAR(40), @old_percentage_normalized), '|', CONVERT(VARCHAR(40), @old_grade), '|',
+        @proposed_mark_type, '|', CONVERT(VARCHAR(40), @proposed_percentage_raw), '|', CONVERT(VARCHAR(40), @proposed_percentage_normalized), '|', CONVERT(VARCHAR(40), @proposed_grade), '|',
+        CONVERT(VARCHAR(33), @totp_verified_at_utc, 121)
+    ) AS VARBINARY(MAX)));
 
     INSERT INTO dbo.grade_change_approvals (
         change_request_id,
