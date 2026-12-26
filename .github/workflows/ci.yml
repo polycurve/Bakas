@@ -86,7 +86,7 @@ jobs:
       - name: Provision SQL Server logins, database, migration and test env
         run: |
           sqlcmd -C -S 127.0.0.1,1433 -U sa -P "$BAKAS_SA_PASSWORD" -Q "CREATE DATABASE bakas_test;"
-          sqlcmd -C -S 127.0.0.1,1433 -U sa -P "$BAKAS_SA_PASSWORD" -v "BakasAppPassword=$BAKAS_APP_PASSWORD" "BakasMigrationPassword=$BAKAS_MIGRATION_PASSWORD" -i database/provisioning/01_create_logins.sql
+          sqlcmd -C -S 127.0.0.1,1433 -U sa -P "$BAKAS_SA_PASSWORD" -i database/provisioning/01_create_logins.sql
 
           cat > .env.migration <<EOF
           APP_NAME=BAKAS

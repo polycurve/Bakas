@@ -18,9 +18,14 @@ repository.
 ```powershell
 $sqlcmd = 'C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\180\Tools\Binn\SQLCMD.EXE'
 
-# 1. Server logins (once). Passwords must be strong random secrets stored only in
-#    the local gitignored .env files; never paste them into the repo or chat.
-& $sqlcmd -S localhost -E -N -C -v "BakasAppPassword=$appPwd" "BakasMigrationPassword=$migPwd" -i database/provisioning/01_create_logins.sql
+# 1. Server logins (once). Passwords are supplied through environment-variable
+#    scripting variables (never argv/-v), must be strong random secrets stored only
+#    in the local gitignored .env files, and must never be pasted into the repo or
+#    chat. Clear the variables after the script runs.
+$env:BAKAS_APP_PASSWORD = '<secret from local secret store>'
+$env:BAKAS_MIGRATION_PASSWORD = '<secret from local secret store>'
+& $sqlcmd -S localhost -E -N -C -i database/provisioning/01_create_logins.sql
+Remove-Item Env:\BAKAS_APP_PASSWORD, Env:\BAKAS_MIGRATION_PASSWORD
 
 # 2. Database principals and table permissions (repeat per database, after migrations)
 & $sqlcmd -S localhost -E -N -C -d bakas      -i database/provisioning/02_configure_database.sql
