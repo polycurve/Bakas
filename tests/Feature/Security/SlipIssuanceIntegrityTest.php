@@ -37,15 +37,6 @@ class SlipIssuanceIntegrityTest extends TestCase
     /**
      * @return array<string, int>
      */
-    private function activeSession(): array
-    {
-        return [
-            'auth.started_at' => time() - 60,
-            'auth.last_activity_at' => time() - 10,
-            'auth.session_epoch' => 0,
-        ];
-    }
-
     /**
      * @return array<string, mixed>
      */

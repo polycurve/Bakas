@@ -14,15 +14,6 @@ class GradebookTest extends TestCase
     /**
      * @return array<string, int>
      */
-    private function activeSession(): array
-    {
-        return [
-            'auth.started_at' => time() - 60,
-            'auth.last_activity_at' => time() - 10,
-            'auth.session_epoch' => 0,
-        ];
-    }
-
     private function definitionJson(string $weights = '30.00,30.00,40.00'): string
     {
         [$q, $o, $e] = explode(',', $weights);

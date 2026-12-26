@@ -23,6 +23,21 @@ abstract class TestCase extends BaseTestCase
         }
     }
 
+    /**
+     * Shared active session payload for authenticated test requests
+     * (session.policy requires start time, last activity and matching epoch).
+     *
+     * @return array<string, int>
+     */
+    protected function activeSession(): array
+    {
+        return [
+            'auth.started_at' => time() - 60,
+            'auth.last_activity_at' => time() - 10,
+            'auth.session_epoch' => 0,
+        ];
+    }
+
     public function createApplication()
     {
         $app = parent::createApplication();

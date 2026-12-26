@@ -15,15 +15,6 @@ class AuditViewsTest extends TestCase
     /**
      * @return array<string, int>
      */
-    private function activeSession(): array
-    {
-        return [
-            'auth.started_at' => time() - 60,
-            'auth.last_activity_at' => time() - 10,
-            'auth.session_epoch' => 0,
-        ];
-    }
-
     public function test_registrar_and_auditor_can_view_the_ledger_verification_page(): void
     {
         $registrar = User::factory()->create(['role_code' => 'REGISTRAR', 'two_factor_confirmed_at' => now()]);
