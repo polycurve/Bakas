@@ -257,6 +257,14 @@ Batch end verification: `php artisan test --compact` exit 0 — **223 tests, 223
 
 Notes/limitations: Batch B-2 (P0-09 applied-change content hash + slip supersede event) NOT started — awaiting approval; P0-02 real passkey ceremony remains human-blocked; `sprint-b` not merged and nothing pushed.
 
+## Stabilization Sprint B — Batch B-2 (2026-12-25, branch `sprint-b`)
+
+- **P0-09 (`81524bd`):** grade-change application integrity — proposed component scores are captured on the request (`proposed_component_scores_json`, guarded forward migration `160001`; still 18 tables) and `usp_ApplyApprovedGradeChange` writes `component_scores_json` + `grade_content_hash` atomically with the grade values, failing closed (THROW 51344/51345/51346) when scores, content hash, or required `SLIP_SUPERSEDED` ledger parameters are missing. Applying supersedes the student's VALID term slip with a chained `SLIP_SUPERSEDED` ledger event in the same transaction; superseded slips fail public verification via the P0-06 cross-check. `LedgerVerifier` reconciliation now compares full grade content (component scores, formula version, content hash), not only headline values. Safe default flagged: pre-fix requests without a component snapshot cannot be applied (new request required); no [OPEN] policy invented. `GradeChangeApplyIntegrityTest` 4/63.
+
+Batch end verification: `php artisan test --compact` exit 0 — **227 tests, 227 passed, 3180 assertions** (223/3117 baseline +4/+63); `composer audit` exit 0 (no advisories); `npm audit` exit 0 (0 vulnerabilities); `pint --test` exit 0; `RouteInventoryTest` 4/1495; `bakas_test` restored (18 tables / 27 procedures / 26 EXECUTE grants, appender ungranted); runtime-login boundary re-verified (SELECT allowed; UPDATE/DELETE/EXEC all Msg 229). Evidence in `C:\laragon\tmp\bakas-sprint-b-evidence\` (`batch-b2-*`). Decision register item 60.
+
+Notes/limitations: P0-02 real passkey ceremony remains human-blocked (not faked); dev `bakas` untouched in B-2 (changes land via migrations/procedures at merge/sync); `sprint-b` not merged and nothing pushed — Sprint B merge/push is a separate approval.
+
 Next tasks (remaining, not yet executed):
 - Human UAT with SEAIT reviewers using the checklist in UAT_MATRIX.md (auth, real authenticator TOTP, real passkey ceremony over HTTPS/localhost, phone QR scan, compare)
 - Manual screen-reader audit at 360px + desktop (axe + keyboard + screenshots done; screen reader itself not exercised); automated browser-rendering suite in CI

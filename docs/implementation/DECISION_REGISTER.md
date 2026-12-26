@@ -479,3 +479,42 @@ Nothing below is resolved by this document; implementation must keep gated items
       `C:\laragon\tmp\bakas-sprint-b-evidence\`.
     - Caveats: Batch B-2 (P0-09) not started, awaiting approval; P0-02 real ceremony
       remains human-blocked; dev `bakas` untouched in this batch; no merge, no push.
+60. **[FIXED/PROVEN 2026-12-25] Sprint B Batch B-2 (P0-09 grade-change application
+    integrity).** Branch `sprint-b` (local only, no merge, no push); commit `81524bd`.
+    - **Full-content apply:** `grade_change_requests` gained
+      `proposed_component_scores_json` (create migration inline + guarded forward
+      migration `2026_12_24_160001...`; still 18 tables). The instructor request flow
+      captures the proposed component snapshot (canonical JSON) at creation;
+      `usp_ApplyApprovedGradeChange` now writes `component_scores_json` +
+      `grade_content_hash` together with mark/percentages/grade in the caller's
+      transaction (P0-08 guards retained), failing closed before any mutation when the
+      proposed scores (THROW 51345, NUMERIC) or the caller-computed content hash
+      (THROW 51346) are missing. The applied ledger payload carries
+      `component_scores` + `formula_version_id`; the hash is `contentHash(payload)`
+      exactly as submission computes it.
+    - **Slip supersession events:** applying supersedes the student's VALID slip for
+      the term and appends a `SLIP_SUPERSEDED` ledger event chained directly after
+      GRADE_CHANGE_APPLIED in the same transaction (THROW 51344 when a VALID slip is
+      affected but supersede parameters are missing). Superseded slips fail public
+      verification through the P0-06 ledger cross-check (explicit event now present).
+    - **Full-content reconciliation:** `LedgerVerifier::reconcileCurrentGrades()` now
+      also compares component scores, formula version (when present in the payload),
+      and the stored `grade_content_hash` against the latest ledger payload — tampered
+      components or hash are caught even when headline values agree.
+    - **Safe defaults flagged:** pre-fix approved requests without a proposed
+      component snapshot cannot be applied (fail closed; a new request is required);
+      no [OPEN] policy invented (rounding/INC/DR/GWA/honors untouched).
+    - Tests: `GradeChangeApplyIntegrityTest` 4/63 (apply -> components+hash match,
+      slip superseded + event + verify fails, verifier catches tampered components
+      and hash, mid-apply rollback leaves grade/slips/ledger unchanged, fail-closed
+      missing hash/supersede-params/scores). `ProcedureAtomicityTest` direct-apply
+      fixtures updated for the new required parameters.
+    - Verification: full suite **227 passed / 3180 assertions** (223/3117 baseline
+      +4/+63; exit 0); `composer audit` exit 0 (no advisories); `npm audit` exit 0 (0
+      vulnerabilities); `pint --test` exit 0; `RouteInventoryTest` 4/1495;
+      `bakas_test` restored (18/27/26, appender ungranted); runtime-login boundary
+      re-verified (SELECT allowed; UPDATE/DELETE/EXEC denied Msg 229). Evidence
+      outside repo: `C:\laragon\tmp\bakas-sprint-b-evidence\` (`batch-b2-*`).
+    - Caveats: P0-02 real ceremony remains human-blocked; dev `bakas` untouched in
+      this batch (procedure/column changes apply via migrations on next sync/merge);
+      no merge, no push — Sprint B merge/push is a separate approval.
