@@ -145,25 +145,27 @@ class GradeChangeRequestController extends Controller
         }
 
         try {
-            DB::select(
-                'DECLARE @id BIGINT;
-                 EXEC dbo.usp_CreateGradeChangeRequest
-                    @actor_user_id = ?, @grade_entry_id = ?, @proposed_mark_type = ?, @reason_code = ?, @reason_text = ?,
-                    @proposed_percentage_raw = ?, @proposed_percentage_normalized = ?, @proposed_grade = ?, @evidence_reference = ?,
-                    @change_request_id = @id OUTPUT;
-                 SELECT @id AS change_request_id;',
-                [
-                    $request->user()->user_id,
-                    $entry,
-                    $markType,
-                    $validated['reason_code'],
-                    $validated['reason_text'],
-                    $raw,
-                    $normalized,
-                    $grade,
-                    $evidenceReference,
-                ]
-            );
+            DB::transaction(function () use ($request, $entry, $markType, $validated, $raw, $normalized, $grade, $evidenceReference): void {
+                DB::select(
+                    'DECLARE @id BIGINT;
+                     EXEC dbo.usp_CreateGradeChangeRequest
+                        @actor_user_id = ?, @grade_entry_id = ?, @proposed_mark_type = ?, @reason_code = ?, @reason_text = ?,
+                        @proposed_percentage_raw = ?, @proposed_percentage_normalized = ?, @proposed_grade = ?, @evidence_reference = ?,
+                        @change_request_id = @id OUTPUT;
+                     SELECT @id AS change_request_id;',
+                    [
+                        $request->user()->user_id,
+                        $entry,
+                        $markType,
+                        $validated['reason_code'],
+                        $validated['reason_text'],
+                        $raw,
+                        $normalized,
+                        $grade,
+                        $evidenceReference,
+                    ]
+                );
+            });
 
             if ($evidenceFileName !== null) {
                 $evidenceUpload->storeAs('evidence', $evidenceFileName, 'local');

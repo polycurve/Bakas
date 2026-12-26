@@ -61,10 +61,12 @@ class PasswordResetController extends Controller
             ],
             function (User $user, string $password): void {
                 // Procedure-backed persistence; TOTP / passkeys are preserved.
-                DB::statement(
-                    'EXEC dbo.usp_UpdatePasswordHash @user_id = ?, @password_hash = ?, @actor_user_id = ?, @clear_must_change_password = ?',
-                    [$user->user_id, Hash::make($password), $user->user_id, 1]
-                );
+                DB::transaction(function () use ($user, $password): void {
+                    DB::statement(
+                        'EXEC dbo.usp_UpdatePasswordHash @user_id = ?, @password_hash = ?, @actor_user_id = ?, @clear_must_change_password = ?',
+                        [$user->user_id, Hash::make($password), $user->user_id, 1]
+                    );
+                });
             }
         );
 

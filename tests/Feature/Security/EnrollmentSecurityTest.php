@@ -116,7 +116,7 @@ class EnrollmentSecurityTest extends TestCase
 
         // Fault injection: simulate a competing consumer that already used the
         // current TOTP step, so usp_ConsumeTotpStep fails after the secret was stored.
-        DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$staff->user_id, $step]);
+        DB::transaction(fn () => DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$staff->user_id, $step]));
 
         $this->post('/security/first-factor-enrollment/confirm', ['code' => $code])
             ->assertSessionHasErrors('code');

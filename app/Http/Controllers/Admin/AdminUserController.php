@@ -87,23 +87,25 @@ class AdminUserController extends Controller
         $temporaryPassword = Str::password(20);
 
         try {
-            $rows = DB::select(
-                'DECLARE @uid BIGINT, @pk UNIQUEIDENTIFIER;
-                 EXEC dbo.usp_ProvisionUser
-                    @actor_user_id = ?, @email = ?, @display_name = ?, @role_code = ?, @password_hash = ?,
-                    @student_number = ?, @reason = ?,
-                    @user_id = @uid OUTPUT, @new_person_key = @pk OUTPUT;
-                 SELECT @uid AS user_id;',
-                [
-                    $request->user()->user_id,
-                    $validated['email'],
-                    $validated['display_name'],
-                    $validated['role_code'],
-                    Hash::make($temporaryPassword),
-                    $validated['student_number'] ?? null,
-                    $validated['reason'] ?? null,
-                ]
-            );
+            $rows = DB::transaction(function () use ($request, $validated, $temporaryPassword) {
+                return DB::select(
+                    'DECLARE @uid BIGINT, @pk UNIQUEIDENTIFIER;
+                     EXEC dbo.usp_ProvisionUser
+                        @actor_user_id = ?, @email = ?, @display_name = ?, @role_code = ?, @password_hash = ?,
+                        @student_number = ?, @reason = ?,
+                        @user_id = @uid OUTPUT, @new_person_key = @pk OUTPUT;
+                     SELECT @uid AS user_id;',
+                    [
+                        $request->user()->user_id,
+                        $validated['email'],
+                        $validated['display_name'],
+                        $validated['role_code'],
+                        Hash::make($temporaryPassword),
+                        $validated['student_number'] ?? null,
+                        $validated['reason'] ?? null,
+                    ]
+                );
+            });
         } catch (QueryException) {
             return back()->withInput()->withErrors([
                 'email' => 'The account could not be created. The email may already be registered or the role is not allowed.',
@@ -184,21 +186,23 @@ class AdminUserController extends Controller
         }
 
         try {
-            DB::statement(
-                'EXEC dbo.usp_UpdateUserAccount
-                    @actor_user_id = ?, @user_id = ?, @email = ?, @display_name = ?, @role_code = ?, @is_active = ?,
-                    @student_number = ?, @reason = ?',
-                [
-                    $request->user()->user_id,
-                    $target->user_id,
-                    $validated['email'],
-                    $validated['display_name'],
-                    $validated['role_code'],
-                    $validated['is_active'] ? 1 : 0,
-                    $validated['student_number'] ?? null,
-                    $validated['reason'] ?? null,
-                ]
-            );
+            DB::transaction(function () use ($request, $target, $validated): void {
+                DB::statement(
+                    'EXEC dbo.usp_UpdateUserAccount
+                        @actor_user_id = ?, @user_id = ?, @email = ?, @display_name = ?, @role_code = ?, @is_active = ?,
+                        @student_number = ?, @reason = ?',
+                    [
+                        $request->user()->user_id,
+                        $target->user_id,
+                        $validated['email'],
+                        $validated['display_name'],
+                        $validated['role_code'],
+                        $validated['is_active'] ? 1 : 0,
+                        $validated['student_number'] ?? null,
+                        $validated['reason'] ?? null,
+                    ]
+                );
+            });
         } catch (QueryException) {
             return back()->withInput()->withErrors([
                 'account' => 'The change was rejected by account policy.',
@@ -247,10 +251,12 @@ class AdminUserController extends Controller
         $this->stepUp->consume($request, $action, $target->user_id);
 
         try {
-            DB::statement(
-                'EXEC dbo.usp_ResetUserMfa @actor_user_id = ?, @target_user_id = ?, @reason = ?',
-                [$request->user()->user_id, $target->user_id, $validated['reason']]
-            );
+            DB::transaction(function () use ($request, $target, $validated): void {
+                DB::statement(
+                    'EXEC dbo.usp_ResetUserMfa @actor_user_id = ?, @target_user_id = ?, @reason = ?',
+                    [$request->user()->user_id, $target->user_id, $validated['reason']]
+                );
+            });
         } catch (QueryException) {
             return back()->withErrors(['reason' => 'The MFA reset could not be completed.']);
         }

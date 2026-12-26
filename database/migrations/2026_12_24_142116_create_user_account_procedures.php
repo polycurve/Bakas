@@ -28,6 +28,11 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_ProvisionUser requires a caller-owned transaction.', 1;
+    END;
+
     DECLARE @actor_role VARCHAR(24);
     DECLARE @audit_id BIGINT;
     DECLARE @person_key UNIQUEIDENTIFIER = NEWID();
@@ -120,6 +125,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_UpdateUserAccount requires a caller-owned transaction.', 1;
+    END;
 
     DECLARE @actor_role VARCHAR(24);
     DECLARE @current_role VARCHAR(24);
@@ -217,6 +227,11 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_SetUserTwoFactorSecret requires a caller-owned transaction.', 1;
+    END;
+
     DECLARE @audit_id BIGINT;
 
     IF @actor_user_id <> @user_id
@@ -269,6 +284,11 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_ConfirmUserTwoFactor requires a caller-owned transaction.', 1;
+    END;
+
     DECLARE @audit_id BIGINT;
 
     IF @actor_user_id <> @user_id
@@ -318,6 +338,11 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_ConsumeTotpStep requires a caller-owned transaction.', 1;
+    END;
+
     IF @totp_step IS NULL OR @totp_step < 0
     BEGIN
         ;THROW 51210, 'TOTP step already consumed or stale.', 1;
@@ -344,6 +369,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_DisableUserTwoFactor requires a caller-owned transaction.', 1;
+    END;
 
     DECLARE @target_role VARCHAR(24);
     DECLARE @audit_id BIGINT;
@@ -393,6 +423,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_ResetUserMfa requires a caller-owned transaction.', 1;
+    END;
 
     DECLARE @actor_role VARCHAR(24);
     DECLARE @audit_id BIGINT;
@@ -463,6 +498,11 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_ReplaceRecoveryCodes requires a caller-owned transaction.', 1;
+    END;
+
     DECLARE @audit_id BIGINT;
 
     IF @actor_user_id <> @user_id
@@ -511,6 +551,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_UpdatePasswordHash requires a caller-owned transaction.', 1;
+    END;
 
     DECLARE @actor_role VARCHAR(24);
     DECLARE @audit_actor BIGINT;
@@ -567,6 +612,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_UpdateLastLogin requires a caller-owned transaction.', 1;
+    END;
 
     UPDATE dbo.users
     SET last_login_at_utc = SYSUTCDATETIME()

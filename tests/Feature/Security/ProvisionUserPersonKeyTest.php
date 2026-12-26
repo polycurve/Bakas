@@ -66,14 +66,14 @@ class ProvisionUserPersonKeyTest extends TestCase
         $keys = [];
         foreach (['a', 'b'] as $suffix) {
             $email = 'synthetic.p0-13-generated-'.$suffix.'@bakas.test';
-            $rows = DB::select(
+            $rows = DB::transaction(fn () => DB::select(
                 'DECLARE @uid BIGINT, @pk UNIQUEIDENTIFIER;
                  EXEC dbo.usp_ProvisionUser
                     @actor_user_id = ?, @email = ?, @display_name = ?, @role_code = ?, @password_hash = ?,
                     @user_id = @uid OUTPUT, @new_person_key = @pk OUTPUT;
                  SELECT @uid AS user_id, @pk AS person_key;',
                 [$admin->user_id, $email, 'Synthetic Generated '.$suffix, 'INSTRUCTOR', Hash::make('Temp-Password-123!')]
-            );
+            ));
 
             $row = $rows[0];
             $stored = DB::table('users')->where('user_id', (int) $row->user_id)->value('person_key');

@@ -296,22 +296,24 @@ class GradebookController extends Controller
         }
 
         try {
-            DB::statement(
-                'DECLARE @id BIGINT;
-                 EXEC dbo.usp_SaveGradeDraft
-                    @actor_user_id = ?, @enrollment_id = ?, @formula_version_id = ?, @component_scores_json = ?,
-                    @percentage_raw = ?, @percentage_normalized = ?, @seait_grade = ?, @mark_type = ?, @grade_entry_id = @id OUTPUT;',
-                [
-                    $request->user()->user_id,
-                    $enrollmentId,
-                    $formulaRow->formula_version_id,
-                    $componentScoresJson,
-                    $percentageRawParam,
-                    $normalized,
-                    $grade,
-                    $markType,
-                ]
-            );
+            DB::transaction(function () use ($request, $enrollmentId, $formulaRow, $componentScoresJson, $percentageRawParam, $normalized, $grade, $markType): void {
+                DB::statement(
+                    'DECLARE @id BIGINT;
+                     EXEC dbo.usp_SaveGradeDraft
+                        @actor_user_id = ?, @enrollment_id = ?, @formula_version_id = ?, @component_scores_json = ?,
+                        @percentage_raw = ?, @percentage_normalized = ?, @seait_grade = ?, @mark_type = ?, @grade_entry_id = @id OUTPUT;',
+                    [
+                        $request->user()->user_id,
+                        $enrollmentId,
+                        $formulaRow->formula_version_id,
+                        $componentScoresJson,
+                        $percentageRawParam,
+                        $normalized,
+                        $grade,
+                        $markType,
+                    ]
+                );
+            });
         } catch (QueryException) {
             throw ValidationException::withMessages([
                 'scores' => 'The grade draft could not be saved. It may be locked or the values may be invalid.',
@@ -351,24 +353,26 @@ class GradebookController extends Controller
         array $definition,
     ): void {
         try {
-            DB::select(
-                'DECLARE @id BIGINT = ?;
-                 EXEC dbo.usp_SaveGradeFormula
-                    @actor_user_id = ?, @section_id = ?, @version_no = ?, @formula_name = ?, @definition_json = ?,
-                    @definition_hash_hex = ?, @effective_at_utc = ?, @is_active = ?, @formula_version_id = @id OUTPUT;
-                 SELECT @id AS formula_version_id;',
-                [
-                    $formulaVersionId,
-                    $actorId,
-                    $sectionId,
-                    $versionNo,
-                    $formulaName,
-                    $this->engine->canonicalJson($definition),
-                    $this->engine->definitionHashHex($definition),
-                    now('UTC')->format('Y-m-d H:i:s'),
-                    1,
-                ]
-            );
+            DB::transaction(function () use ($formulaVersionId, $actorId, $sectionId, $versionNo, $formulaName, $definition): void {
+                DB::select(
+                    'DECLARE @id BIGINT = ?;
+                     EXEC dbo.usp_SaveGradeFormula
+                        @actor_user_id = ?, @section_id = ?, @version_no = ?, @formula_name = ?, @definition_json = ?,
+                        @definition_hash_hex = ?, @effective_at_utc = ?, @is_active = ?, @formula_version_id = @id OUTPUT;
+                     SELECT @id AS formula_version_id;',
+                    [
+                        $formulaVersionId,
+                        $actorId,
+                        $sectionId,
+                        $versionNo,
+                        $formulaName,
+                        $this->engine->canonicalJson($definition),
+                        $this->engine->definitionHashHex($definition),
+                        now('UTC')->format('Y-m-d H:i:s'),
+                        1,
+                    ]
+                );
+            });
         } catch (QueryException) {
             throw ValidationException::withMessages([
                 'definition_json' => 'The formula version could not be saved. It may be locked or the inputs may be invalid.',

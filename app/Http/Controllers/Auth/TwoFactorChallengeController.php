@@ -93,7 +93,9 @@ class TwoFactorChallengeController extends Controller
 
         try {
             // Atomic replay protection: the step can only be consumed once.
-            DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$user->user_id, $step]);
+            DB::transaction(function () use ($user, $step): void {
+                DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$user->user_id, $step]);
+            });
         } catch (QueryException) {
             RateLimiter::hit($throttleKey, $decaySeconds);
             $this->audit->log($user->user_id, 'AUTH', 'TWO_FACTOR_FAILED', 'users', (string) $user->user_id, 'FAILURE', ['reason' => 'replay']);
@@ -140,11 +142,13 @@ class TwoFactorChallengeController extends Controller
         $rowVersion = SqlRowVersion::hexForUser($user->user_id);
 
         try {
-            DB::statement(
-                'DECLARE @rv BINARY(8) = CONVERT(BINARY(8), ?, 1);
-                 EXEC dbo.usp_ReplaceRecoveryCodes @actor_user_id = ?, @user_id = ?, @two_factor_recovery_codes = ?, @expected_row_version = @rv',
-                [$rowVersion, $user->user_id, $user->user_id, Crypt::encryptString((string) json_encode($remaining))]
-            );
+            DB::transaction(function () use ($rowVersion, $user, $remaining): void {
+                DB::statement(
+                    'DECLARE @rv BINARY(8) = CONVERT(BINARY(8), ?, 1);
+                     EXEC dbo.usp_ReplaceRecoveryCodes @actor_user_id = ?, @user_id = ?, @two_factor_recovery_codes = ?, @expected_row_version = @rv',
+                    [$rowVersion, $user->user_id, $user->user_id, Crypt::encryptString((string) json_encode($remaining))]
+                );
+            });
         } catch (QueryException) {
             RateLimiter::hit($throttleKey, $decaySeconds);
             $this->audit->log($user->user_id, 'AUTH', 'TWO_FACTOR_FAILED', 'users', (string) $user->user_id, 'FAILURE', ['reason' => 'recovery_conflict']);

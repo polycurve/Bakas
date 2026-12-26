@@ -58,10 +58,12 @@ class ProfileSecurityController extends Controller
             return back()->withErrors(['password' => 'The new password must be different from the current password.']);
         }
 
-        DB::statement(
-            'EXEC dbo.usp_UpdatePasswordHash @user_id = ?, @password_hash = ?, @actor_user_id = ?, @clear_must_change_password = ?',
-            [$user->user_id, Hash::make($validated['password']), $user->user_id, 1]
-        );
+        DB::transaction(function () use ($user, $validated): void {
+            DB::statement(
+                'EXEC dbo.usp_UpdatePasswordHash @user_id = ?, @password_hash = ?, @actor_user_id = ?, @clear_must_change_password = ?',
+                [$user->user_id, Hash::make($validated['password']), $user->user_id, 1]
+            );
+        });
 
         $this->audit->log($user->user_id, 'AUTH', 'PASSWORD_CHANGED', 'users', (string) $user->user_id);
 
@@ -85,11 +87,13 @@ class ProfileSecurityController extends Controller
         $rowVersion = SqlRowVersion::hexForUser($user->user_id);
 
         try {
-            DB::statement(
-                'DECLARE @rv BINARY(8) = CONVERT(BINARY(8), ?, 1);
-                 EXEC dbo.usp_ReplaceRecoveryCodes @actor_user_id = ?, @user_id = ?, @two_factor_recovery_codes = ?, @expected_row_version = @rv',
-                [$rowVersion, $user->user_id, $user->user_id, Crypt::encryptString((string) json_encode($codes))]
-            );
+            DB::transaction(function () use ($user, $rowVersion, $codes): void {
+                DB::statement(
+                    'DECLARE @rv BINARY(8) = CONVERT(BINARY(8), ?, 1);
+                     EXEC dbo.usp_ReplaceRecoveryCodes @actor_user_id = ?, @user_id = ?, @two_factor_recovery_codes = ?, @expected_row_version = @rv',
+                    [$rowVersion, $user->user_id, $user->user_id, Crypt::encryptString((string) json_encode($codes))]
+                );
+            });
         } catch (QueryException) {
             return back()->withErrors(['recovery_codes' => 'Recovery codes changed concurrently. Please try again.']);
         }
@@ -202,10 +206,12 @@ class ProfileSecurityController extends Controller
             return back()->withErrors(['current_password' => 'The current password is incorrect.']);
         }
 
-        DB::statement(
-            'EXEC dbo.usp_DisableUserTwoFactor @actor_user_id = ?, @user_id = ?',
-            [$user->user_id, $user->user_id]
-        );
+        DB::transaction(function () use ($user): void {
+            DB::statement(
+                'EXEC dbo.usp_DisableUserTwoFactor @actor_user_id = ?, @user_id = ?',
+                [$user->user_id, $user->user_id]
+            );
+        });
 
         $request->session()->forget(['totp_enrollment_secret', 'totp_enrollment_uri', 'totp_enrollment_qr']);
         $this->audit->log($user->user_id, 'SECURITY', 'TOTP_DISABLED', 'users', (string) $user->user_id, 'SUCCESS', ['via' => 'profile']);

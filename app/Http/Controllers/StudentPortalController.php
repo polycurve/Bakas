@@ -109,13 +109,15 @@ class StudentPortalController extends Controller
         ]);
 
         try {
-            DB::select(
-                'DECLARE @id BIGINT;
-                 EXEC dbo.usp_CreateGradeConcernTicket
-                    @actor_user_id = ?, @enrollment_id = ?, @category = ?, @message = ?, @ticket_id = @id OUTPUT;
-                 SELECT @id AS ticket_id;',
-                [$request->user()->user_id, $enrollment, $validated['category'], $validated['message']]
-            );
+            DB::transaction(function () use ($request, $enrollment, $validated): void {
+                DB::select(
+                    'DECLARE @id BIGINT;
+                     EXEC dbo.usp_CreateGradeConcernTicket
+                        @actor_user_id = ?, @enrollment_id = ?, @category = ?, @message = ?, @ticket_id = @id OUTPUT;
+                     SELECT @id AS ticket_id;',
+                    [$request->user()->user_id, $enrollment, $validated['category'], $validated['message']]
+                );
+            });
         } catch (QueryException) {
             throw ValidationException::withMessages(['message' => 'The concern could not be created.']);
         }

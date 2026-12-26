@@ -136,7 +136,7 @@ class LoginFlowTest extends TestCase
         $step = $this->totpStep();
 
         // Simulate the same time-step already having been consumed.
-        DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$staff->user_id, $step]);
+        DB::transaction(fn () => DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$staff->user_id, $step]));
 
         $this->post('/login', ['email' => $staff->email, 'password' => 'password'])
             ->assertRedirect(route('two-factor-challenge'));

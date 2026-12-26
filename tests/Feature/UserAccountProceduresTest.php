@@ -34,7 +34,7 @@ class UserAccountProceduresTest extends TestCase
             'student_number' => null,
         ], $overrides);
 
-        $rows = DB::select(
+        $rows = $this->tx(fn () => DB::select(
             'DECLARE @uid BIGINT, @pk UNIQUEIDENTIFIER;
              EXEC dbo.usp_ProvisionUser
                 @actor_user_id = ?, @email = ?, @display_name = ?, @role_code = ?, @password_hash = ?,
@@ -50,12 +50,17 @@ class UserAccountProceduresTest extends TestCase
                 $params['department_id'],
                 $params['student_number'],
             ]
-        );
+        ));
 
         return [
             'user_id' => (int) $rows[0]->user_id,
             'person_key' => (string) $rows[0]->person_key,
         ];
+    }
+
+    private function tx(callable $callback): mixed
+    {
+        return DB::transaction($callback);
     }
 
     private function assertSqlError(string $needle, callable $callback): void
@@ -82,20 +87,20 @@ class UserAccountProceduresTest extends TestCase
      */
     private function confirmTotp(int $userId, string $codes, string $rowVersionHex): void
     {
-        DB::statement(
+        $this->tx(fn () => DB::statement(
             'DECLARE @rv BINARY(8) = CONVERT(BINARY(8), ?, 1);
              EXEC dbo.usp_ConfirmUserTwoFactor @actor_user_id = ?, @user_id = ?, @two_factor_recovery_codes = ?, @expected_row_version = @rv;',
             [$rowVersionHex, $userId, $userId, $codes]
-        );
+        ));
     }
 
     private function replaceRecoveryCodes(int $userId, string $codes, string $rowVersionHex): void
     {
-        DB::statement(
+        $this->tx(fn () => DB::statement(
             'DECLARE @rv BINARY(8) = CONVERT(BINARY(8), ?, 1);
              EXEC dbo.usp_ReplaceRecoveryCodes @actor_user_id = ?, @user_id = ?, @two_factor_recovery_codes = ?, @expected_row_version = @rv;',
             [$rowVersionHex, $userId, $userId, $codes]
-        );
+        ));
     }
 
     public function test_admin_can_provision_user_with_must_change_password_and_audit(): void
@@ -161,20 +166,20 @@ class UserAccountProceduresTest extends TestCase
 
         $this->assertSqlError(
             'Administrators cannot change their own role or active status',
-            fn () => DB::statement(
+            fn () => $this->tx(fn () => DB::statement(
                 'EXEC dbo.usp_UpdateUserAccount
                     @actor_user_id = ?, @user_id = ?, @email = ?, @display_name = ?, @role_code = ?, @is_active = ?',
                 [$admin->user_id, $admin->user_id, $admin->email, $admin->display_name, 'STUDENT', 1]
-            )
+            ))
         );
 
         $this->assertSqlError(
             'Administrators cannot change their own role or active status',
-            fn () => DB::statement(
+            fn () => $this->tx(fn () => DB::statement(
                 'EXEC dbo.usp_UpdateUserAccount
                     @actor_user_id = ?, @user_id = ?, @email = ?, @display_name = ?, @role_code = ?, @is_active = ?',
                 [$admin->user_id, $admin->user_id, $admin->email, $admin->display_name, 'ADMINISTRATOR', 0]
-            )
+            ))
         );
     }
 
@@ -184,10 +189,10 @@ class UserAccountProceduresTest extends TestCase
         $target = $this->provision($admin, ['email' => 'syn.totp@example.test', 'role_code' => 'INSTRUCTOR']);
         $uid = $target['user_id'];
 
-        DB::statement(
+        $this->tx(fn () => DB::statement(
             'EXEC dbo.usp_SetUserTwoFactorSecret @actor_user_id = ?, @user_id = ?, @two_factor_secret = ?',
             [$uid, $uid, 'synthetic-secret-ciphertext']
-        );
+        ));
 
         $this->confirmTotp($uid, 'synthetic-recovery-codes', $this->rowVersionHexOf($uid));
 
@@ -195,19 +200,19 @@ class UserAccountProceduresTest extends TestCase
         $this->assertNotNull($user->two_factor_confirmed_at);
 
         $step = 60000;
-        DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$uid, $step]);
+        $this->tx(fn () => DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$uid, $step]));
 
         $this->assertSqlError(
             'TOTP step already consumed or stale',
-            fn () => DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$uid, $step])
+            fn () => $this->tx(fn () => DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$uid, $step]))
         );
 
         $this->assertSqlError(
             'TOTP step already consumed or stale',
-            fn () => DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$uid, $step - 1])
+            fn () => $this->tx(fn () => DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$uid, $step - 1]))
         );
 
-        DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$uid, $step + 1]);
+        $this->tx(fn () => DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$uid, $step + 1]));
     }
 
     public function test_student_can_disable_optional_totp_but_staff_cannot(): void
@@ -216,20 +221,20 @@ class UserAccountProceduresTest extends TestCase
 
         $student = $this->provision($admin, ['email' => 'syn.student-totp@example.test', 'role_code' => 'STUDENT']);
         $sid = $student['user_id'];
-        DB::statement('EXEC dbo.usp_SetUserTwoFactorSecret @actor_user_id = ?, @user_id = ?, @two_factor_secret = ?', [$sid, $sid, 'secret']);
+        $this->tx(fn () => DB::statement('EXEC dbo.usp_SetUserTwoFactorSecret @actor_user_id = ?, @user_id = ?, @two_factor_secret = ?', [$sid, $sid, 'secret']));
         $this->confirmTotp($sid, 'codes', $this->rowVersionHexOf($sid));
-        DB::statement('EXEC dbo.usp_DisableUserTwoFactor @actor_user_id = ?, @user_id = ?', [$sid, $sid]);
+        $this->tx(fn () => DB::statement('EXEC dbo.usp_DisableUserTwoFactor @actor_user_id = ?, @user_id = ?', [$sid, $sid]));
 
         $this->assertNull(User::find($sid)->two_factor_confirmed_at);
 
         $instructor = $this->provision($admin, ['email' => 'syn.staff-totp@example.test', 'role_code' => 'INSTRUCTOR']);
         $tid = $instructor['user_id'];
-        DB::statement('EXEC dbo.usp_SetUserTwoFactorSecret @actor_user_id = ?, @user_id = ?, @two_factor_secret = ?', [$tid, $tid, 'secret']);
+        $this->tx(fn () => DB::statement('EXEC dbo.usp_SetUserTwoFactorSecret @actor_user_id = ?, @user_id = ?, @two_factor_secret = ?', [$tid, $tid, 'secret']));
         $this->confirmTotp($tid, 'codes', $this->rowVersionHexOf($tid));
 
         $this->assertSqlError(
             'Only students may disable optional TOTP',
-            fn () => DB::statement('EXEC dbo.usp_DisableUserTwoFactor @actor_user_id = ?, @user_id = ?', [$tid, $tid])
+            fn () => $this->tx(fn () => DB::statement('EXEC dbo.usp_DisableUserTwoFactor @actor_user_id = ?, @user_id = ?', [$tid, $tid]))
         );
     }
 
@@ -239,7 +244,7 @@ class UserAccountProceduresTest extends TestCase
         $target = $this->provision($admin, ['email' => 'syn.reset@example.test', 'role_code' => 'REGISTRAR']);
         $tid = $target['user_id'];
 
-        DB::statement('EXEC dbo.usp_SetUserTwoFactorSecret @actor_user_id = ?, @user_id = ?, @two_factor_secret = ?', [$tid, $tid, 'secret']);
+        $this->tx(fn () => DB::statement('EXEC dbo.usp_SetUserTwoFactorSecret @actor_user_id = ?, @user_id = ?, @two_factor_secret = ?', [$tid, $tid, 'secret']));
         $this->confirmTotp($tid, 'codes', $this->rowVersionHexOf($tid));
 
         DB::table('passkeys')->insert([
@@ -251,10 +256,10 @@ class UserAccountProceduresTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        DB::statement(
+        $this->tx(fn () => DB::statement(
             'EXEC dbo.usp_ResetUserMfa @actor_user_id = ?, @target_user_id = ?, @reason = ?',
             [$admin->user_id, $tid, 'Synthetic lost-device drill']
-        );
+        ));
 
         $user = User::find($tid);
         $this->assertNull($user->two_factor_secret);
@@ -270,12 +275,12 @@ class UserAccountProceduresTest extends TestCase
 
         $this->assertSqlError(
             'Administrators must use their own settings',
-            fn () => DB::statement('EXEC dbo.usp_ResetUserMfa @actor_user_id = ?, @target_user_id = ?, @reason = ?', [$admin->user_id, $admin->user_id, 'Synthetic reason'])
+            fn () => $this->tx(fn () => DB::statement('EXEC dbo.usp_ResetUserMfa @actor_user_id = ?, @target_user_id = ?, @reason = ?', [$admin->user_id, $admin->user_id, 'Synthetic reason']))
         );
 
         $this->assertSqlError(
             'Actor is not an active authorized user',
-            fn () => DB::statement('EXEC dbo.usp_ResetUserMfa @actor_user_id = ?, @target_user_id = ?, @reason = ?', [$tid, $admin->user_id, 'Synthetic reason'])
+            fn () => $this->tx(fn () => DB::statement('EXEC dbo.usp_ResetUserMfa @actor_user_id = ?, @target_user_id = ?, @reason = ?', [$tid, $admin->user_id, 'Synthetic reason']))
         );
     }
 
@@ -285,7 +290,7 @@ class UserAccountProceduresTest extends TestCase
         $target = $this->provision($admin, ['email' => 'syn.recovery@example.test', 'role_code' => 'INSTRUCTOR']);
         $uid = $target['user_id'];
 
-        DB::statement('EXEC dbo.usp_SetUserTwoFactorSecret @actor_user_id = ?, @user_id = ?, @two_factor_secret = ?', [$uid, $uid, 'secret']);
+        $this->tx(fn () => DB::statement('EXEC dbo.usp_SetUserTwoFactorSecret @actor_user_id = ?, @user_id = ?, @two_factor_secret = ?', [$uid, $uid, 'secret']));
         $this->confirmTotp($uid, 'initial-codes', $this->rowVersionHexOf($uid));
 
         $stale = $this->rowVersionHexOf($uid);
@@ -313,10 +318,10 @@ class UserAccountProceduresTest extends TestCase
 
         $this->assertTrue(User::find($uid)->must_change_password);
 
-        DB::statement(
+        $this->tx(fn () => DB::statement(
             'EXEC dbo.usp_UpdatePasswordHash @user_id = ?, @password_hash = ?, @actor_user_id = ?, @clear_must_change_password = ?',
             [$uid, Hash::make('New-Password-9!'), $uid, 1]
-        );
+        ));
 
         $user = User::find($uid);
         $this->assertFalse($user->must_change_password);
@@ -337,7 +342,7 @@ class UserAccountProceduresTest extends TestCase
 
         $this->assertNull(User::find($uid)->last_login_at_utc);
 
-        DB::statement('EXEC dbo.usp_UpdateLastLogin @user_id = ?', [$uid]);
+        $this->tx(fn () => DB::statement('EXEC dbo.usp_UpdateLastLogin @user_id = ?', [$uid]));
 
         $this->assertNotNull(User::find($uid)->last_login_at_utc);
     }

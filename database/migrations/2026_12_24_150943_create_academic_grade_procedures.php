@@ -25,6 +25,11 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_SaveAcademicDepartment requires a caller-owned transaction.', 1;
+    END;
+
     DECLARE @actor_role VARCHAR(24);
     DECLARE @audit_id BIGINT;
 
@@ -104,6 +109,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_SaveAcademicTerm requires a caller-owned transaction.', 1;
+    END;
 
     DECLARE @actor_role VARCHAR(24);
     DECLARE @audit_id BIGINT;
@@ -201,6 +211,11 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_SaveSubject requires a caller-owned transaction.', 1;
+    END;
+
     DECLARE @actor_role VARCHAR(24);
     DECLARE @audit_id BIGINT;
 
@@ -295,6 +310,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_SaveClassSection requires a caller-owned transaction.', 1;
+    END;
 
     DECLARE @actor_role VARCHAR(24);
     DECLARE @audit_id BIGINT;
@@ -400,6 +420,11 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_SaveEnrollment requires a caller-owned transaction.', 1;
+    END;
+
     DECLARE @actor_role VARCHAR(24);
     DECLARE @audit_id BIGINT;
 
@@ -486,6 +511,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_SaveGradeFormula requires a caller-owned transaction.', 1;
+    END;
 
     DECLARE @actor_role VARCHAR(24);
     DECLARE @section_instructor BIGINT;
@@ -616,6 +646,11 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_SaveGradeDraft requires a caller-owned transaction.', 1;
+    END;
+
     DECLARE @actor_role VARCHAR(24);
     DECLARE @section_instructor BIGINT;
     DECLARE @existing_entry_state VARCHAR(18);
@@ -717,6 +752,20 @@ BEGIN
 
         SET @grade_entry_id = SCOPE_IDENTITY();
     END;
+
+    DECLARE @audit_target NVARCHAR(100) = CAST(@grade_entry_id AS NVARCHAR(100));
+    DECLARE @audit_details NVARCHAR(MAX) = CONCAT(N'{"mark_type":"', @mark_type, N'"}');
+    DECLARE @draft_audit_id BIGINT;
+
+    EXEC dbo.usp_AppendAuditLog
+        @actor_user_id = @actor_user_id,
+        @event_category = 'GRADE',
+        @event_name = 'GRADE_DRAFT_SAVED',
+        @target_type = 'grade_entries',
+        @target_id = @audit_target,
+        @result = 'SUCCESS',
+        @details_json = @audit_details,
+        @audit_log_id = @draft_audit_id OUTPUT;
 END
 SQL);
 
@@ -1030,6 +1079,11 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_CreateGradeChangeRequest requires a caller-owned transaction.', 1;
+    END;
+
     DECLARE @actor_role VARCHAR(24);
     DECLARE @section_instructor BIGINT;
     DECLARE @entry_state VARCHAR(18);
@@ -1200,6 +1254,11 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_RecordGradeChangeDecision requires a caller-owned transaction.', 1;
+    END;
+
     DECLARE @actor_role VARCHAR(24);
     DECLARE @actor_person_key UNIQUEIDENTIFIER;
     DECLARE @requester_person_key UNIQUEIDENTIFIER;
@@ -1356,6 +1415,13 @@ BEGIN
         END;
     END;
 
+    IF @decision = 'APPROVE'
+       AND (@event_id IS NULL OR @recorded_at_utc IS NULL OR @canonical_event_bytes_hex IS NULL
+            OR @entry_hash_hex IS NULL OR @key_version IS NULL OR @expected_previous_sequence IS NULL)
+    BEGIN
+        ;THROW 51326, 'Ledger event parameters are required when approving a grade change.', 1;
+    END;
+
     INSERT INTO dbo.grade_change_approvals (
         change_request_id,
         step_no,
@@ -1390,12 +1456,6 @@ BEGIN
     -- usp_ApplyApprovedGradeChange). RECOMMEND/REJECT append nothing.
     IF @decision = 'APPROVE'
     BEGIN
-        IF @event_id IS NULL OR @recorded_at_utc IS NULL OR @canonical_event_bytes_hex IS NULL
-           OR @entry_hash_hex IS NULL OR @key_version IS NULL OR @expected_previous_sequence IS NULL
-        BEGIN
-            ;THROW 51326, 'Ledger event parameters are required when approving a grade change.', 1;
-        END;
-
         SET @converted_canonical = CONVERT(VARBINARY(MAX), @canonical_event_bytes_hex, 1);
         SET @converted_entry_hash = CONVERT(BINARY(32), @entry_hash_hex, 1);
 
@@ -1447,6 +1507,11 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_ApplyApprovedGradeChange requires a caller-owned transaction.', 1;
+    END;
+
     DECLARE @actor_role VARCHAR(24);
     DECLARE @old_row_version BINARY(8);
     DECLARE @grade_entry_id BIGINT;
@@ -1461,6 +1526,12 @@ BEGIN
     DECLARE @converted_entry_hash BINARY(32);
     DECLARE @request_status VARCHAR(20);
     DECLARE @audit_id BIGINT;
+
+    IF @event_id IS NULL OR @recorded_at_utc IS NULL OR @canonical_event_bytes_hex IS NULL
+       OR @entry_hash_hex IS NULL OR @key_version IS NULL OR @expected_previous_sequence IS NULL
+    BEGIN
+        ;THROW 51341, 'Ledger event parameters are required to apply an approved grade change.', 1;
+    END;
 
     SELECT @actor_role = role_code
     FROM dbo.users
@@ -1590,6 +1661,11 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_IssueGradeSlip requires a caller-owned transaction.', 1;
+    END;
+
     DECLARE @actor_role VARCHAR(24);
     DECLARE @audit_id BIGINT;
     DECLARE @converted_snapshot VARBINARY(MAX);
@@ -1599,6 +1675,14 @@ BEGIN
     DECLARE @converted_canonical VARBINARY(MAX);
     DECLARE @converted_entry_hash BINARY(32);
     DECLARE @seq BIGINT;
+
+    IF @event_id IS NULL OR @recorded_at_utc IS NULL OR @canonical_event_bytes_hex IS NULL
+       OR @entry_hash_hex IS NULL OR @key_version IS NULL OR @expected_previous_sequence IS NULL
+       OR @snapshot_bytes_hex IS NULL OR @snapshot_hash_hex IS NULL OR @signature_hex IS NULL
+       OR @signing_key_version IS NULL OR @verification_token_hash_hex IS NULL
+    BEGIN
+        ;THROW 51342, 'Ledger and snapshot parameters are required to issue a grade slip.', 1;
+    END;
 
     SELECT @actor_role = role_code
     FROM dbo.users
@@ -1695,17 +1779,22 @@ CREATE OR ALTER PROCEDURE dbo.usp_RevokeGradeSlip
     @actor_user_id BIGINT,
     @grade_slip_id BIGINT,
     @revocation_reason NVARCHAR(1000),
-    @event_id UNIQUEIDENTIFIER = NULL,
-    @recorded_at_utc DATETIME2(6) = NULL,
-    @canonical_event_bytes_hex NVARCHAR(MAX) = NULL,
-    @entry_hash_hex NVARCHAR(70) = NULL,
-    @key_version VARCHAR(30) = NULL,
-    @expected_previous_sequence BIGINT = NULL
+    @event_id UNIQUEIDENTIFIER,
+    @recorded_at_utc DATETIME2(6),
+    @canonical_event_bytes_hex NVARCHAR(MAX),
+    @entry_hash_hex NVARCHAR(70),
+    @key_version VARCHAR(30),
+    @expected_previous_sequence BIGINT
 WITH EXECUTE AS OWNER
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_RevokeGradeSlip requires a caller-owned transaction.', 1;
+    END;
 
     DECLARE @actor_role VARCHAR(24);
     DECLARE @audit_id BIGINT;
@@ -1714,6 +1803,12 @@ BEGIN
     DECLARE @converted_canonical VARBINARY(MAX);
     DECLARE @converted_entry_hash BINARY(32);
     DECLARE @seq BIGINT;
+
+    IF @event_id IS NULL OR @recorded_at_utc IS NULL OR @canonical_event_bytes_hex IS NULL
+       OR @entry_hash_hex IS NULL OR @key_version IS NULL OR @expected_previous_sequence IS NULL
+    BEGIN
+        ;THROW 51343, 'Ledger event parameters are required to revoke a grade slip.', 1;
+    END;
 
     SELECT @actor_role = role_code
     FROM dbo.users
@@ -1745,26 +1840,22 @@ BEGIN
         revocation_reason = @revocation_reason
     WHERE grade_slip_id = @grade_slip_id;
 
-    IF @event_id IS NOT NULL AND @@TRANCOUNT > 0
-    BEGIN
-        SET @recorded_at = ISNULL(@recorded_at_utc, SYSUTCDATETIME());
+    SET @recorded_at = @recorded_at_utc;
+    SET @converted_canonical = CONVERT(VARBINARY(MAX), @canonical_event_bytes_hex, 1);
+    SET @converted_entry_hash = CONVERT(BINARY(32), @entry_hash_hex, 1);
 
-        SET @converted_canonical = CONVERT(VARBINARY(MAX), @canonical_event_bytes_hex, 1);
-        SET @converted_entry_hash = CONVERT(BINARY(32), @entry_hash_hex, 1);
-
-        EXEC dbo.usp_AppendLedgerEvent
-            @event_id = @event_id,
-            @event_type = 'SLIP_REVOKED',
-            @aggregate_type = 'grade_slip',
-            @aggregate_id = @grade_slip_id,
-            @actor_user_id = @actor_user_id,
-            @recorded_at_utc = @recorded_at,
-            @canonical_event_bytes = @converted_canonical,
-            @entry_hash = @converted_entry_hash,
-            @key_version = @key_version,
-            @expected_previous_sequence = @expected_previous_sequence,
-            @sequence_no = @seq OUTPUT;
-    END;
+    EXEC dbo.usp_AppendLedgerEvent
+        @event_id = @event_id,
+        @event_type = 'SLIP_REVOKED',
+        @aggregate_type = 'grade_slip',
+        @aggregate_id = @grade_slip_id,
+        @actor_user_id = @actor_user_id,
+        @recorded_at_utc = @recorded_at,
+        @canonical_event_bytes = @converted_canonical,
+        @entry_hash = @converted_entry_hash,
+        @key_version = @key_version,
+        @expected_previous_sequence = @expected_previous_sequence,
+        @sequence_no = @seq OUTPUT;
 
     DECLARE @v_target NVARCHAR(100);
     DECLARE @v_details NVARCHAR(MAX);
@@ -1795,6 +1886,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_CreateGradeConcernTicket requires a caller-owned transaction.', 1;
+    END;
 
     DECLARE @actor_role VARCHAR(24);
     DECLARE @audit_id BIGINT;
@@ -1869,6 +1965,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+
+    IF @@TRANCOUNT = 0
+    BEGIN
+        ;THROW 51340, 'usp_UpdateGradeConcernTicket requires a caller-owned transaction.', 1;
+    END;
 
     DECLARE @actor_role VARCHAR(24);
     DECLARE @ticket_section_instructor BIGINT;

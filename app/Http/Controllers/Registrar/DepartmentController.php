@@ -61,22 +61,24 @@ class DepartmentController extends Controller
     private function save(int $actorId, ?int $departmentId, array $validated): void
     {
         try {
-            DB::select(
-                'DECLARE @id BIGINT = ?;
-                 EXEC dbo.usp_SaveAcademicDepartment
-                    @actor_user_id = ?, @department_code = ?, @department_name = ?, @college_name = ?, @is_active = ?,
-                    @department_id = @id OUTPUT, @parent_department_id = ?;
-                 SELECT @id AS department_id;',
-                [
-                    $departmentId,
-                    $actorId,
-                    $validated['department_code'],
-                    $validated['department_name'],
-                    $validated['college_name'],
-                    $validated['is_active'] ? 1 : 0,
-                    $validated['parent_department_id'] ?? null,
-                ]
-            );
+            DB::transaction(function () use ($actorId, $departmentId, $validated): void {
+                DB::select(
+                    'DECLARE @id BIGINT = ?;
+                     EXEC dbo.usp_SaveAcademicDepartment
+                        @actor_user_id = ?, @department_code = ?, @department_name = ?, @college_name = ?, @is_active = ?,
+                        @department_id = @id OUTPUT, @parent_department_id = ?;
+                     SELECT @id AS department_id;',
+                    [
+                        $departmentId,
+                        $actorId,
+                        $validated['department_code'],
+                        $validated['department_name'],
+                        $validated['college_name'],
+                        $validated['is_active'] ? 1 : 0,
+                        $validated['parent_department_id'] ?? null,
+                    ]
+                );
+            });
         } catch (QueryException) {
             throw ValidationException::withMessages([
                 'department_code' => 'The department could not be saved. The code may already exist or the parent is invalid.',

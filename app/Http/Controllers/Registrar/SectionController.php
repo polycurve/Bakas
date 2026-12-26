@@ -127,18 +127,20 @@ class SectionController extends Controller
         ]);
 
         try {
-            DB::select(
-                'DECLARE @id BIGINT;
-                 EXEC dbo.usp_SaveEnrollment
-                    @actor_user_id = ?, @section_id = ?, @student_user_id = ?, @enrollment_status = ?, @enrollment_id = @id OUTPUT;
-                 SELECT @id AS enrollment_id;',
-                [
-                    $request->user()->user_id,
-                    $section,
-                    $validated['student_user_id'],
-                    $validated['enrollment_status'],
-                ]
-            );
+            DB::transaction(function () use ($request, $section, $validated): void {
+                DB::select(
+                    'DECLARE @id BIGINT;
+                     EXEC dbo.usp_SaveEnrollment
+                        @actor_user_id = ?, @section_id = ?, @student_user_id = ?, @enrollment_status = ?, @enrollment_id = @id OUTPUT;
+                     SELECT @id AS enrollment_id;',
+                    [
+                        $request->user()->user_id,
+                        $section,
+                        $validated['student_user_id'],
+                        $validated['enrollment_status'],
+                    ]
+                );
+            });
         } catch (QueryException) {
             throw ValidationException::withMessages([
                 'student_user_id' => 'The student could not be enrolled. They may already be on this roster or are not an active student.',
@@ -162,18 +164,20 @@ class SectionController extends Controller
         ]);
 
         try {
-            DB::statement(
-                'DECLARE @id BIGINT = ?;
-                 EXEC dbo.usp_SaveEnrollment
-                    @actor_user_id = ?, @section_id = ?, @student_user_id = ?, @enrollment_status = ?, @enrollment_id = @id OUTPUT;',
-                [
-                    $existing->enrollment_id,
-                    $request->user()->user_id,
-                    $section,
-                    $existing->student_user_id,
-                    $validated['enrollment_status'],
-                ]
-            );
+            DB::transaction(function () use ($request, $section, $existing, $validated): void {
+                DB::statement(
+                    'DECLARE @id BIGINT = ?;
+                     EXEC dbo.usp_SaveEnrollment
+                        @actor_user_id = ?, @section_id = ?, @student_user_id = ?, @enrollment_status = ?, @enrollment_id = @id OUTPUT;',
+                    [
+                        $existing->enrollment_id,
+                        $request->user()->user_id,
+                        $section,
+                        $existing->student_user_id,
+                        $validated['enrollment_status'],
+                    ]
+                );
+            });
         } catch (QueryException) {
             throw ValidationException::withMessages([
                 'enrollment_status' => 'The enrollment status could not be saved.',
@@ -213,28 +217,30 @@ class SectionController extends Controller
     private function save(int $actorId, ?int $sectionId, array $validated): void
     {
         try {
-            DB::select(
-                'DECLARE @id BIGINT = ?;
-                 EXEC dbo.usp_SaveClassSection
-                    @actor_user_id = ?, @term_id = ?, @subject_id = ?, @department_id = ?, @section_code = ?, @instructor_user_id = ?,
-                    @grade_submission_deadline_utc = ?, @late_change_cutoff_utc = ?, @section_status = ?,
-                    @program_head_user_id = ?, @college_dean_user_id = ?, @section_id = @id OUTPUT;
-                 SELECT @id AS section_id;',
-                [
-                    $sectionId,
-                    $actorId,
-                    $validated['term_id'],
-                    $validated['subject_id'],
-                    $validated['department_id'],
-                    $validated['section_code'],
-                    $validated['instructor_user_id'],
-                    $this->normalizeDateTime((string) $validated['grade_submission_deadline_utc']),
-                    $this->normalizeDateTime((string) $validated['late_change_cutoff_utc']),
-                    $validated['section_status'],
-                    $validated['program_head_user_id'] ?? null,
-                    $validated['college_dean_user_id'] ?? null,
-                ]
-            );
+            DB::transaction(function () use ($actorId, $sectionId, $validated): void {
+                DB::select(
+                    'DECLARE @id BIGINT = ?;
+                     EXEC dbo.usp_SaveClassSection
+                        @actor_user_id = ?, @term_id = ?, @subject_id = ?, @department_id = ?, @section_code = ?, @instructor_user_id = ?,
+                        @grade_submission_deadline_utc = ?, @late_change_cutoff_utc = ?, @section_status = ?,
+                        @program_head_user_id = ?, @college_dean_user_id = ?, @section_id = @id OUTPUT;
+                     SELECT @id AS section_id;',
+                    [
+                        $sectionId,
+                        $actorId,
+                        $validated['term_id'],
+                        $validated['subject_id'],
+                        $validated['department_id'],
+                        $validated['section_code'],
+                        $validated['instructor_user_id'],
+                        $this->normalizeDateTime((string) $validated['grade_submission_deadline_utc']),
+                        $this->normalizeDateTime((string) $validated['late_change_cutoff_utc']),
+                        $validated['section_status'],
+                        $validated['program_head_user_id'] ?? null,
+                        $validated['college_dean_user_id'] ?? null,
+                    ]
+                );
+            });
         } catch (QueryException) {
             throw ValidationException::withMessages([
                 'section_code' => 'The section could not be saved. Check the unique term+section code and deadline ordering.',

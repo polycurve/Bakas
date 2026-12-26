@@ -81,24 +81,26 @@ class SubjectController extends Controller
     private function save(int $actorId, ?int $subjectId, array $validated): void
     {
         try {
-            DB::select(
-                'DECLARE @id BIGINT = ?;
-                 EXEC dbo.usp_SaveSubject
-                    @actor_user_id = ?, @department_id = ?, @subject_code = ?, @subject_title = ?, @units = ?,
-                    @is_academic = ?, @includes_in_gwa = ?, @is_active = ?, @subject_id = @id OUTPUT;
-                 SELECT @id AS subject_id;',
-                [
-                    $subjectId,
-                    $actorId,
-                    $validated['department_id'],
-                    $validated['subject_code'],
-                    $validated['subject_title'],
-                    $validated['units'],
-                    $validated['is_academic'] ? 1 : 0,
-                    $validated['includes_in_gwa'] ? 1 : 0,
-                    $validated['is_active'] ? 1 : 0,
-                ]
-            );
+            DB::transaction(function () use ($actorId, $subjectId, $validated): void {
+                DB::select(
+                    'DECLARE @id BIGINT = ?;
+                     EXEC dbo.usp_SaveSubject
+                        @actor_user_id = ?, @department_id = ?, @subject_code = ?, @subject_title = ?, @units = ?,
+                        @is_academic = ?, @includes_in_gwa = ?, @is_active = ?, @subject_id = @id OUTPUT;
+                     SELECT @id AS subject_id;',
+                    [
+                        $subjectId,
+                        $actorId,
+                        $validated['department_id'],
+                        $validated['subject_code'],
+                        $validated['subject_title'],
+                        $validated['units'],
+                        $validated['is_academic'] ? 1 : 0,
+                        $validated['includes_in_gwa'] ? 1 : 0,
+                        $validated['is_active'] ? 1 : 0,
+                    ]
+                );
+            });
         } catch (QueryException) {
             throw ValidationException::withMessages([
                 'subject_code' => 'The subject could not be saved. The department+code may already exist or the units are invalid.',

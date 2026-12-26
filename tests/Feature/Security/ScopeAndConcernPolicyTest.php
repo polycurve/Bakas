@@ -103,7 +103,7 @@ class ScopeAndConcernPolicyTest extends TestCase
 
     private function createRequestDirectly(int $actorId, int $entryId): int
     {
-        $rows = DB::select(
+        $rows = DB::transaction(fn () => DB::select(
             'DECLARE @id BIGINT;
              EXEC dbo.usp_CreateGradeChangeRequest
                 @actor_user_id = ?, @grade_entry_id = ?, @proposed_mark_type = ?, @reason_code = ?, @reason_text = ?,
@@ -111,7 +111,7 @@ class ScopeAndConcernPolicyTest extends TestCase
                 @evidence_reference = ?, @change_request_id = @id OUTPUT;
              SELECT @id AS change_request_id;',
             [$actorId, $entryId, 'NUMERIC', 'COMPUTATION_ERROR', 'Synthetic direct request', '95.00000000', '95.0', '1.4', 'Paper evidence']
-        );
+        ));
 
         return (int) $rows[0]->change_request_id;
     }
@@ -134,13 +134,13 @@ class ScopeAndConcernPolicyTest extends TestCase
 
     private function recordDecisionDirectly(int $actorId, int $requestId, string $decision): void
     {
-        DB::select(
+        DB::transaction(fn () => DB::select(
             'DECLARE @aid BIGINT;
              EXEC dbo.usp_RecordGradeChangeDecision
                 @actor_user_id = ?, @change_request_id = ?, @decision = ?, @decision_reason = ?, @totp_verified_at_utc = ?, @approval_id = @aid OUTPUT;
              SELECT @aid AS approval_id;',
             [$actorId, $requestId, $decision, 'Synthetic '.$decision, now('UTC')->format('Y-m-d H:i:s')]
-        );
+        ));
     }
 
     private function expectSqlError(string $needle, callable $callback): void
@@ -254,10 +254,10 @@ class ScopeAndConcernPolicyTest extends TestCase
         $ticketId = (int) DB::table('grade_concern_tickets')->where('student_user_id', $ctx['student']->user_id)->value('ticket_id');
 
         $update = function (int $actorId, string $status) use ($ticketId): void {
-            DB::statement(
+            DB::transaction(fn () => DB::statement(
                 'EXEC dbo.usp_UpdateGradeConcernTicket @actor_user_id = ?, @ticket_id = ?, @ticket_status = ?, @staff_response = ?, @assigned_to = ?',
                 [$actorId, $ticketId, $status, 'Synthetic response', null]
-            );
+            ));
         };
 
         // Unauthorized responders rejected in the procedure (PH is not assigned; other instructor is not section instructor).

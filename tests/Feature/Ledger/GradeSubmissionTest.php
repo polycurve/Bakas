@@ -218,7 +218,7 @@ class GradeSubmissionTest extends TestCase
     {
         $ctx = $this->buildGradedSection();
         $step = (int) app(Google2FA::class)->getTimestamp();
-        DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$ctx['instructor']->user_id, $step]);
+        DB::transaction(fn () => DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$ctx['instructor']->user_id, $step]));
 
         $this->submit($ctx['instructor'], $ctx['sectionId'])->assertSessionHasErrors('totp_code');
 

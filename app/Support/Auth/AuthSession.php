@@ -109,8 +109,10 @@ class AuthSession
         $request->session()->put('auth.last_activity_at', $now);
         $request->session()->forget(['auth.pending', 'auth.enrollment']);
 
-        DB::statement('EXEC dbo.usp_UpdateLastLogin @user_id = ?', [$user->user_id]);
+        DB::transaction(function () use ($user): void {
+            DB::statement('EXEC dbo.usp_UpdateLastLogin @user_id = ?', [$user->user_id]);
 
-        $this->audit->log($user->user_id, 'AUTH', 'LOGIN_SUCCESS', 'users', (string) $user->user_id);
+            $this->audit->log($user->user_id, 'AUTH', 'LOGIN_SUCCESS', 'users', (string) $user->user_id);
+        });
     }
 }

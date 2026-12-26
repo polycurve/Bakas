@@ -65,11 +65,13 @@ class ConcernController extends Controller
         ]);
 
         try {
-            DB::statement(
-                'EXEC dbo.usp_UpdateGradeConcernTicket
-                    @actor_user_id = ?, @ticket_id = ?, @ticket_status = ?, @staff_response = ?, @assigned_to = ?',
-                [$user->user_id, $ticket, $validated['ticket_status'], $validated['staff_response'] ?? null, null]
-            );
+            DB::transaction(function () use ($user, $ticket, $validated): void {
+                DB::statement(
+                    'EXEC dbo.usp_UpdateGradeConcernTicket
+                        @actor_user_id = ?, @ticket_id = ?, @ticket_status = ?, @staff_response = ?, @assigned_to = ?',
+                    [$user->user_id, $ticket, $validated['ticket_status'], $validated['staff_response'] ?? null, null]
+                );
+            });
         } catch (QueryException) {
             throw ValidationException::withMessages(['ticket_status' => 'The concern could not be updated.']);
         }

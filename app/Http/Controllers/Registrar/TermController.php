@@ -64,23 +64,25 @@ class TermController extends Controller
     private function save(int $actorId, ?int $termId, array $validated): void
     {
         try {
-            DB::select(
-                'DECLARE @id BIGINT = ?;
-                 EXEC dbo.usp_SaveAcademicTerm
-                    @actor_user_id = ?, @term_code = ?, @academic_year = ?, @semester_name = ?,
-                    @starts_on = ?, @ends_on = ?, @term_status = ?, @term_id = @id OUTPUT;
-                 SELECT @id AS term_id;',
-                [
-                    $termId,
-                    $actorId,
-                    $validated['term_code'],
-                    $validated['academic_year'],
-                    $validated['semester_name'],
-                    $validated['starts_on'],
-                    $validated['ends_on'],
-                    $validated['term_status'],
-                ]
-            );
+            DB::transaction(function () use ($actorId, $termId, $validated): void {
+                DB::select(
+                    'DECLARE @id BIGINT = ?;
+                     EXEC dbo.usp_SaveAcademicTerm
+                        @actor_user_id = ?, @term_code = ?, @academic_year = ?, @semester_name = ?,
+                        @starts_on = ?, @ends_on = ?, @term_status = ?, @term_id = @id OUTPUT;
+                     SELECT @id AS term_id;',
+                    [
+                        $termId,
+                        $actorId,
+                        $validated['term_code'],
+                        $validated['academic_year'],
+                        $validated['semester_name'],
+                        $validated['starts_on'],
+                        $validated['ends_on'],
+                        $validated['term_status'],
+                    ]
+                );
+            });
         } catch (QueryException) {
             throw ValidationException::withMessages([
                 'term_code' => 'The term could not be saved. The code may already exist or the dates are invalid.',
