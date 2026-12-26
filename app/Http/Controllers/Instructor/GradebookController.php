@@ -160,7 +160,7 @@ class GradebookController extends Controller
 
         $submitted = DB::table('grade_entries')
             ->where('formula_version_id', $version)
-            ->whereIn('entry_state', ['SUBMITTED', 'FINAL'])
+            ->whereIn('entry_state', ['DRAFT', 'SUBMITTED', 'FINAL'])
             ->exists();
 
         if ($row->locked_at_utc !== null || $submitted) {

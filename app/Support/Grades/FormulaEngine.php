@@ -2,6 +2,7 @@
 
 namespace App\Support\Grades;
 
+use App\Support\Ledger\CanonicalJson;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use InvalidArgumentException;
@@ -171,18 +172,30 @@ class FormulaEngine
     }
 
     /**
+     * Canonical definition JSON: object keys sorted lexicographically and
+     * strings NFC-normalized at every level (shared CanonicalJson), so the
+     * stored definition and its hash are key-order independent.
+     *
      * @param  array<string, mixed>  $definition
      */
     public function canonicalJson(array $definition): string
     {
-        return (string) json_encode($definition, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        return CanonicalJson::encode($definition);
     }
 
     /**
+     * Definition hash basis: SHA-256 over the UTF-16LE encoding of the
+     * canonical JSON. This matches SQL Server's
+     * HASHBYTES('SHA2_256', CAST(@definition_json AS VARBINARY(MAX)))
+     * (nvarchar -> varbinary is UTF-16LE), letting usp_SaveGradeFormula
+     * recompute and verify the hash inside the database.
+     *
      * @param  array<string, mixed>  $definition
      */
     public function definitionHashHex(array $definition): string
     {
-        return '0x'.bin2hex(hash('sha256', $this->canonicalJson($definition), true));
+        $utf16 = mb_convert_encoding($this->canonicalJson($definition), 'UTF-16LE', 'UTF-8');
+
+        return '0x'.bin2hex(hash('sha256', $utf16, true));
     }
 }

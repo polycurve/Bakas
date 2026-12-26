@@ -546,10 +546,37 @@ BEGIN
         ;THROW 51305, 'Formula definition must be valid JSON.', 1;
     END;
 
+    -- The definition hash is recomputed here over the exact definition
+    -- bytes received; a caller-supplied mismatch is rejected outright.
+    DECLARE @definition_hash_computed BINARY(32);
+    DECLARE @definition_hash_supplied BINARY(32);
+
+    SET @definition_hash_computed = HASHBYTES('SHA2_256', CAST(@definition_json AS VARBINARY(MAX)));
+    SET @definition_hash_supplied = TRY_CONVERT(BINARY(32), @definition_hash_hex, 1);
+
+    IF @definition_hash_supplied IS NULL OR @definition_hash_supplied <> @definition_hash_computed
+    BEGIN
+        ;THROW 51350, 'Formula definition hash does not match the definition.', 1;
+    END;
+
+    -- Activating a formula must not silently orphan draft grades computed
+    -- under another version: block with a clear error while drafts exist.
+    IF @is_active = 1 AND EXISTS (
+        SELECT 1
+        FROM dbo.grade_entries AS ge
+        INNER JOIN dbo.enrollments AS e ON ge.enrollment_id = e.enrollment_id
+        WHERE e.section_id = @section_id
+          AND ge.entry_state = 'DRAFT'
+          AND (@formula_version_id IS NULL OR ge.formula_version_id <> @formula_version_id)
+    )
+    BEGIN
+        ;THROW 51306, 'Cannot activate a new formula version while draft grades exist for this section.', 1;
+    END;
+
     IF @formula_version_id IS NULL
     BEGIN
         DECLARE @definition_hash BINARY(32);
-        SET @definition_hash = CONVERT(BINARY(32), @definition_hash_hex, 1);
+        SET @definition_hash = @definition_hash_computed;
 
         INSERT INTO dbo.grade_formula_versions (
             section_id,
@@ -588,7 +615,7 @@ BEGIN
         SELECT @existing_submitted = COUNT(*)
         FROM dbo.grade_entries
         WHERE formula_version_id = @formula_version_id
-          AND entry_state IN ('SUBMITTED','FINAL');
+          AND entry_state IN ('DRAFT','SUBMITTED','FINAL');
 
         IF @existing_submitted > 0
         BEGIN
@@ -596,7 +623,7 @@ BEGIN
         END;
 
         DECLARE @definition_hash_update BINARY(32);
-        SET @definition_hash_update = CONVERT(BINARY(32), @definition_hash_hex, 1);
+        SET @definition_hash_update = @definition_hash_computed;
 
         UPDATE dbo.grade_formula_versions
         SET formula_name = @formula_name,
@@ -787,6 +814,8 @@ BEGIN
 
     DECLARE @actor_role VARCHAR(24);
     DECLARE @section_instructor BIGINT;
+    DECLARE @section_status VARCHAR(16);
+    DECLARE @section_deadline DATETIME2(6);
     DECLARE @expected_sequence BIGINT;
     DECLARE @seq BIGINT;
     DECLARE @audit_id BIGINT;
@@ -805,13 +834,25 @@ BEGIN
         ;THROW 51304, 'Actor is not the assigned instructor for this section.', 1;
     END;
 
-    SELECT @section_instructor = instructor_user_id
+    SELECT @section_instructor = instructor_user_id,
+           @section_status = section_status,
+           @section_deadline = grade_submission_deadline_utc
     FROM dbo.class_sections
     WHERE section_id = @section_id;
 
     IF @section_instructor IS NULL OR @section_instructor <> @actor_user_id
     BEGIN
         ;THROW 51304, 'Actor is not the assigned instructor for this section.', 1;
+    END;
+
+    IF @section_status IS NULL OR @section_status <> 'OPEN'
+    BEGIN
+        ;THROW 51347, 'Section is not open for grade submission.', 1;
+    END;
+
+    IF @submitted_at_utc > @section_deadline
+    BEGIN
+        ;THROW 51348, 'Grade submission deadline has passed for this section.', 1;
     END;
 
     IF @attestation_text IS NULL OR LEN(LTRIM(RTRIM(@attestation_text))) = 0
@@ -885,6 +926,24 @@ BEGIN
     SELECT @expected_sequence = last_sequence
     FROM dbo.ledger_head
     WHERE head_id = 1;
+
+    -- Roster completeness: every ENROLLED student in the section must have
+    -- an entry in this submission. Partial sheets are rejected wholesale.
+    IF EXISTS (
+        SELECT 1
+        FROM dbo.enrollments AS e
+        WHERE e.section_id = @section_id
+          AND e.enrollment_status = 'ENROLLED'
+          AND NOT EXISTS (
+            SELECT 1
+            FROM @parsed_entries AS p
+            INNER JOIN dbo.grade_entries AS ge ON ge.grade_entry_id = p.grade_entry_id
+            WHERE ge.enrollment_id = e.enrollment_id
+          )
+    )
+    BEGIN
+        ;THROW 51349, 'Grade sheet is incomplete: every enrolled student must have a grade entry.', 1;
+    END;
 
     DECLARE @entry_id BIGINT;
     DECLARE @current_state VARCHAR(18);
@@ -972,6 +1031,14 @@ BEGIN
             CLOSE entry_cursor;
             DEALLOCATE entry_cursor;
             ;THROW 51313, 'Invalid mark type in grade entry list.', 1;
+        END;
+
+        IF @mark_type_cur = 'NUMERIC'
+           AND (@percentage_raw IS NULL OR @percentage_normalized IS NULL OR @seait_grade IS NULL)
+        BEGIN
+            CLOSE entry_cursor;
+            DEALLOCATE entry_cursor;
+            ;THROW 51349, 'Grade sheet is incomplete: numeric entries require percentage and grade values.', 1;
         END;
 
         SELECT @db_section = cs.section_id

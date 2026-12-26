@@ -103,12 +103,17 @@ class GradeChangeRequestController extends Controller
         $scores = [];
 
         if ($markType === 'NUMERIC') {
-            $formulaRow = DB::table('grade_formula_versions')
-                ->where('section_id', $entryRow->section_id)
-                ->where('is_active', 1)
-                ->orderByDesc('version_no')
-                ->first()
-                ?? DB::table('grade_formula_versions')->where('formula_version_id', $entryRow->formula_version_id)->first();
+            // Corrections compute from the ENTRY's own formula version (the
+            // version the submitted grade was calculated under), falling back
+            // to the section's active formula only when the entry has none.
+            $formulaRow = ($entryRow->formula_version_id !== null
+                    ? DB::table('grade_formula_versions')->where('formula_version_id', $entryRow->formula_version_id)->first()
+                    : null)
+                ?? DB::table('grade_formula_versions')
+                    ->where('section_id', $entryRow->section_id)
+                    ->where('is_active', 1)
+                    ->orderByDesc('version_no')
+                    ->first();
 
             if ($formulaRow === null) {
                 throw ValidationException::withMessages(['scores' => 'No formula is available to compute the proposed grade.']);

@@ -89,8 +89,8 @@ class GradebookTest extends TestCase
             'department_id' => $departmentId,
             'section_code' => 'IT101-A',
             'instructor_user_id' => $instructor->user_id,
-            'grade_submission_deadline_utc' => '2026-12-19 23:59:00',
-            'late_change_cutoff_utc' => '2027-01-09 23:59:00',
+            'grade_submission_deadline_utc' => '2027-12-19 23:59:00',
+            'late_change_cutoff_utc' => '2028-01-09 23:59:00',
             'section_status' => 'OPEN',
             'created_by' => $instructor->user_id,
         ]);

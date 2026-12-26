@@ -94,6 +94,7 @@ class GradeSubmissionService
                 'enrollment_id' => (int) $entry->enrollment_id,
                 'formula_version_id' => $entry->formula_version_id !== null ? (int) $entry->formula_version_id : null,
                 'entry_state' => 'SUBMITTED',
+                'attestation' => $attestation,
                 'mark_type' => (string) $entry->mark_type,
                 'component_scores' => $scores,
                 'percentage_raw' => $entry->percentage_raw !== null ? (string) $entry->percentage_raw : null,
