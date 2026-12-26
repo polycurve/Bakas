@@ -65,4 +65,35 @@
             </table>
         @endif
     </section>
+
+    <section class="panel">
+        <h2>Slip-status reconciliation</h2>
+        <dl class="meta">
+            <dt>Slips checked</dt>
+            <dd>{{ $report['slip_reconciliation']['checked'] }}</dd>
+            <dt>Mismatches</dt>
+            <dd>{{ count($report['slip_reconciliation']['mismatches']) }}</dd>
+        </dl>
+
+        @if (empty($report['slip_reconciliation']['mismatches']))
+            <p>No slip-status mismatches found.</p>
+        @else
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Grade slip</th>
+                        <th scope="col">Reason</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($report['slip_reconciliation']['mismatches'] as $mismatch)
+                        <tr>
+                            <td>{{ $mismatch['grade_slip_id'] }}</td>
+                            <td>{{ $mismatch['reason'] }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </section>
 @endsection

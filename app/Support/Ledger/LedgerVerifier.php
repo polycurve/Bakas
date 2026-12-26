@@ -16,6 +16,11 @@ use Throwable;
  * 2. reconcileCurrentGrades() compares the current grade_entries rows with the
  *    latest ledger event per entry. A valid chain does not prove the current
  *    grade row was never changed, so both results are reported separately.
+ * 3. derivedSlipStatuses()/reconcileSlipStatuses() replay slip ledger events
+ *    (issued/revoked/superseded, including supersession by reissue or by an
+ *    applied grade change) and compare the derived status with the
+ *    grade_slips slip_status column. Verification never trusts the column
+ *    alone; mismatches are evidence, never auto-repaired.
  *
  * This class never repairs anything: mismatches are evidence for an
  * authorized investigation.
@@ -212,17 +217,155 @@ class LedgerVerifier
     }
 
     /**
-     * @return array{valid: bool, chain: array<string, mixed>, reconciliation: array{checked: int, mismatches: array<int, array{grade_entry_id: int, reason: string}>}}
+     * Derive each slip's current status by replaying the ledger in sequence:
+     * SLIP_ISSUED makes a slip VALID and supersedes any other VALID slip for
+     * the same student+term, SLIP_REVOKED/SLIP_SUPERSEDED set terminal states,
+     * and GRADE_CHANGE_APPLIED supersedes the student's VALID slips for the
+     * entry's term (mirroring usp_ApplyApprovedGradeChange). Slips with no
+     * slip event are absent from the result (fail closed at call sites).
+     *
+     * @return array<int, string> grade_slip_id => VALID|REVOKED|SUPERSEDED
+     */
+    public function derivedSlipStatuses(): array
+    {
+        $events = DB::table('grade_ledger')
+            ->where(function ($query): void {
+                $query->where(function ($slipQuery): void {
+                    $slipQuery->where('aggregate_type', 'grade_slip')
+                        ->whereIn('event_type', ['SLIP_ISSUED', 'SLIP_REVOKED', 'SLIP_SUPERSEDED']);
+                })->orWhere('event_type', 'GRADE_CHANGE_APPLIED');
+            })
+            ->orderBy('sequence_no')
+            ->get(['sequence_no', 'event_type', 'aggregate_type', 'aggregate_id', 'canonical_event_bytes']);
+
+        $slipScope = [];
+
+        foreach (DB::table('grade_slips')->get(['grade_slip_id', 'student_user_id', 'term_id']) as $slip) {
+            $slipScope[(int) $slip->grade_slip_id] = (int) $slip->student_user_id.':'.(int) $slip->term_id;
+        }
+
+        $entryScope = [];
+
+        foreach (DB::table('grade_entries as ge')
+            ->join('enrollments as e', 'e.enrollment_id', '=', 'ge.enrollment_id')
+            ->join('class_sections as s', 's.section_id', '=', 'e.section_id')
+            ->get(['ge.grade_entry_id', 'e.student_user_id', 's.term_id']) as $entry) {
+            $entryScope[(int) $entry->grade_entry_id] = (int) $entry->student_user_id.':'.(int) $entry->term_id;
+        }
+
+        $statusBySlip = [];
+        $scopeBySlip = [];
+
+        foreach ($events as $event) {
+            $aggregateId = (int) $event->aggregate_id;
+
+            if ($event->event_type === 'GRADE_CHANGE_APPLIED') {
+                $key = $entryScope[$aggregateId] ?? null;
+
+                if ($key !== null) {
+                    foreach ($statusBySlip as $slipId => $status) {
+                        if ($status === 'VALID' && ($scopeBySlip[$slipId] ?? null) === $key) {
+                            $statusBySlip[$slipId] = 'SUPERSEDED';
+                        }
+                    }
+                }
+
+                continue;
+            }
+
+            if ($event->aggregate_type !== 'grade_slip') {
+                continue;
+            }
+
+            $envelope = json_decode((string) $event->canonical_event_bytes, true);
+            $payload = is_array($envelope) && is_array($envelope['payload'] ?? null) ? $envelope['payload'] : [];
+
+            $key = isset($payload['student_user_id'], $payload['term_id'])
+                ? (int) $payload['student_user_id'].':'.(int) $payload['term_id']
+                : ($slipScope[$aggregateId] ?? null);
+
+            if ($key !== null) {
+                $scopeBySlip[$aggregateId] = $key;
+            }
+
+            if ($event->event_type === 'SLIP_ISSUED') {
+                if ($key !== null) {
+                    foreach ($statusBySlip as $slipId => $status) {
+                        if ($slipId !== $aggregateId && $status === 'VALID' && ($scopeBySlip[$slipId] ?? null) === $key) {
+                            $statusBySlip[$slipId] = 'SUPERSEDED';
+                        }
+                    }
+                }
+
+                $statusBySlip[$aggregateId] = 'VALID';
+            } elseif ($event->event_type === 'SLIP_REVOKED') {
+                $statusBySlip[$aggregateId] = 'REVOKED';
+            } elseif ($event->event_type === 'SLIP_SUPERSEDED') {
+                $statusBySlip[$aggregateId] = 'SUPERSEDED';
+            }
+        }
+
+        return $statusBySlip;
+    }
+
+    /**
+     * Compare every grade_slips row's status column with the ledger-derived
+     * status. A slip with no ledger event cannot be cross-checked and is a
+     * mismatch (fail closed); nothing is ever auto-repaired.
+     *
+     * @return array{checked: int, mismatches: array<int, array{grade_slip_id: int, reason: string, expected_status: string|null, actual_status: string}>}
+     */
+    public function reconcileSlipStatuses(): array
+    {
+        $derived = $this->derivedSlipStatuses();
+        $slips = DB::table('grade_slips')
+            ->orderBy('grade_slip_id')
+            ->get(['grade_slip_id', 'slip_status']);
+
+        $mismatches = [];
+        $checked = 0;
+
+        foreach ($slips as $slip) {
+            $checked++;
+
+            $slipId = (int) $slip->grade_slip_id;
+            $actual = strtoupper((string) $slip->slip_status);
+            $expected = $derived[$slipId] ?? null;
+
+            if ($expected === null) {
+                $mismatches[] = [
+                    'grade_slip_id' => $slipId,
+                    'reason' => 'No slip ledger event exists for this grade slip.',
+                    'expected_status' => null,
+                    'actual_status' => $actual,
+                ];
+            } elseif ($expected !== $actual) {
+                $mismatches[] = [
+                    'grade_slip_id' => $slipId,
+                    'reason' => 'Slip status differs from the ledger-derived status (SLIP_STATUS_MISMATCH).',
+                    'expected_status' => $expected,
+                    'actual_status' => $actual,
+                ];
+            }
+        }
+
+        return ['checked' => $checked, 'mismatches' => $mismatches];
+    }
+
+    /**
+     * @return array{valid: bool, chain: array<string, mixed>, reconciliation: array{checked: int, mismatches: array<int, array{grade_entry_id: int, reason: string}>}, slip_reconciliation: array{checked: int, mismatches: array<int, array<string, mixed>>}}
      */
     public function report(): array
     {
         $chain = $this->verifyChain();
         $reconciliation = $this->reconcileCurrentGrades();
+        $slipReconciliation = $this->reconcileSlipStatuses();
 
         return [
-            'valid' => $chain['valid'] && $reconciliation['mismatches'] === [],
+            'valid' => $chain['valid'] && $reconciliation['mismatches'] === [] && $slipReconciliation['mismatches'] === [],
             'chain' => $chain,
             'reconciliation' => $reconciliation,
+            'slip_reconciliation' => $slipReconciliation,
         ];
     }
 }

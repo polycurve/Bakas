@@ -5,6 +5,7 @@ namespace App\Support\Slips;
 use App\Models\User;
 use App\Support\Ledger\CanonicalJson;
 use App\Support\Ledger\LedgerCrypto;
+use App\Support\Ledger\LedgerVerifier;
 use App\Support\Qr\QrPng;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
@@ -30,7 +31,10 @@ class SlipService
 {
     public const SNAPSHOT_SCHEMA = 'BAKAS-SLIP-SNAPSHOT-V1';
 
-    public function __construct(private readonly LedgerCrypto $crypto) {}
+    public function __construct(
+        private readonly LedgerCrypto $crypto,
+        private readonly LedgerVerifier $ledgerVerifier,
+    ) {}
 
     public function signingKeyVersion(): string
     {
@@ -251,7 +255,7 @@ class SlipService
         $tokenHashHex = '0x'.bin2hex(hash('sha256', $token, true));
 
         $row = DB::selectOne(
-            'SELECT grade_slip_id, snapshot_bytes, snapshot_hash, signature, signing_key_version, slip_status
+            'SELECT grade_slip_id, student_user_id, term_id, version_no, snapshot_bytes, snapshot_hash, signature, signing_key_version, slip_status
              FROM dbo.grade_slips
              WHERE verification_token_hash = CONVERT(BINARY(32), ?, 1)',
             [$tokenHashHex]
@@ -280,6 +284,27 @@ class SlipService
         $snapshot = json_decode($bytes, true);
 
         if (! is_array($snapshot)) {
+            return ['status' => 'invalid', 'snapshot' => null, 'slip_id' => null];
+        }
+
+        // Snapshot identity must agree with the row columns; a tampered
+        // column (student/term/version) invalidates the slip.
+        $snapshotTermId = is_array($snapshot['term'] ?? null) ? (int) ($snapshot['term']['term_id'] ?? -1) : -1;
+
+        if (
+            (int) ($snapshot['student_user_id'] ?? -1) !== (int) $row->student_user_id
+            || $snapshotTermId !== (int) $row->term_id
+            || (isset($snapshot['version_no']) && (int) $snapshot['version_no'] !== (int) $row->version_no)
+        ) {
+            return ['status' => 'invalid', 'snapshot' => null, 'slip_id' => null];
+        }
+
+        // Never trust the slip_status column alone: the status must agree
+        // with the status derived by replaying the slip ledger events.
+        // Mismatch (or no ledger event) fails closed as invalid.
+        $derivedStatus = $this->ledgerVerifier->derivedSlipStatuses()[(int) $row->grade_slip_id] ?? null;
+
+        if ($derivedStatus === null || $derivedStatus !== strtoupper((string) $row->slip_status)) {
             return ['status' => 'invalid', 'snapshot' => null, 'slip_id' => null];
         }
 
