@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -47,7 +48,12 @@ class DeadlineTrackerController extends Controller
             ->join('class_sections as s', 's.section_id', '=', 'e.section_id')
             ->join('subjects as sub', 'sub.subject_id', '=', 's.subject_id')
             ->join('academic_terms as t', 't.term_id', '=', 's.term_id')
-            ->leftJoin('grade_entries as ge', 'ge.enrollment_id', '=', 'e.enrollment_id')
+            ->leftJoin('grade_entries as ge', function (JoinClause $join): void {
+                // Students never see draft/voided marks; only submitted/final
+                // entries join, sections without one still list their deadline.
+                $join->on('ge.enrollment_id', '=', 'e.enrollment_id')
+                    ->whereIn('ge.entry_state', ['SUBMITTED', 'FINAL']);
+            })
             ->where('e.student_user_id', $userId)
             ->orderBy('s.grade_submission_deadline_utc')
             ->get([
@@ -73,6 +79,7 @@ class DeadlineTrackerController extends Controller
             ->join('class_sections as s', 's.section_id', '=', 'e.section_id')
             ->join('subjects as sub', 'sub.subject_id', '=', 's.subject_id')
             ->where('e.student_user_id', $userId)
+            ->whereIn('ge.entry_state', ['SUBMITTED', 'FINAL'])
             ->whereIn('ge.mark_type', ['INC', 'DR'])
             ->orderBy('s.grade_submission_deadline_utc')
             ->get([

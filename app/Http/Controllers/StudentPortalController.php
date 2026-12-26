@@ -21,6 +21,7 @@ class StudentPortalController extends Controller
             ->join('subjects as sub', 'sub.subject_id', '=', 's.subject_id')
             ->join('academic_terms as t', 't.term_id', '=', 's.term_id')
             ->where('e.student_user_id', $request->user()->user_id)
+            ->whereIn('ge.entry_state', ['SUBMITTED', 'FINAL'])
             ->orderByDesc('t.starts_on')
             ->orderBy('sub.subject_code')
             ->get([
@@ -45,6 +46,7 @@ class StudentPortalController extends Controller
             ->join('class_sections as s', 's.section_id', '=', 'e.section_id')
             ->join('subjects as sub', 'sub.subject_id', '=', 's.subject_id')
             ->where('ge.grade_entry_id', $entry)
+            ->whereIn('ge.entry_state', ['SUBMITTED', 'FINAL'])
             ->first(['e.student_user_id', 'sub.subject_code']);
 
         abort_if($row === null, 404);
