@@ -50,7 +50,7 @@ jobs:
           tools: composer:v2
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '24'
           cache: npm
@@ -85,8 +85,10 @@ jobs:
 
       - name: Provision SQL Server logins, database, migration and test env
         run: |
-          sqlcmd -C -S 127.0.0.1,1433 -U sa -P "$BAKAS_SA_PASSWORD" -Q "CREATE DATABASE bakas_test;"
+          sqlcmd -C -S 127.0.0.1,1433 -U sa -P "$BAKAS_SA_PASSWORD" -b -Q "IF DB_ID(N'bakas_test') IS NULL CREATE DATABASE bakas_test;"
           sqlcmd -C -S 127.0.0.1,1433 -U sa -P "$BAKAS_SA_PASSWORD" -i database/provisioning/01_create_logins.sql
+          sqlcmd -C -S 127.0.0.1,1433 -U sa -P "$BAKAS_SA_PASSWORD" -d bakas_test -b -Q "IF DATABASE_PRINCIPAL_ID(N'bakas_migration') IS NULL CREATE USER [bakas_migration] FOR LOGIN [bakas_migration_login];"
+          sqlcmd -C -S 127.0.0.1,1433 -U sa -P "$BAKAS_SA_PASSWORD" -d bakas_test -b -Q "IF IS_ROLEMEMBER(N'db_owner', N'bakas_migration') = 0 ALTER ROLE [db_owner] ADD MEMBER [bakas_migration];"
 
           cat > .env.migration <<EOF
           APP_NAME=BAKAS
