@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Support\Audit\AuditLogger;
 use App\Support\Auth\AuthSession;
+use App\Support\Auth\RecoveryCodeMatcher;
 use App\Support\Auth\SqlRowVersion;
 use App\Support\Auth\TotpService;
 use Illuminate\Database\QueryException;
@@ -119,15 +120,7 @@ class TwoFactorChallengeController extends Controller
             $codes = is_array($decoded) ? array_values($decoded) : [];
         }
 
-        $normalized = strtoupper($recoveryCode);
-        $index = null;
-
-        foreach ($codes as $i => $candidate) {
-            if (strtoupper((string) $candidate) === $normalized) {
-                $index = $i;
-                break;
-            }
-        }
+        $index = RecoveryCodeMatcher::matchIndex($codes, $recoveryCode);
 
         if ($index === null) {
             RateLimiter::hit($throttleKey, $decaySeconds);

@@ -47,9 +47,10 @@ return [
 
     'ledger' => [
         'active_key_version' => env('LEDGER_HMAC_KEY_VERSION', 'v1'),
-        'keys' => [
+        'keys' => array_filter([
             'v1' => env('LEDGER_HMAC_KEY_V1'),
-        ],
+            'v2' => env('LEDGER_HMAC_KEY_V2'),
+        ], static fn ($key): bool => is_string($key) && $key !== ''),
     ],
 
     /*
@@ -60,10 +61,24 @@ return [
 
     'slips' => [
         'active_key_version' => env('SLIP_SIGNING_KEY_VERSION', 'v1'),
-        'keys' => [
+        'keys' => array_filter([
             'v1' => env('SLIP_SIGNING_KEY_V1'),
-        ],
+            'v2' => env('SLIP_SIGNING_KEY_V2'),
+        ], static fn ($key): bool => is_string($key) && $key !== ''),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Trusted reverse proxies (comma-separated IPs/CIDRs, or "*"))
+    |--------------------------------------------------------------------------
+    |
+    | Leave empty unless the application sits behind a trusted proxy/load
+    | balancer. Trusting X-Forwarded-* from untrusted clients would let the
+    | client spoof scheme, host, or IP-based controls.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES', ''),
 
     /*
     |--------------------------------------------------------------------------

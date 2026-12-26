@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -76,10 +77,12 @@ class AdminUserController extends Controller
                 'two_factor_confirmed_at',
             ])
             ->when($q !== '', function ($query) use ($q): void {
-                $query->where(function ($where) use ($q): void {
-                    $where->where('email', 'like', "%{$q}%")
-                        ->orWhere('display_name', 'like', "%{$q}%")
-                        ->orWhere('student_number', 'like', "%{$q}%");
+                $pattern = $this->likePattern($q);
+
+                $query->where(function ($where) use ($pattern): void {
+                    $where->whereRaw("email LIKE ? ESCAPE '\\'", [$pattern])
+                        ->orWhereRaw("display_name LIKE ? ESCAPE '\\'", [$pattern])
+                        ->orWhereRaw("student_number LIKE ? ESCAPE '\\'", [$pattern]);
                 });
             })
             ->orderBy('display_name')
@@ -422,6 +425,18 @@ class AdminUserController extends Controller
 
     private function authorizeAdministrator(Request $request): void
     {
-        abort_unless($request->user()?->role_code === 'ADMINISTRATOR', 403);
+        $user = $request->user();
+        abort_unless($user !== null && Gate::forUser($user)->allows('viewAny', User::class), 403);
+    }
+
+    /**
+     * Escape SQL Server LIKE wildcards so admin search treats % and _ and [
+     * literally, using ESCAPE '\' in the query.
+     */
+    private function likePattern(string $term): string
+    {
+        $escaped = str_replace(['\\', '%', '_', '['], ['\\\\', '\\%', '\\_', '\\['], $term);
+
+        return '%'.$escaped.'%';
     }
 }
