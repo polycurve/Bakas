@@ -31,7 +31,7 @@
             @csrf
 
             <label for="formula_name">Formula name</label>
-            <input id="formula_name" name="formula_name" type="text" required maxlength="120" value="{{ old('formula_name') }}">
+            <input id="formula_name" name="formula_name" type="text" required maxlength="120" value="{{ old('formula_name') }}" @if ($errors->has('formula_name')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
             @include('instructor.sections.partials.formula-components', [
                 'components' => $createComponents,
@@ -42,7 +42,7 @@
 
             <noscript>
                 <label for="definition_json">Definition (JSON)</label>
-                <textarea id="definition_json" name="definition_json" required rows="10">{{ old('definition_json', $defaultDefinition) }}</textarea>
+                <textarea id="definition_json" name="definition_json" required rows="10" @if ($errors->has('definition_json')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('definition_json', $defaultDefinition) }}</textarea>
             </noscript>
 
             <button type="submit">Create formula version</button>
@@ -76,7 +76,7 @@
 
                     <label for="formula_name_{{ $version->formula_version_id }}">Formula name</label>
                     <input id="formula_name_{{ $version->formula_version_id }}" name="formula_name" type="text"
-                           required maxlength="120" value="{{ old('formula_name', $version->formula_name) }}">
+                           required maxlength="120" value="{{ old('formula_name', $version->formula_name) }}" @if ($errors->has('formula_name')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
                     @include('instructor.sections.partials.formula-components', [
                         'components' => $versionComponents,
@@ -88,7 +88,7 @@
                     <noscript>
                         <label for="definition_json_{{ $version->formula_version_id }}">Definition (JSON)</label>
                         <textarea id="definition_json_{{ $version->formula_version_id }}" name="definition_json"
-                                  required rows="8">{{ old('definition_json', $version->definition_json) }}</textarea>
+                                  required rows="8" @if ($errors->has('definition_json')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('definition_json', $version->definition_json) }}</textarea>
                     </noscript>
 
                     <button type="submit">Save version</button>

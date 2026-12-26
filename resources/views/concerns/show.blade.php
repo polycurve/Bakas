@@ -40,7 +40,7 @@
                 @method('PATCH')
 
                 <label for="ticket_status">Status</label>
-                <select id="ticket_status" name="ticket_status" required>
+                <select id="ticket_status" name="ticket_status" required @if ($errors->has('ticket_status')) aria-invalid="true" aria-describedby="form-errors" @endif>
                     <option value="OPEN" {{ old('ticket_status', $ticket->ticket_status) === 'OPEN' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('ticket_status', 'OPEN') }}</option>
                     <option value="IN_REVIEW" {{ old('ticket_status', $ticket->ticket_status) === 'IN_REVIEW' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('ticket_status', 'IN_REVIEW') }}</option>
                     <option value="RESOLVED" {{ old('ticket_status', $ticket->ticket_status) === 'RESOLVED' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('ticket_status', 'RESOLVED') }}</option>
@@ -48,7 +48,7 @@
                 </select>
 
                 <label for="staff_response">Staff response</label>
-                <textarea id="staff_response" name="staff_response" maxlength="3000">{{ old('staff_response', $ticket->staff_response) }}</textarea>
+                <textarea id="staff_response" name="staff_response" maxlength="3000" @if ($errors->has('staff_response')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('staff_response', $ticket->staff_response) }}</textarea>
 
                 <p class="note">Responses cannot change grades; corrections use the grade-change workflow.</p>
 

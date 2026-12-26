@@ -42,13 +42,13 @@
             @method('PATCH')
 
             <label for="email">Email address</label>
-            <input id="email" name="email" type="email" required value="{{ old('email', $user->email) }}">
+            <input id="email" name="email" type="email" required value="{{ old('email', $user->email) }}" @if ($errors->has('email')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
             <label for="display_name">Display name</label>
-            <input id="display_name" name="display_name" type="text" required value="{{ old('display_name', $user->display_name) }}">
+            <input id="display_name" name="display_name" type="text" required value="{{ old('display_name', $user->display_name) }}" @if ($errors->has('display_name')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
             <label for="role_code">Role</label>
-            <select id="role_code" name="role_code" required>
+            <select id="role_code" name="role_code" required @if ($errors->has('role_code')) aria-invalid="true" aria-describedby="form-errors" @endif>
                 @foreach (array_merge(['INSTRUCTOR', 'PROGRAM_HEAD', 'COLLEGE_DEAN', 'VPAA', 'REGISTRAR', 'STUDENT'], $user->role_code === 'ADMINISTRATOR' ? ['ADMINISTRATOR'] : [], ['AUDITOR']) as $role)
                     <option value="{{ $role }}" @selected(old('role_code', $user->role_code) === $role)>{{ \App\Support\Ui\StatusCatalog::label('role', $role) }}</option>
                 @endforeach
@@ -56,23 +56,23 @@
             <p class="note">Administrator is bootstrap-only: it can be retained for an existing administrator, but cannot be assigned to another account here.</p>
 
             <label for="is_active">Active status</label>
-            <select id="is_active" name="is_active" required>
+            <select id="is_active" name="is_active" required @if ($errors->has('is_active')) aria-invalid="true" aria-describedby="form-errors" @endif>
                 <option value="1" @selected((string) old('is_active', (int) $user->is_active) === '1')>Active</option>
                 <option value="0" @selected((string) old('is_active', (int) $user->is_active) === '0')>Inactive</option>
             </select>
 
             <label for="student_number">Student number</label>
-            <input id="student_number" name="student_number" type="text" value="{{ old('student_number', $user->student_number) }}">
+            <input id="student_number" name="student_number" type="text" value="{{ old('student_number', $user->student_number) }}" @if ($errors->has('student_number')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
             <label for="update_reason">Reason</label>
-            <input id="update_reason" name="reason" type="text" value="{{ old('reason') }}">
+            <input id="update_reason" name="reason" type="text" value="{{ old('reason') }}" @if ($errors->has('reason')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
             <label for="update_current_password">Your current password</label>
-            <input id="update_current_password" name="current_password" type="password" autocomplete="current-password">
+            <input id="update_current_password" name="current_password" type="password" autocomplete="current-password" @if ($errors->has('current_password')) aria-invalid="true" aria-describedby="form-errors" @endif>
             <p class="note">Required for sensitive changes (email, student number, role or active status), together with a reason above and your current authenticator code below.</p>
 
             <label for="update_totp_code">Authenticator code</label>
-            <input id="update_totp_code" name="totp_code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+            <input id="update_totp_code" name="totp_code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" @if ($errors->has('totp_code')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
             <button type="submit">Save changes</button>
         </form>
@@ -94,7 +94,7 @@
             @csrf
 
             <label for="mfa_reset_reason">Reason for MFA reset</label>
-            <input id="mfa_reset_reason" name="reason" type="text" required value="{{ old('reason') }}">
+            <input id="mfa_reset_reason" name="reason" type="text" required value="{{ old('reason') }}" @if ($errors->has('reason')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
             <button type="submit" class="button-danger">Reset user MFA</button>
         </form>

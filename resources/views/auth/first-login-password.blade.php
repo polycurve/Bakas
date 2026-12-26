@@ -9,10 +9,10 @@
         @csrf
 
         <label for="password">New password</label>
-        <input id="password" name="password" type="password" required autocomplete="new-password" minlength="15">
+        <input id="password" name="password" type="password" required autocomplete="new-password" minlength="15" @if ($errors->has('password')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
         <label for="password_confirmation">Confirm password</label>
-        <input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password">
+        <input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password" @if ($errors->has('password_confirmation')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
         <button type="submit">Change password</button>
         <p class="note">After changing your password you will sign in again.</p>

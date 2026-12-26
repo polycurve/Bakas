@@ -18,7 +18,7 @@
             @csrf
 
             <label for="issue_student_user_id">Student</label>
-            <select id="issue_student_user_id" name="student_user_id" required>
+            <select id="issue_student_user_id" name="student_user_id" required @if ($errors->has('student_user_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
                 <option value="">Select a student</option>
                 @foreach ($students as $student)
                     <option value="{{ $student->user_id }}" @selected((string) old('student_user_id') === (string) $student->user_id)>
@@ -28,7 +28,7 @@
             </select>
 
             <label for="issue_term_id">Term</label>
-            <select id="issue_term_id" name="term_id" required>
+            <select id="issue_term_id" name="term_id" required @if ($errors->has('term_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
                 <option value="">Select a term</option>
                 @foreach ($terms as $term)
                     <option value="{{ $term->term_id }}" @selected((string) old('term_id') === (string) $term->term_id)>
@@ -82,7 +82,7 @@
                                     @csrf
 
                                     <label for="reason_{{ $slip->grade_slip_id }}">Revocation reason</label>
-                                    <input id="reason_{{ $slip->grade_slip_id }}" name="reason" type="text" required maxlength="1000" placeholder="Revocation reason" value="{{ old('reason') }}">
+                                    <input id="reason_{{ $slip->grade_slip_id }}" name="reason" type="text" required maxlength="1000" placeholder="Revocation reason" value="{{ old('reason') }}" @if ($errors->has('reason')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
                                     <p class="note">Requires passkey step-up</p>
 

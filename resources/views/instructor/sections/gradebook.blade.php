@@ -44,7 +44,7 @@
                                         @csrf
 
                                         <label for="mark_type_{{ $enrollment->enrollment_id }}">Mark type</label>
-                                        <select id="mark_type_{{ $enrollment->enrollment_id }}" name="mark_type">
+                                        <select id="mark_type_{{ $enrollment->enrollment_id }}" name="mark_type" @if ($errors->has('mark_type')) aria-invalid="true" aria-describedby="form-errors" @endif>
                                             <option value="NUMERIC" {{ old('mark_type', $enrollment->mark_type ?? 'NUMERIC') === 'NUMERIC' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'NUMERIC') }}</option>
                                             <option value="INC" {{ old('mark_type', $enrollment->mark_type ?? 'NUMERIC') === 'INC' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'INC') }}</option>
                                             <option value="DR" {{ old('mark_type', $enrollment->mark_type ?? 'NUMERIC') === 'DR' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'DR') }}</option>
@@ -56,7 +56,7 @@
                                                    name="scores[{{ $component['code'] }}]"
                                                    type="number" step="0.00000001" min="0"
                                                    max="{{ $component['maximum_score'] }}"
-                                                   value="{{ old('scores.'.$component['code'], $enrollment->component_scores[$component['code']] ?? '') }}">
+                                                   value="{{ old('scores.'.$component['code'], $enrollment->component_scores[$component['code']] ?? '') }}" @if ($errors->has('scores')) aria-invalid="true" aria-describedby="form-errors" @endif>
                                         @endforeach
 
                                         <p class="note">INC/DR marks store no numeric percentage.</p>
@@ -74,7 +74,7 @@
                                                 @csrf
 
                                                 <label for="reason_code_{{ $enrollment->enrollment_id }}">Reason code</label>
-                                                <select id="reason_code_{{ $enrollment->enrollment_id }}" name="reason_code" required>
+                                                <select id="reason_code_{{ $enrollment->enrollment_id }}" name="reason_code" required @if ($errors->has('reason_code')) aria-invalid="true" aria-describedby="form-errors" @endif>
                                                     <option value="COMPUTATION_ERROR" {{ old('reason_code') === 'COMPUTATION_ERROR' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'COMPUTATION_ERROR') }}</option>
                                                     <option value="MISSING_COMPONENT" {{ old('reason_code') === 'MISSING_COMPONENT' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'MISSING_COMPONENT') }}</option>
                                                     <option value="CLERICAL_ERROR" {{ old('reason_code') === 'CLERICAL_ERROR' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'CLERICAL_ERROR') }}</option>
@@ -82,16 +82,16 @@
                                                 </select>
 
                                                 <label for="reason_text_{{ $enrollment->enrollment_id }}">Reason</label>
-                                                <textarea id="reason_text_{{ $enrollment->enrollment_id }}" name="reason_text" required maxlength="2000">{{ old('reason_text') }}</textarea>
+                                                <textarea id="reason_text_{{ $enrollment->enrollment_id }}" name="reason_text" required maxlength="2000" @if ($errors->has('reason_text')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('reason_text') }}</textarea>
 
                                                 <label for="evidence_reference_{{ $enrollment->enrollment_id }}">Evidence reference (optional)</label>
-                                                <input id="evidence_reference_{{ $enrollment->enrollment_id }}" name="evidence_reference" type="text" maxlength="500" value="{{ old('evidence_reference') }}">
+                                                <input id="evidence_reference_{{ $enrollment->enrollment_id }}" name="evidence_reference" type="text" maxlength="500" value="{{ old('evidence_reference') }}" @if ($errors->has('evidence_reference')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
                                                 <label for="evidence_file_{{ $enrollment->enrollment_id }}">Evidence file (optional: PDF, JPG, PNG; max 5 MB)</label>
-                                                <input id="evidence_file_{{ $enrollment->enrollment_id }}" name="evidence_file" type="file" accept=".pdf,.jpg,.jpeg,.png">
+                                                <input id="evidence_file_{{ $enrollment->enrollment_id }}" name="evidence_file" type="file" accept=".pdf,.jpg,.jpeg,.png" @if ($errors->has('evidence_file')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
                                                 <label for="mark_type_{{ $enrollment->enrollment_id }}">Proposed mark type</label>
-                                                <select id="mark_type_{{ $enrollment->enrollment_id }}" name="mark_type" required>
+                                                <select id="mark_type_{{ $enrollment->enrollment_id }}" name="mark_type" required @if ($errors->has('mark_type')) aria-invalid="true" aria-describedby="form-errors" @endif>
                                                     <option value="NUMERIC" {{ old('mark_type', 'NUMERIC') === 'NUMERIC' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'NUMERIC') }}</option>
                                                     <option value="INC" {{ old('mark_type') === 'INC' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'INC') }}</option>
                                                     <option value="DR" {{ old('mark_type') === 'DR' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'DR') }}</option>
@@ -104,7 +104,7 @@
                                                                name="scores[{{ $component['code'] }}]"
                                                                type="number" step="0.00000001" min="0"
                                                                max="{{ $component['maximum_score'] }}"
-                                                               value="{{ old('scores.'.$component['code']) }}">
+                                                               value="{{ old('scores.'.$component['code']) }}" @if ($errors->has('scores')) aria-invalid="true" aria-describedby="form-errors" @endif>
                                                     @endforeach
                                                 @endif
 

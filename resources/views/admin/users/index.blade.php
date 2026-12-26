@@ -9,7 +9,7 @@
 
     <form method="GET" action="{{ route('admin.users.index') }}">
         <label for="q">Search accounts</label>
-        <input id="q" name="q" type="search" value="{{ request('q') }}">
+        <input id="q" name="q" type="search" value="{{ request('q') }}" @if ($errors->has('q')) aria-invalid="true" aria-describedby="form-errors" @endif>
         <button type="submit">Search</button>
     </form>
 

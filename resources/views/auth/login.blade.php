@@ -10,11 +10,11 @@
 
         <label for="email">Email address</label>
         <input id="email" name="email" type="email" required autofocus autocomplete="username"
-               inputmode="email" value="{{ old('email') }}" placeholder="you@school.edu">
+               inputmode="email" value="{{ old('email') }}" placeholder="you@school.edu" @if ($errors->has('email')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
         <label for="password">Password</label>
         <div class="password-field">
-            <input id="password" name="password" type="password" required autocomplete="current-password">
+            <input id="password" name="password" type="password" required autocomplete="current-password" @if ($errors->has('password')) aria-invalid="true" aria-describedby="form-errors" @endif>
             <button type="button" class="toggle-button" data-password-toggle
                     aria-controls="password" aria-pressed="false" aria-label="Show password">Show</button>
         </div>
@@ -31,21 +31,4 @@
         Never share your password, one-time codes, or recovery codes with anyone.
     </p>
 
-    <script>
-        (function () {
-            var toggle = document.querySelector('[data-password-toggle]');
-            var input = document.getElementById('password');
-            if (!toggle || !input) {
-                return;
-            }
-            toggle.addEventListener('click', function () {
-                var show = input.type === 'password';
-                input.type = show ? 'text' : 'password';
-                toggle.setAttribute('aria-pressed', show ? 'true' : 'false');
-                toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-                toggle.textContent = show ? 'Hide' : 'Show';
-                input.focus();
-            });
-        })();
-    </script>
 @endsection

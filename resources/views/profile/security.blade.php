@@ -15,13 +15,13 @@
             @method('PATCH')
 
             <label for="current_password">Current password</label>
-            <input id="current_password" name="current_password" type="password" autocomplete="current-password" required>
+            <input id="current_password" name="current_password" type="password" autocomplete="current-password" required @if ($errors->has('current_password')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
             <label for="new_password">New password</label>
-            <input id="new_password" name="password" type="password" autocomplete="new-password" minlength="15" required>
+            <input id="new_password" name="password" type="password" autocomplete="new-password" minlength="15" required @if ($errors->has('password')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
             <label for="password_confirmation">Confirm new password</label>
-            <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required>
+            <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required @if ($errors->has('password_confirmation')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
             <button type="submit">Change password</button>
         </form>
@@ -43,7 +43,7 @@
             @csrf
 
             <label for="recovery_current_password">Current password</label>
-            <input id="recovery_current_password" name="current_password" type="password" autocomplete="current-password" required>
+            <input id="recovery_current_password" name="current_password" type="password" autocomplete="current-password" required @if ($errors->has('current_password')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
             <button type="submit" class="button-danger">Rotate recovery codes</button>
             <p class="note">Rotating replaces all existing recovery codes; previously issued codes stop working immediately.</p>
@@ -62,7 +62,7 @@
                     @method('DELETE')
 
                     <label for="totp_current_password">Current password</label>
-                    <input id="totp_current_password" name="current_password" type="password" autocomplete="current-password" required>
+                    <input id="totp_current_password" name="current_password" type="password" autocomplete="current-password" required @if ($errors->has('current_password')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
                     <button type="submit" class="button-danger">Disable TOTP</button>
                 </form>
@@ -89,7 +89,7 @@
                     @csrf
 
                     <label for="totp_code">Authentication code</label>
-                    <input id="totp_code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code">
+                    <input id="totp_code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" @if ($errors->has('code')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
                     <button type="submit">Confirm TOTP</button>
                 </form>
@@ -149,7 +149,7 @@
                 @csrf
 
                 <label for="passkey_name">Passkey name</label>
-                <input id="passkey_name" name="name" type="text" maxlength="255" required>
+                <input id="passkey_name" name="name" type="text" maxlength="255" required @if ($errors->has('name')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
                 <button type="submit">Add passkey</button>
                 <p role="status" data-passkey-status></p>

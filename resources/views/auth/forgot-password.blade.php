@@ -9,7 +9,7 @@
         @csrf
 
         <label for="email">Email address</label>
-        <input id="email" name="email" type="email" required autocomplete="username" value="{{ old('email') }}">
+        <input id="email" name="email" type="email" required autocomplete="username" value="{{ old('email') }}" @if ($errors->has('email')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
         <button type="submit">Send password reset link</button>
     </form>

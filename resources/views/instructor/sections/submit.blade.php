@@ -100,10 +100,10 @@
                 @csrf
 
                 <label for="attestation">Attestation</label>
-                <textarea id="attestation" name="attestation" rows="3" required maxlength="500">{{ old('attestation') }}</textarea>
+                <textarea id="attestation" name="attestation" rows="3" required maxlength="500" @if ($errors->has('attestation')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('attestation') }}</textarea>
 
                 <label for="totp_code">Authentication code (fresh 6-digit TOTP)</label>
-                <input id="totp_code" name="totp_code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+                <input id="totp_code" name="totp_code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required @if ($errors->has('totp_code')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
                 <button type="submit">Submit and lock grades</button>
             </form>

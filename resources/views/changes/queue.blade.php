@@ -15,6 +15,7 @@
         <table>
             <thead>
                 <tr>
+                    <th scope="col">Request</th>
                     <th scope="col">Student</th>
                     <th scope="col">Subject/Section</th>
                     <th scope="col">Route</th>
@@ -27,6 +28,7 @@
             <tbody>
                 @foreach ($requests as $r)
                     <tr>
+                        <td>#{{ $r->change_request_id }}</td>
                         <td>{{ $r->student_name }} ({{ $r->student_number ?? '—' }})</td>
                         <td>{{ $r->subject_code }} {{ $r->section_code }} — {{ $r->term_code }}</td>
                         <td><x-status-badge kind="route" :value="$r->route_type" /></td>

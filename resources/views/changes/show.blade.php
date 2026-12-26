@@ -87,17 +87,17 @@
                 @csrf
 
                 <label for="decision">Decision</label>
-                <select id="decision" name="decision" required>
+                <select id="decision" name="decision" required @if ($errors->has('decision')) aria-invalid="true" aria-describedby="form-errors" @endif>
                     @foreach ($decisions as $d)
                         <option value="{{ $d }}" @selected(old('decision') === $d)>{{ \App\Support\Ui\StatusCatalog::label('decision_option', $d) }}</option>
                     @endforeach
                 </select>
 
                 <label for="decision_reason">Decision reason</label>
-                <textarea id="decision_reason" name="decision_reason" required maxlength="2000">{{ old('decision_reason') }}</textarea>
+                <textarea id="decision_reason" name="decision_reason" required maxlength="2000" @if ($errors->has('decision_reason')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('decision_reason') }}</textarea>
 
                 <label for="totp_code">Fresh TOTP code</label>
-                <input id="totp_code" name="totp_code" type="text" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
+                <input id="totp_code" name="totp_code" type="text" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="one-time-code" @if ($errors->has('totp_code')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
                 <button type="submit">Record decision</button>
             </form>

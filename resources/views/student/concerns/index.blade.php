@@ -27,7 +27,7 @@
                                     @csrf
 
                                     <label for="category_{{ $enrollment->enrollment_id }}">Category</label>
-                                    <select id="category_{{ $enrollment->enrollment_id }}" name="category" required>
+                                    <select id="category_{{ $enrollment->enrollment_id }}" name="category" required @if ($errors->has('category')) aria-invalid="true" aria-describedby="form-errors" @endif>
                                         <option value="GRADE_QUERY" {{ old('category') === 'GRADE_QUERY' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('concern_category', 'GRADE_QUERY') }}</option>
                                         <option value="COMPUTATION_QUERY" {{ old('category') === 'COMPUTATION_QUERY' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('concern_category', 'COMPUTATION_QUERY') }}</option>
                                         <option value="MISSING_GRADE" {{ old('category') === 'MISSING_GRADE' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('concern_category', 'MISSING_GRADE') }}</option>
@@ -35,7 +35,7 @@
                                     </select>
 
                                     <label for="message_{{ $enrollment->enrollment_id }}">Message</label>
-                                    <textarea id="message_{{ $enrollment->enrollment_id }}" name="message" required maxlength="3000">{{ old('message') }}</textarea>
+                                    <textarea id="message_{{ $enrollment->enrollment_id }}" name="message" required maxlength="3000" @if ($errors->has('message')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('message') }}</textarea>
 
                                     <button type="submit">Open concern</button>
                                 </form>

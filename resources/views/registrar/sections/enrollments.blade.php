@@ -15,7 +15,7 @@
         @csrf
 
         <label for="student_user_id">Student</label>
-        <select id="student_user_id" name="student_user_id" required>
+        <select id="student_user_id" name="student_user_id" required @if ($errors->has('student_user_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
             <option value="" disabled {{ old('student_user_id') === null ? 'selected' : '' }}>— Select student —</option>
             @foreach ($students as $s)
                 <option value="{{ $s->user_id }}" @selected(old('student_user_id') === $s->user_id)>{{ $s->display_name }} ({{ $s->student_number }})</option>
@@ -23,7 +23,7 @@
         </select>
 
         <label for="enrollment_status">Enrollment status</label>
-        <select id="enrollment_status" name="enrollment_status" required>
+        <select id="enrollment_status" name="enrollment_status" required @if ($errors->has('enrollment_status')) aria-invalid="true" aria-describedby="form-errors" @endif>
             <option value="ENROLLED" @selected(old('enrollment_status') === 'ENROLLED')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'ENROLLED') }}</option>
             <option value="DROPPED" @selected(old('enrollment_status') === 'DROPPED')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'DROPPED') }}</option>
             <option value="WITHDRAWN" @selected(old('enrollment_status') === 'WITHDRAWN')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'WITHDRAWN') }}</option>
@@ -56,7 +56,7 @@
                             @csrf
 
                             <label for="enrollment_status_{{ $enrollment->enrollment_id }}">Status</label>
-                            <select id="enrollment_status_{{ $enrollment->enrollment_id }}" name="enrollment_status" required>
+                            <select id="enrollment_status_{{ $enrollment->enrollment_id }}" name="enrollment_status" required @if ($errors->has('enrollment_status')) aria-invalid="true" aria-describedby="form-errors" @endif>
                                 <option value="ENROLLED" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'ENROLLED')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'ENROLLED') }}</option>
                                 <option value="DROPPED" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'DROPPED')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'DROPPED') }}</option>
                                 <option value="WITHDRAWN" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'WITHDRAWN')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'WITHDRAWN') }}</option>
