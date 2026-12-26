@@ -14,7 +14,7 @@
         <input id="email" name="email" type="email" required autocomplete="username" value="{{ old('email', request('email')) }}">
 
         <label for="password">New password</label>
-        <input id="password" name="password" type="password" minlength="12" autocomplete="new-password" required>
+        <input id="password" name="password" type="password" minlength="15" autocomplete="new-password" required>
 
         <label for="password_confirmation">Confirm new password</label>
         <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required>

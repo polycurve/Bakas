@@ -24,7 +24,7 @@ return [
         'pending_ttl_minutes' => 10,
         'totp_window' => 1,
         'recovery_code_count' => 8,
-        'password_min_length' => 12,
+        'password_min_length' => 15,
         'max_login_attempts' => 5,
         'account_max_login_attempts' => 10,
         'global_max_login_attempts' => 100,

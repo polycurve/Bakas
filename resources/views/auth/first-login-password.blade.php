@@ -9,7 +9,7 @@
         @csrf
 
         <label for="password">New password</label>
-        <input id="password" name="password" type="password" required autocomplete="new-password" minlength="12">
+        <input id="password" name="password" type="password" required autocomplete="new-password" minlength="15">
 
         <label for="password_confirmation">Confirm password</label>
         <input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password">

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\CommonPassword;
 use App\Support\Audit\AuditLogger;
 use App\Support\Auth\AuthSession;
 use App\Support\Auth\SqlRowVersion;
@@ -49,7 +50,7 @@ class ProfileSecurityController extends Controller
 
         $validated = $request->validate([
             'current_password' => ['required', 'string'],
-            'password' => ['required', 'string', 'min:'.$minLength, 'confirmed'],
+            'password' => ['required', 'string', 'min:'.$minLength, new CommonPassword, 'confirmed'],
         ]);
 
         if (! Hash::check($validated['current_password'], $user->password)) {

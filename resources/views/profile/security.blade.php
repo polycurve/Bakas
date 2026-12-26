@@ -18,7 +18,7 @@
             <input id="current_password" name="current_password" type="password" autocomplete="current-password" required>
 
             <label for="new_password">New password</label>
-            <input id="new_password" name="password" type="password" autocomplete="new-password" minlength="12" required>
+            <input id="new_password" name="password" type="password" autocomplete="new-password" minlength="15" required>
 
             <label for="password_confirmation">Confirm new password</label>
             <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required>

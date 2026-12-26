@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Rules\CommonPassword;
 use App\Support\Auth\AuthSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,7 +39,7 @@ class FirstLoginPasswordController extends Controller
         $minLength = (int) config('bakas.auth.password_min_length', 12);
 
         $validated = $request->validate([
-            'password' => ['required', 'string', 'min:'.$minLength, 'confirmed'],
+            'password' => ['required', 'string', 'min:'.$minLength, new CommonPassword, 'confirmed'],
         ]);
 
         if (Hash::check($validated['password'], $user->password)) {

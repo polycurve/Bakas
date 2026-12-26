@@ -8,6 +8,7 @@ use App\Support\Audit\AuditLogger;
 use App\Support\Auth\AuthSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
@@ -92,6 +93,19 @@ class LoginController extends Controller
         RateLimiter::clear($throttleKey);
         RateLimiter::clear($accountKey);
         RateLimiter::clear($globalKey);
+
+        // Transparent P1-03 upgrade: a legacy bcrypt hash that just verified is
+        // rehashed to the configured driver on successful login.
+        if (Hash::needsRehash($passwordHash)) {
+            DB::transaction(function () use ($user, $validated): void {
+                DB::statement(
+                    'EXEC dbo.usp_UpdatePasswordHash @user_id = ?, @password_hash = ?, @actor_user_id = ?, @clear_must_change_password = ?',
+                    [$user->user_id, Hash::make($validated['password']), $user->user_id, 0]
+                );
+            });
+
+            $user->refresh();
+        }
 
         if ($user->must_change_password) {
             $this->authSession->begin($request, $user, AuthSession::STAGE_FIRST_LOGIN_PASSWORD);
