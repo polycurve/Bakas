@@ -145,8 +145,13 @@ class StudentPortalController extends Controller
         abort_if($row === null, 404);
         abort_unless((int) $row->student_user_id === (int) $request->user()->user_id, 403);
 
-        $snapshot = json_decode((string) $row->snapshot_bytes, true);
-        $pdf = $slips->renderPdf(is_array($snapshot) ? $snapshot : [], null);
+        // Verify snapshot hash/signature (and ledger status) before rendering;
+        // a tampered snapshot is never rendered as a PDF.
+        $snapshot = $slips->verifiedSnapshot($row);
+
+        abort_if($snapshot === null, 403);
+
+        $pdf = $slips->renderPdf($snapshot, null);
 
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',

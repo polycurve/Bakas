@@ -225,7 +225,7 @@ class ProcedureAtomicityTest extends TestCase
         // Issue slip outside transaction fails with no slip row.
         $this->expectTxnRequired('usp_IssueGradeSlip requires a caller-owned transaction', function () use ($ctx) {
             DB::select(
-                'DECLARE @sid BIGINT;
+                'DECLARE @sid BIGINT = 987654;
                  EXEC dbo.usp_IssueGradeSlip @actor_user_id = ?, @student_user_id = ?, @term_id = ?, @version_no = ?, @snapshot_bytes_hex = ?, @snapshot_hash_hex = ?, @signature_hex = ?, @signing_key_version = ?, @verification_token_hash_hex = ?, @event_id = ?, @recorded_at_utc = ?, @canonical_event_bytes_hex = ?, @entry_hash_hex = ?, @key_version = ?, @expected_previous_sequence = ?, @grade_slip_id = @sid OUTPUT;
                  SELECT @sid AS grade_slip_id;',
                 [$ctx['registrar']->user_id, $ctx['student']->user_id, $ctx['termId'], 1, '0x7B7D', '0x'.str_repeat('bb', 32), '0x'.str_repeat('cc', 32), 'v1', '0x'.str_repeat('dd', 32), (string) Str::uuid(), now('UTC')->format('Y-m-d H:i:s'), '0x7B7D', '0x'.str_repeat('aa', 32), 'v1', 0]

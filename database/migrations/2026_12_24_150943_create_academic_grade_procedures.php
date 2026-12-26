@@ -1848,6 +1848,11 @@ BEGIN
         ;THROW 51342, 'Ledger and snapshot parameters are required to issue a grade slip.', 1;
     END;
 
+    IF @grade_slip_id IS NULL
+    BEGIN
+        ;THROW 51351, 'An explicit sequence-allocated grade slip ID is required to issue a grade slip.', 1;
+    END;
+
     SELECT @actor_role = role_code
     FROM dbo.users
     WHERE user_id = @actor_user_id AND is_active = 1;
@@ -1878,7 +1883,10 @@ BEGIN
     SET @converted_signature = CONVERT(BINARY(32), @signature_hex, 1);
     SET @converted_token_hash = CONVERT(BINARY(32), @verification_token_hash_hex, 1);
 
+    SET IDENTITY_INSERT dbo.grade_slips ON;
+
     INSERT INTO dbo.grade_slips (
+        grade_slip_id,
         student_user_id,
         term_id,
         version_no,
@@ -1891,6 +1899,7 @@ BEGIN
         issued_by
     )
     VALUES (
+        @grade_slip_id,
         @student_user_id,
         @term_id,
         @version_no,
@@ -1903,7 +1912,7 @@ BEGIN
         @actor_user_id
     );
 
-    SET @grade_slip_id = SCOPE_IDENTITY();
+    SET IDENTITY_INSERT dbo.grade_slips OFF;
 
     SET @converted_canonical = CONVERT(VARBINARY(MAX), @canonical_event_bytes_hex, 1);
     SET @converted_entry_hash = CONVERT(BINARY(32), @entry_hash_hex, 1);

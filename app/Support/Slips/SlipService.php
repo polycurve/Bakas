@@ -74,12 +74,12 @@ class SlipService
         try {
             $result = DB::transaction(function () use (
                 $registrar, $student, $studentId, $termId, $envelopeTimestamp, $dbTimestamp,
-                $keyVersion, $signingKeyVersion, $tokenHash
+                $keyVersion, $signingKeyVersion, $token, $tokenHash
             ): array {
-                // Reserve the next slip id inside the transaction (slips are never deleted).
-                DB::select('SELECT COUNT(*) AS locked_rows FROM dbo.grade_slips WITH (TABLOCKX, HOLDLOCK)');
+                // Race-free ID allocation from the slip sequence; the
+                // procedure inserts this explicit identity value.
+                $nextSlipId = (int) (DB::selectOne('SELECT NEXT VALUE FOR dbo.seq_grade_slip_id AS v')->v);
 
-                $nextSlipId = ((int) DB::table('grade_slips')->max('grade_slip_id')) + 1;
                 $versionNo = ((int) DB::table('grade_slips')
                     ->where('student_user_id', $studentId)
                     ->where('term_id', $termId)
@@ -89,6 +89,12 @@ class SlipService
                 $bytes = CanonicalJson::encode($snapshot);
                 $snapshotHash = hash('sha256', $bytes, true);
                 $signature = hash_hmac('sha256', $bytes, $this->signingKeyForVersion($signingKeyVersion), true);
+
+                // Render the PDF inside the transaction, before the insert:
+                // a render failure rolls everything back (nothing issued,
+                // safely retryable) instead of stranding a committed slip
+                // whose token was never delivered.
+                $pdf = $this->renderPdf($snapshot, route('slips.verify.show', ['token' => $token]));
 
                 $head = DB::selectOne('SELECT last_sequence, last_hash FROM dbo.ledger_head WHERE head_id = 1');
                 $sequence = ((int) ($head->last_sequence ?? 0)) + 1;
@@ -121,7 +127,7 @@ class SlipService
                 $eventHash = $this->crypto->entryHash($keyVersion, $previousHash, $eventBytes);
 
                 DB::select(
-                    'DECLARE @id BIGINT;
+                    'DECLARE @id BIGINT = ?;
                      EXEC dbo.usp_IssueGradeSlip
                         @actor_user_id = ?, @student_user_id = ?, @term_id = ?, @version_no = ?,
                         @snapshot_bytes_hex = ?, @snapshot_hash_hex = ?, @signature_hex = ?, @signing_key_version = ?,
@@ -130,6 +136,7 @@ class SlipService
                         @expected_previous_sequence = ?, @grade_slip_id = @id OUTPUT;
                      SELECT @id AS grade_slip_id;',
                     [
+                        $nextSlipId,
                         $registrar->user_id,
                         $studentId,
                         $termId,
@@ -148,7 +155,7 @@ class SlipService
                     ]
                 );
 
-                return ['slip_id' => $nextSlipId, 'snapshot' => $snapshot];
+                return ['slip_id' => $nextSlipId, 'snapshot' => $snapshot, 'pdf' => $pdf];
             });
         } catch (QueryException $e) {
             if (str_contains($e->getMessage(), 'Ledger head changed concurrently')) {
@@ -158,14 +165,11 @@ class SlipService
             throw ValidationException::withMessages(['slip' => 'The grade slip could not be issued.']);
         }
 
-        $verifyUrl = route('slips.verify.show', ['token' => $token]);
-        $pdf = $this->renderPdf($result['snapshot'], $verifyUrl);
-
         return [
             'slip_id' => $result['slip_id'],
             'token' => $token,
-            'verify_url' => $verifyUrl,
-            'pdf' => $pdf,
+            'verify_url' => route('slips.verify.show', ['token' => $token]),
+            'pdf' => $result['pdf'],
             'snapshot' => $result['snapshot'],
         ];
     }
@@ -265,26 +269,50 @@ class SlipService
             return ['status' => 'invalid', 'snapshot' => null, 'slip_id' => null];
         }
 
+        $snapshot = $this->verifiedSnapshot($row);
+
+        if ($snapshot === null) {
+            return ['status' => 'invalid', 'snapshot' => null, 'slip_id' => null];
+        }
+
+        return [
+            'status' => strtolower((string) $row->slip_status),
+            'snapshot' => $snapshot,
+            'slip_id' => (int) $row->grade_slip_id,
+        ];
+    }
+
+    /**
+     * Verify a slip row's snapshot integrity (hash, signature, snapshot
+     * identity vs columns, ledger-derived status). Returns the decoded
+     * snapshot only when every check passes, otherwise null. Used by public
+     * token verification and by student PDF downloads alike, so a tampered
+     * snapshot/signature is never rendered.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function verifiedSnapshot(object $row): ?array
+    {
         $bytes = (string) $row->snapshot_bytes;
 
         if (! hash_equals((string) $row->snapshot_hash, hash('sha256', $bytes, true))) {
-            return ['status' => 'invalid', 'snapshot' => null, 'slip_id' => null];
+            return null;
         }
 
         try {
             $key = $this->signingKeyForVersion((string) $row->signing_key_version);
         } catch (ValidationException) {
-            return ['status' => 'invalid', 'snapshot' => null, 'slip_id' => null];
+            return null;
         }
 
         if (! hash_equals(hash_hmac('sha256', $bytes, $key, true), (string) $row->signature)) {
-            return ['status' => 'invalid', 'snapshot' => null, 'slip_id' => null];
+            return null;
         }
 
         $snapshot = json_decode($bytes, true);
 
         if (! is_array($snapshot)) {
-            return ['status' => 'invalid', 'snapshot' => null, 'slip_id' => null];
+            return null;
         }
 
         // Snapshot identity must agree with the row columns; a tampered
@@ -296,7 +324,7 @@ class SlipService
             || $snapshotTermId !== (int) $row->term_id
             || (isset($snapshot['version_no']) && (int) $snapshot['version_no'] !== (int) $row->version_no)
         ) {
-            return ['status' => 'invalid', 'snapshot' => null, 'slip_id' => null];
+            return null;
         }
 
         // Never trust the slip_status column alone: the status must agree
@@ -305,14 +333,10 @@ class SlipService
         $derivedStatus = $this->ledgerVerifier->derivedSlipStatuses()[(int) $row->grade_slip_id] ?? null;
 
         if ($derivedStatus === null || $derivedStatus !== strtoupper((string) $row->slip_status)) {
-            return ['status' => 'invalid', 'snapshot' => null, 'slip_id' => null];
+            return null;
         }
 
-        return [
-            'status' => strtolower((string) $row->slip_status),
-            'snapshot' => $snapshot,
-            'slip_id' => (int) $row->grade_slip_id,
-        ];
+        return $snapshot;
     }
 
     /**
@@ -474,6 +498,7 @@ class SlipService
             ->join('subjects as sub', 'sub.subject_id', '=', 's.subject_id')
             ->where('e.student_user_id', $student->user_id)
             ->where('s.term_id', $termId)
+            ->where('e.enrollment_status', 'ENROLLED')
             ->whereIn('ge.entry_state', ['SUBMITTED', 'FINAL'])
             ->orderBy('sub.subject_code')
             ->get([
