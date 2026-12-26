@@ -10,7 +10,7 @@ PowerShell unless noted. No command in this guide prints or stores secrets in th
 | PHP | 8.4.29 with `sqlsrv` + `pdo_sqlsrv` 5.14.0 (Microsoft Drivers for PHP for SQL Server) |
 | SQL Server | 2025 Developer (17.0.1000.7), Mixed Mode auth, TCP 1433 |
 | ODBC | Microsoft ODBC Driver 18 for SQL Server (18.7.1.1) |
-| Composer / Node | Composer 2.x; Node/npm only for dev tooling (UI is plain HTML — no Vite build required) |
+| Composer / Node | Composer 2.x; Node 24/npm 11 for the Vite asset build (`npm ci; npm run build`; hand-written CSS, no Tailwind at runtime) |
 | Web server | Apache (Laragon) with `DocumentRoot C:/laragon/www/Bakas/public` and host `bakas.test` |
 
 ## 2. Install the application
@@ -18,7 +18,8 @@ PowerShell unless noted. No command in this guide prints or stores secrets in th
 ```powershell
 cd C:\laragon\www\Bakas
 composer install
-npm install            # dev tooling only; no npm run build needed for current views
+npm ci
+npm run build         # compiles resources/css/app.css + resources/js/app.js into public/build
 ```
 
 ## 3. Create databases and server logins
@@ -28,9 +29,12 @@ $sqlcmd = 'C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\180\Tools\Binn\
 & $sqlcmd -S localhost -E -N -C -d master -b -Q "CREATE DATABASE [bakas]; CREATE DATABASE [bakas_test];"
 
 # Once per SQL Server instance. Passwords come from locally generated secrets kept only in
-# gitignored .env files; never commit or paste them.
-& $sqlcmd -S localhost -E -N -C -v "BakasAppPassword=$appPwd" "BakasMigrationPassword=$migPwd" `
-    -i database\provisioning\01_create_logins.sql
+# gitignored .env files; never commit or paste them. They are passed to sqlcmd through
+# environment-variable scripting variables (not argv/-v).
+$env:BAKAS_APP_PASSWORD = $appPwd
+$env:BAKAS_MIGRATION_PASSWORD = $migPwd
+& $sqlcmd -S localhost -E -N -C -i database\provisioning\01_create_logins.sql
+Remove-Item Env:\BAKAS_APP_PASSWORD, Env:\BAKAS_MIGRATION_PASSWORD
 ```
 
 ## 4. Local env files (all gitignored via `.env.*`)
@@ -78,8 +82,9 @@ $env:DB_DATABASE = 'bakas'
 php artisan migrate --env=migration --force
 ```
 
-This runs 20 migrations: 16 base tables + `passkeys` table (18 physical tables total) and 27
-stored procedures. Verified on a disposable empty database (`DISPOSABLE_DB_DRILL.md`).
+This runs 23 migrations: 16 base tables + `passkeys` table (18 physical tables total), 27
+stored procedures, `session_epoch` / `proposed_component_scores_json` columns and the
+`seq_grade_slip_id` sequence. Verified on a disposable empty database (`DISPOSABLE_DB_DRILL.md`).
 
 ## 6. Provision least-privilege permissions and procedure grants
 
@@ -96,7 +101,8 @@ foreach ($db in @('bakas', 'bakas_test')) {
 `bakas_application_role`: SELECT + DENY INSERT/UPDATE/DELETE on the 15 business tables, CRUD on
 `password_reset_tokens` and `passkeys`. `03_grant_application_execute.sql` is the 26-procedure
 gate (throws 51090 and grants nothing if any required procedure is missing); it never grants
-internal `dbo.usp_AppendLedgerEvent`.
+internal `dbo.usp_AppendLedgerEvent` and revokes any stale/non-required EXECUTE grants
+(including an accidental appender grant).
 
 ## 7. Web server vhost
 
@@ -121,8 +127,10 @@ Laragon/Apache-Windows intermittently 500 with `MissingAppKeyException`
 With `config:cache`: 60/60 and 200/200 OK, zero new errors. Run
 `php artisan config:clear` before changing env values (keys, DB credentials,
 scan command), then re-cache. Local development may run uncached; any
-deployed instance must cache. Browser smoke check (any CI/dev machine with
-Chrome): `powershell -File scripts\browser-smoke.ps1`.
+deployed instance must cache. Browser smoke with DOM content assertions on landing,
+login and public verification plus optional authenticated dashboard/queue checks (any CI/dev
+machine with Chrome; `agent-browser` for authenticated pages):
+`powershell -File scripts\browser-smoke.ps1`.
 
 ## 8. First administrator account
 
@@ -143,15 +151,26 @@ password change.
 ## 9. Running tests
 
 ```powershell
-php artisan test --compact          # 125 tests / 941 assertions on bakas_test
+npm run build                       # Vite assets are required for the full suite (asset tests)
+php artisan test --compact          # 304 tests / 4083 assertions on bakas_test
 vendor\bin\pint --dirty --format agent
 composer audit
 npm audit
 ```
 
 Tests use `DatabaseMigrations` (per-test `migrate:fresh` + rollback). After a test run, restore
-the test DB with `php artisan migrate --env=migration --force` and re-run provisioning `02` +
-gate `03` before using the test DB again for boundary tests.
+the test DB with `php artisan migrate --env=migration --force` (with `DB_DATABASE=bakas_test`)
+and re-run provisioning `02` + gate `03` before using the test DB again for boundary tests.
+`scripts/ci.ps1` automates these steps, fails when `sqlcmd` is missing (discovered through
+`SQLCMD_PATH`, `PATH`, or the ODBC Client SDK folders), and runs the browser smoke unless
+`-SkipBrowserSmoke` is passed. A GitHub Actions workflow (`.github/workflows/ci.yml`) runs the
+same gates against a SQL Server 2022 Linux service container; coverage source configuration
+lives in `phpunit.xml` (`<coverage includeUncoveredFiles="true"/>`) with no threshold gate —
+a coverage number requires Xdebug or PCOV, which this local PHP build does not include.
+
+Synthetic demo data (guarded to `bakas_test` or `BAKAS_DEMO_SEED_ALLOWED_DATABASES`; refuses
+production-like environments): see `docs/implementation/DEMO_RUNBOOK.md`
+(`php artisan db:seed --env=testing --force`).
 
 ## 10. Backup and restore
 
@@ -175,9 +194,12 @@ was **not** executed locally (see `DECISION_REGISTER.md` item 46).
 - `php artisan migrate:rollback --env=migration --force` drops all tables and procedures (keeps
   the `migrations` table). Verified on the disposable DB. Never roll back a live academic DB
   without a verified backup.
-- Ledger HMAC and slip signing keys are versioned (`v1`). Rotation: add `v2` to config/env,
-  update `*_ACTIVE_KEY_VERSION`, keep old keys for verification. Automatic re-signing of old
-  records is not implemented; keep old keys indefinitely for chain/signature verification.
+- Ledger HMAC and slip signing keys are versioned (`v1` + optional `v2`). Rotation: configure
+  `LEDGER_HMAC_KEY_V2` / `SLIP_SIGNING_KEY_V2`, update `LEDGER_HMAC_KEY_VERSION` /
+  `SLIP_SIGNING_KEY_VERSION` to `v2`, and keep the old keys configured for verification. Old
+  events/slips keep the `key_version` they were written with; removing a key version that
+  historical records still reference fails verification closed. Automatic re-signing of old
+  records is not implemented; keep old keys for chain/signature verification.
 
 ## 12. Environment variable reference
 
@@ -186,9 +208,12 @@ was **not** executed locally (see `DECISION_REGISTER.md` item 46).
 | `APP_NAME`, `APP_ENV`, `APP_KEY`, `APP_DEBUG`, `APP_URL` | Standard Laravel; `APP_DEBUG=false` outside dev |
 | `DB_CONNECTION=sqlsrv`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | SQL Server connection |
 | `DB_ENCRYPT=yes`, `DB_TRUST_SERVER_CERTIFICATE` | `false` in production; `true` only local dev |
-| `LEDGER_HMAC_KEY_VERSION`, `LEDGER_HMAC_KEY_V1` | Ledger HMAC (64 hex); outside SQL Server |
-| `SLIP_SIGNING_KEY_VERSION`, `SLIP_SIGNING_KEY_V1` | Slip signature HMAC (64 hex); distinct key |
+| `LEDGER_HMAC_KEY_VERSION`, `LEDGER_HMAC_KEY_V1`, `LEDGER_HMAC_KEY_V2` | Ledger HMAC (64 hex each); outside SQL Server; v2 optional during rotation |
+| `SLIP_SIGNING_KEY_VERSION`, `SLIP_SIGNING_KEY_V1`, `SLIP_SIGNING_KEY_V2` | Slip signature HMAC (64 hex each); distinct key; v2 optional during rotation |
+| `TRUSTED_PROXIES` | Comma-separated proxy IPs/CIDRs (or `*`); empty by default — never trust `X-Forwarded-*` from untrusted clients |
+| `BAKAS_DEMO_SEED_ALLOWED_DATABASES` | Optional comma-separated allowlist for the synthetic demo seeder beyond `bakas_test`; never production-like |
 | `BAKAS_APP_DB_USERNAME`, `BAKAS_APP_DB_PASSWORD` | Test-only runtime login for permission boundary tests |
+| `APP_DEBUG=false`, `LOG_LEVEL=warning` | Safe defaults in `.env.example` |
 | `SESSION_DRIVER=file`, `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` | Required (18-table cap) |
 | `MAIL_MAILER` | Password reset uses the Laravel password broker; configure a real mailer or deliver reset links via the configured channel |
-| `BAKAS_*` config in `config/bakas.php` | Session 30-min idle / 8h staff / 12h student absolute, password min 12, TOTP window, login throttle 5/15 min, pending TTL 10 min, recovery codes 8 |
+| `BAKAS_*` config in `config/bakas.php` | Session 30-min idle / 8h staff / 12h student absolute, password min 15 (Argon2id default), TOTP window, login throttle 5/15 min, pending TTL 10 min, recovery codes 8 |

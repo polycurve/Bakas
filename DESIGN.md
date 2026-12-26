@@ -2,15 +2,16 @@
 
 Source of truth for the BAKAS user interface. Tokens and rules below are the
 blueprint design system (Sections 8–9 of the final blueprint) **as implemented**
-in the shared stylesheets: `resources/views/layouts/app.blade.php` (authenticated
-shell), `resources/views/layouts/auth.blade.php` (split-screen sign-in flows),
-`resources/views/welcome.blade.php` (public landing page), and
-`resources/views/slips/verify.blade.php` (standalone public page). The printed
-slip PDF (`resources/views/slips/pdf.blade.php`) intentionally keeps its own
-print stylesheet. Implementation note: the blueprint names Tailwind CSS as the
-frontend stack; BAKAS instead implements these same tokens in centralized
-hand-written CSS inside the layouts (no utility framework at runtime), which
-keeps every screen on one consistent system without a build step.
+once in `resources/css/app.css` (built through Vite and loaded with `@vite` by
+`layouts/app`, `layouts/auth`, `welcome`, and `slips/verify`; layout-specific
+rules are scoped under `page-app` / `page-auth` / `page-public` / `page-verify`
+body classes). Shared confirmation and password-toggle behaviour lives in
+`resources/js/app.js` (also built through Vite). The printed slip PDF
+(`resources/views/slips/pdf.blade.php`) intentionally keeps its own print
+stylesheet. Implementation note: the blueprint named Tailwind CSS, Alpine and
+Lucide; BAKAS instead keeps hand-written centralized CSS with the system font
+stack (offline-safe, no webfont downloads) and inline SVG icons, and removed
+the unused Tailwind tooling and bunny-fonts plugin in P1-11.
 
 ## 1. Visual Theme & Atmosphere
 
@@ -123,13 +124,19 @@ not used on cards or tables.
 - Landmarks and order: sidebar `nav` landmark, single `h1` per page, labelled
   sections (`aria-labelledby`), semantic tables with captions.
 - Every input/select/textarea has a matching `<label for>`; dynamic-ID forms
-  follow the same pairing. Errors use `role=alert`, confirmations `role=status`.
+  follow the same pairing. Errors use `role=alert` (with `id="form-errors"`) and
+  confirmations `role=status`. Controls whose field has a validation error get
+  `aria-invalid="true"` and `aria-describedby="form-errors"`.
 - Focus is always visible (2px outline); sidebar links use a white focus ring
-  against the dark ground.
-- Status is never color-only: every state has a text label (blueprint §9.6).
-- Verified: axe-core reported **0 violations** on login, password recovery,
-  public slip verification, student deadlines, account security, and student
-  grades (desktop layout incl. sidebar). Contrast ratios in §2 are the
-  blueprint's computed values; pairings should be re-confirmed in any future
-  restyle. A manual screen-reader pass remains outstanding (see
-  `docs/implementation/STAGE_AUDIT.md`).
+  against the dark ground. A skip link precedes the shell; the active nav link
+  carries `aria-current="page"`; the main landmark has `id="main-content"`.
+- Status is never color-only: every state has a text label/badge
+  (StatusCatalog / `<x-status-badge>`), including destructive actions which
+  also use danger styling plus a confirmation prompt.
+- Verified: axe-core reported **0 violations** on 23 pages (login, public
+  verification, all eight role dashboards and key screens) in the Sprint D
+  0b evidence pass; an earlier pass covered login, password recovery, public
+  slip verification, student deadlines, account security, and student grades.
+  Contrast ratios in §2 are the blueprint's computed values; pairings should be
+  re-confirmed in any future restyle. A manual screen-reader pass remains
+  outstanding (see `docs/implementation/VISUAL_VERIFICATION.md`).

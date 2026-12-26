@@ -28,9 +28,11 @@ and security guidance.*
 - **Attested submission** — submitting a grade sheet locks it, requires a signed attestation,
   and confirms identity with a fresh one-time code. Submitted grades cannot be edited directly.
 - **Corrections with approvals** — to fix a submitted grade, the instructor files a justified
-  request (with optional private evidence). The Program Head recommends, the College Dean
-  approves before the deadline, or the VPAA decides after it. The Registrar then applies the
-  approved change. The same person can never request, recommend, and approve their own change.
+  request with supporting evidence (an uploaded private file or a recorded reference). The
+  Program Head recommends, the College Dean approves before the deadline, or the VPAA decides
+  after it. The Registrar then applies the approved change. The same person can never request,
+  recommend, and approve their own change. Approval queues link to a review screen; rows for
+  sections with no assigned approver are marked "Unassigned approver".
 - **Deadline and incomplete-mark tracking** — upcoming and missed deadlines, late submissions,
   and INC/DR marks are flagged for follow-up. BAKAS only alerts; it never invents completion
   rules or converts marks automatically.
@@ -50,9 +52,14 @@ and security guidance.*
   applied corrections, and slip events. Staff can verify the chain and reconcile it against
   current grades; mismatches are reported as evidence for investigation, never silently
   repaired. Auditors get read-only, redacted security-event views.
-- **Account security** — staff must use two-factor authentication, students may opt in,
-  recovery codes are single-use, sensitive actions (such as applying a correction or revoking
-  a slip) require a fresh passkey confirmation, and expiring sessions end automatically.
+- **Account security** — passwords are at least 15 characters and hashed with Argon2id
+  (existing bcrypt hashes verify and upgrade on next login); staff must use two-factor
+  authentication, students may opt in, recovery codes are single-use, sensitive actions (such
+  as applying a correction, revoking a slip, or resetting another user's MFA) require a fresh
+  passkey confirmation, and expiring sessions end automatically.
+- **Role dashboards** — each role lands on its own scoped dashboard (actionable queues,
+  sections, slips, audit or account summaries) and never sees counts from another scope;
+  students see only their own submitted/final grades and slips.
 
 ## Who uses BAKAS
 
@@ -97,16 +104,20 @@ and security guidance.*
 
 Laravel 13 (PHP 8.4) on Apache/Laragon, Microsoft SQL Server, and a responsive Blade
 user interface following the institutional design system in [DESIGN.md](DESIGN.md).
+Styles and shared browser behaviour are built through Vite into `public/build` from
+`resources/css/app.css` and `resources/js/app.js` (hand-written CSS; system fonts only).
 Grade slips are generated as PDF with QR codes. See the setup guide for full requirements.
 
 ## Getting started
 
-Requirements: PHP 8.4 with SQL Server drivers, SQL Server, and Composer (Windows/Laragon
-setup is documented in detail).
+Requirements: PHP 8.4 with SQL Server drivers, SQL Server, Composer, and Node/npm for
+the Vite asset build (Windows/Laragon setup is documented in detail).
 
 → Follow **[docs/implementation/SETUP_GUIDE.md](docs/implementation/SETUP_GUIDE.md)** to
-install, create the databases, run migrations, provision database permissions, and start
-the site. Then open `http://bakas.test/health` — it should report the database as `ok`.
+install, build assets (`npm ci; npm run build`), create the databases, run migrations,
+provision database permissions, and start the site. Then open `http://bakas.test/health` —
+it should report the database as `ok`. For a synthetic demo dataset, use the guarded
+seeder and walkthrough in [docs/implementation/DEMO_RUNBOOK.md](docs/implementation/DEMO_RUNBOOK.md).
 
 ## Documentation
 
@@ -120,20 +131,23 @@ the site. Then open `http://bakas.test/health` — it should report the database
 | [docs/implementation/STAGE_AUDIT.md](docs/implementation/STAGE_AUDIT.md) | Stage-by-stage audit of the blueprint against the built system |
 | [docs/implementation/HUMAN_TESTING_GUIDE.md](docs/implementation/HUMAN_TESTING_GUIDE.md) | Step-by-step guide for the remaining human-run verifications (authenticator, screen reader, UAT, policy decisions) |
 | [docs/implementation/VISUAL_VERIFICATION.md](docs/implementation/VISUAL_VERIFICATION.md) | Browser, accessibility, and PDF/QR verification records |
+| [docs/implementation/DEMO_RUNBOOK.md](docs/implementation/DEMO_RUNBOOK.md) | Guarded synthetic demo seeder, accounts, walkthrough, slip verification, tamper demo |
+| [docs/implementation/AUTHORIZATION.md](docs/implementation/AUTHORIZATION.md) | Policy layer and documented authorization enforcement matrix |
 
 ## Project status
 
 BAKAS is a **working prototype using synthetic data only**. The full grade lifecycle —
 structure, gradebook, attested submission, corrections, student portal, slips with public
 verification, ledger verification, and audit views — is implemented and covered by an
-automated test suite (154 tests). It is **not production-ready or certified**: several
-institutional policy decisions remain open (for example grade-rounding confirmation,
-incomplete-mark rules, and approval for public slip disclosure), and final human testing
-with a real authenticator and screen reader is still pending. See
-[docs/implementation/DECISION_REGISTER.md](docs/implementation/DECISION_REGISTER.md) for the
-recorded open items.
+automated test suite (`php artisan test --compact`: 304 tests / 4083 assertions, SQL Server).
+It is **not production-ready or certified**: several institutional policy decisions remain
+open (for example grade-rounding confirmation, incomplete-mark rules, and approval for public
+slip disclosure), and human testing with a real authenticator and screen reader is still
+pending. See [docs/implementation/DECISION_REGISTER.md](docs/implementation/DECISION_REGISTER.md)
+for the recorded open items.
 
 ## License
 
-Academic prototype developed for SEAIT-related coursework. Not for redistribution or
-production use with real student records. Built on Laravel (MIT licensed).
+Released under the MIT License — see [LICENSE](LICENSE). BAKAS is an academic prototype;
+use synthetic data only and do not deploy it with real student records without institutional
+approval and review. Built on Laravel (MIT licensed).

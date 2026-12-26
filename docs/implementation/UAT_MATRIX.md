@@ -4,12 +4,14 @@ Date: 2026-12-25. Automated UAT evidence mapped to executable tests. **This is a
 verification with synthetic data, not human user-acceptance sign-off.** Human UAT with SEAIT
 personnel remains a prerequisite before institutional use.
 
-Full suite after this matrix: `php artisan test --compact` → **154 passed, 1116 assertions**
-(SQL Server `bakas_test`, exit 0); Pint passed; `composer audit` clean; `npm audit` 0.
+Full suite at the Sprint D docs pass: `php artisan test --compact` → **304 passed, 4083
+assertions** (SQL Server `bakas_test`, exit 0); `npm run build` exit 0; Pint passed;
+`composer audit` clean; `npm audit` 0. (This supersedes the Stage 10 snapshot of 154/1116;
+see `IMPLEMENTATION_STATUS.md` for the Sprint A–D history.)
 
 ## End-to-end lifecycle drill
 
-`tests/Feature/Stage10/EndToEndWorkflowTest.php` — **1 test / 86 assertions**, a single
+`tests/Feature/Stage10/EndToEndWorkflowTest.php` — **1 test / 89 assertions**, a single
 continuous HTTP lifecycle on a freshly migrated database (also executed against the disposable
 `bakas_drill` database; see `DISPOSABLE_DB_DRILL.md`):
 
@@ -31,7 +33,7 @@ continuous HTTP lifecycle on a freshly migrated database (also executed against 
 | FR | Requirement | Primary automated evidence | Status |
 |---|---|---|---|
 | FR-01 | Authenticate user, protected session | `Auth/LoginFlowTest` (16), `Auth/Stage3CompletionTest` (17) | Implemented (recorded limitations) |
-| FR-02 | Enroll/enforce staff MFA | `Auth/LoginFlowTest` TOTP enrollment/challenge/replay; `Stage3CompletionTest` student TOTP; `GradeChangeWorkflowTest` fresh TOTP decisions | Implemented server-side (WebAuthn browser JS not built) |
+| FR-02 | Enroll/enforce staff MFA | `Auth/LoginFlowTest` TOTP enrollment/challenge/replay; `Stage3CompletionTest` student TOTP; `GradeChangeWorkflowTest` fresh TOTP decisions; `HardeningTest` recovery-code path | Implemented server-side + WebAuthn ceremony JS (`passkey-ceremony.js`); real-authenticator ceremony human-pending (P0-02) |
 | FR-03 | Admin account management | `UserAccountProceduresTest` (10), `Stage3CompletionTest` admin tests | Implemented |
 | FR-04 | Departments, terms, subjects, sections | `Registrar/AcademicStructureTest` (8), `EndToEndWorkflowTest` | Implemented (recorded gaps: no update reason, no deactivation reference check) |
 | FR-05 | Enrollments and rosters | `Registrar/AcademicStructureTest`, `EndToEndWorkflowTest` | Implemented |
@@ -42,17 +44,22 @@ continuous HTTP lifecycle on a freshly migrated database (also executed against 
 | FR-10 | Program Head recommendation | `Changes/GradeChangeWorkflowTest` | Implemented |
 | FR-11 | College Dean approval | `Changes/GradeChangeWorkflowTest` | Implemented |
 | FR-12 | VPAA post-deadline decision | `Changes/GradeChangeWorkflowTest` | Implemented |
-| FR-13 | Apply approved correction | `Changes/GradeChangeWorkflowTest`, `EndToEndWorkflowTest` | Implemented (GRADE_CHANGE_APPROVED ledger event now emitted on final approval; `totp_action_hash` binding still NULL) |
+| FR-13 | Apply approved correction | `Changes/GradeChangeWorkflowTest`, `EndToEndWorkflowTest`, `GradeChangeApplyIntegrityTest` | Implemented (`GRADE_CHANGE_APPROVED` ledger event emitted on final approval; `totp_action_hash` computed authoritatively in the decision procedure; component content hash + slip supersession) |
 | FR-14 | Student own grades/history | `Stage8/SlipsAndPortalTest` (5), `EndToEndWorkflowTest` | Implemented |
-| FR-15 | Issue term grade slip | `Stage8/SlipsAndPortalTest`, `EndToEndWorkflowTest` | Implemented (no issue UI form; re-download omits QR — recorded) |
+| FR-15 | Issue term grade slip | `Stage8/SlipsAndPortalTest`, `EndToEndWorkflowTest`, `SlipIssuanceIntegrityTest` | Implemented (issue form at `/registrar/slips` streams PDF with QR + one-time verification link; re-download omits QR — recorded) |
 | FR-16 | Public slip verification | `Stage8/SlipsAndPortalTest`, `EndToEndWorkflowTest` | Implemented (minimal disclosure; SEAIT/Privacy approval pending) |
 | FR-17 | Grade concerns | `Stage8/SlipsAndPortalTest`, `EndToEndWorkflowTest` | Implemented |
 | FR-18 | Deadlines / INC-DR tracker UI | `Stage10/DeadlineTrackerTest` (4 tests / 31 assertions — late flag, INC register, instructor/student scoping, role 403s); routes `/registrar/deadlines`, `/instructor/deadlines`, `/student/deadlines` | Implemented alert-only (no INC completion/conversion policy invented) |
 | FR-19 | Ledger verification + reconciliation | `Stage9/AuditViewsTest` (3), `Ledger/GradeSubmissionTest`, `EndToEndWorkflowTest` | Implemented |
 | FR-20 | Audit events + restore evidence | `Stage9/AuditViewsTest`, `Stage9/EvidenceUploadTest`, `BACKUP_RESTORE_DRILL.md`, `DISPOSABLE_DB_DRILL.md` | Implemented (restore drill local; off-host restore not executed) |
 
-Other suites: `SchemaTest` (5), `PermissionBoundaryTest` (7), `UserAccountProceduresTest` (10),
-`Unit/LedgerCanonicalizationTest` (6), `HealthCheckTest` (1), framework examples (3).
+Other suites: `SchemaTest`, `PermissionBoundaryTest`, `UserAccountProceduresTest`,
+`Unit/LedgerCanonicalizationTest`, `HealthCheckTest`, plus the Sprint A–D security/quality
+suites (`PasswordPolicyTest`, `RoleDashboardScopeTest`, `StatusPresentationTest`,
+`WorkflowUxTest`, `FrontendFoundationTest`, `CsrfProtectionTest`, `XssEscapingTest`,
+`ConcurrencyTest`, `CiConfigurationTest`, `HygieneConfigurationTest`, `DemoSeederTest`,
+`HardeningTest`, `PoliciesTest`, `KeyRotationTest`, and the C-1 integrity suites). The
+default framework ExampleTests were removed in P2-01.
 
 ## Non-functional / controls status
 
@@ -60,10 +67,10 @@ Other suites: `SchemaTest` (5), `PermissionBoundaryTest` (7), `UserAccountProced
 |---|---|---|
 | NFR-03 Integrity (atomic grade + ledger) | `Ledger/GradeSubmissionTest`, `Changes/GradeChangeWorkflowTest` | Verified by tests |
 | NFR-04 Confidentiality (no cross-student access) | `Stage8/SlipsAndPortalTest`, `Instructor/GradebookTest` 403s | Verified by tests |
-| NFR-05 Authentication (password+TOTP; passkey step-up) | `Auth/*`, `Changes/GradeChangeWorkflowTest`, `Stage8/SlipsAndPortalTest`, `Stage10/PasskeyCeremonyUiTest` (browser JS built; secure-context guard verified in real Chromium — `VISUAL_VERIFICATION.md`) | Verified server-side + browser JS load/helpers; **real-authenticator ceremony not executed** (needs HTTPS/localhost) |
-| NFR-06 Usability / NFR-07 Accessibility | Static scan (2026-12-25): 31 templates extend `layouts.app` (`<html lang="en">`, viewport meta), 109 `<label>` elements, every visible input/select/textarea has an `id` matching a label or an `aria-label`; `layouts/auth` and standalone verify page include lang+viewport. Real-browser checks: `/login` tab order Email→Password→Sign in; 360px overflow-free on `/login` + public verify | Static + browser-DOM checks pass; **no manual screen-reader/WCAG 2.2 AA audit, no browser screenshots** (Paseo tab would not paint; DeskDive paused locally) |
+| NFR-05 Authentication (password+TOTP; passkey step-up) | `Auth/*`, `Changes/GradeChangeWorkflowTest`, `Stage8/SlipsAndPortalTest`, `PasskeyCeremonyUiTest`, `HardeningTest` | Verified server-side + browser JS load/helpers; **real-authenticator ceremony not executed** (needs HTTPS/localhost; P0-02 human-blocked) |
+| NFR-06 Usability / NFR-07 Accessibility | Static scan + C-2/P2-06 improvements: status labels/badges, destructive confirmations, skip link, aria-current nav, `aria-invalid`/`aria-describedby` form errors; Sprint D 0b pass: `agent-browser` embedded axe-core 4.12.1 audited 23 pages (login, public verify, all 8 role dashboards, key screens) with **0 violations / 0 incomplete** | Static + automated axe pass; **no manual screen-reader/WCAG 2.2 AA audit** |
 | NFR-02 Availability/recovery | `BACKUP_RESTORE_DRILL.md` (AES-256 encrypted backup, `RESTORE VERIFYONLY WITH CHECKSUM`, disposable restore 18/27) | Drilled locally; RPO/RTO not measured; off-host restore with exported certificate not executed |
-| NFR-01 / NFR-09 / NFR-10 performance, browsers, scale | Sequential probe ≈390–490ms steady; concurrent probe (10 workers×100, dev Apache): /health 84/100 ok p95 2576ms, /login 88/100 p95 1682ms, public verify mostly 429 by design (throttle:30,1); intermittent `MissingAppKeyException` 500s under concurrency on Laragon/Windows (sequential unaffected) — see `VISUAL_VERIFICATION.md`. Ledger `verifyChain()`: 1k events ≈95ms, 5k ≈235ms warm (100k ≈5s linear projection, not executed). Headless-Chrome screenshots 1280/500 verified; axe-core 0 violations on 6 pages | **Not measured at scale / NFR-01 not claimed** (dev-machine evidence only; concurrency defect open; no automated browser-rendering suite) |
+| NFR-01 / NFR-09 / NFR-10 performance, browsers, scale | Sequential probe ≈390–490ms steady; concurrent probe (10 workers×100, dev Apache): /health 84/100 ok p95 2576ms, /login 88/100 p95 1682ms, public verify mostly 429 by design (throttle:30,1); intermittent `MissingAppKeyException` 500s under concurrency mitigated by production `config:cache`; ledger timing 1k≈95ms, 5k≈235ms warm (100k not executed); Sprint D 0b browser smoke content assertions passed and 21 evidence screenshots captured (login/dashboards/key screens) | **Not measured at scale / NFR-01 not claimed** (dev-machine evidence only; browser smoke content assertions run locally, not yet automated in GitHub Actions; no load test) |
 | NFR-11 Privacy | Synthetic data only; public verify shows validity only | Verified by tests |
 | NFR-12 Security checklist | Permission boundary, sensitive-key redaction, log-redaction scan (0 `Log::`/`logger(`/`error_log(` in app) | Partial — no formal OWASP ASVS 5.0 audit |
 | Controls needing manual/external work | Malware scanning wired config-gated (`EvidenceScanWiringTest` 5 tests + real Defender proof; `MALWARE_SCANNING.md`), human UAT, SEAIT policy approvals, hidden grading UI check | **Open** (human items) |
@@ -76,7 +83,7 @@ Other suites: `SchemaTest` (5), `PermissionBoundaryTest` (7), `UserAccountProced
 3. Student views grades, raises a concern, and confirms history shows both ledger events.
 4. Instructor uploads evidence and requests a correction; PH/Dean approve with TOTP (two
    different `person_key` holders); Registrar completes a **real browser WebAuthn step-up**
-   (currently blocked on missing browser ceremony JS — record as a gap).
+   (HTTPS or localhost; P0-02 human-blocked).
 5. Registrar issues a slip, scans the QR with a phone, confirms the public page shows only
    validity, and compares printed lines.
 6. Auditor verifies chain + views security events; Administrator provisions/deactivates an

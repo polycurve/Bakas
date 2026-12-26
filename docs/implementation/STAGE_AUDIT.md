@@ -1,5 +1,10 @@
 # BAKAS — Stage Audit (Stage 0 → current)
 
+> **Historical snapshot (2026-12-25).** Inventory counts, test counts (154/1116) and gaps
+> below reflect the audit date (Stage 10). Subsequent Sprint A–D work is recorded in
+> `IMPLEMENTATION_STATUS.md`, `DECISION_REGISTER.md` (items 57–63) and
+> `REQUIREMENT_TRACEABILITY.md` addenda.
+
 Date: 2026-12-25. Method: every blueprint claim (Master Registry v1.0 + blueprint
 Sections 8–12) was compared against the built system with fresh commands — route
 list, view/controller inventory, live SQL Server object counts, and the test

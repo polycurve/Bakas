@@ -1,4 +1,12 @@
-# BAKAS — Project Structure (actual, Stage 0)
+# BAKAS — Project Structure (Stage 0 → Stage 10 snapshot)
+
+> **Historical snapshot.** The tree below describes the project at the end of Stage 10
+> (details like "no @vite/CDN" and the test list are superseded by Sprint A–D changes:
+> Vite-built `resources/css/app.css` + `resources/js/app.js`, `app/Policies/UserPolicy.php`,
+> `app/Http/Middleware/SecurityHeaders.php`, `app/Support/Auth/RecoveryCodeMatcher.php`,
+> `app/Support/Status/StatusCatalog.php`, `.github/workflows/ci.yml`, `LICENSE`, `SECURITY.md`,
+> `docs/implementation/AUTHORIZATION.md`, `docs/implementation/DEMO_RUNBOOK.md`). Current
+> state: `README.md`, `IMPLEMENTATION_STATUS.md`, `AUTHORIZATION.md`.
 
 Date: 2026-12-23. Fresh Laravel 13.49.0 skeleton + BOOST tooling. Stage 0 baseline; tree
 below updated through Stage 9 (2026-12-24): auth flow, user/account procedures, academic +

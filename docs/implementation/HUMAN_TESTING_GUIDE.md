@@ -1,8 +1,9 @@
 # BAKAS — Human Verification Guide (what a person must do)
 
-Date: 2026-12-25. These are the remaining tasks that **require a human** (an authenticator,
+Date: 2026-12-26. These are the remaining tasks that **require a human** (an authenticator,
 a screen reader, institutional approval decisions, a second host). Everything else is
-automated and green (`scripts/ci.ps1` — 154 tests / 1116 assertions).
+automated and green (`php artisan test --compact` — 304 tests / 4083 assertions; the local
+gate `scripts/ci.ps1` runs the same checks plus build, audits, restore and browser smoke).
 
 Work top to bottom; Task 1 is the only item currently blocking a feature from being fully
 verified end-to-end.
@@ -37,8 +38,8 @@ verified end-to-end.
 
    All are reset to `must_change_password = 1`, MFA cleared, no passkeys. Use the current
    temporary password from chat (or the script output if you re-run it) and choose your own
-   password (12+ characters) when prompted at first sign-in. Re-running the script resets
-   everything.
+   password (15+ characters; common passwords are rejected) when prompted at first sign-in.
+   Re-running the script resets everything.
 
 3. Have ready: an **authenticator app** (Google Authenticator, Authy, Microsoft
    Authenticator, 1Password…) and a **phone with a camera/QR scanner** (or just copy the
@@ -86,17 +87,17 @@ completed it yet.
    `admin@bakas.test` (same first-login: change password → re-login → TOTP enrollment).
 2. Go to **Users** → open `instructor@bakas.test` → **Reset MFA** section → reason
    "WebAuthn human test" → click **Reset user MFA**.
-   - Expected first response: error "Passkey verification is required…" — this starts a
-     pending, action-bound step-up. **This is normal.**
-3. On the same page, in the **Passkey step-up verification** panel, click **Verify passkey**
-   → complete Windows Hello / security-key prompt → the status should read
-   "Passkey verified for this action. You may now submit the protected action once; this
-   verification is single-use."
-4. Click **Reset user MFA** again with the same reason → expected success: "Instructor MFA
-   reset." and the account's MFA is cleared.
-5. Optional (Registrar surfaces): after you have data from Task 2, test **Revoke slip** at
-   `/registrar/slips` (enter reason → first attempt asks for passkey → Verify passkey →
-   submit again), and **Apply approved change** at `/registrar/changes/approved-for-application`.
+   - Expected: the page returns with "Passkey verification is required…" and a guided
+     **Passkey step-up verification** panel (step 2 of 3). This starts a pending,
+     action-bound step-up for that user. **This is normal.**
+3. In the **Passkey step-up verification** panel, click **Verify passkey** → complete
+   Windows Hello / security-key prompt. Expected: BAKAS automatically resumes the protected
+   action (no second click needed); status shows "Passkey verified. Completing the protected
+   action…", the page redirects, and "User MFA was reset." appears.
+4. Optional (Registrar surfaces): after you have data from Task 2, test **Revoke slip** at
+   `/registrar/slips` (enter reason → click **Revoke** → the guided passkey panel appears →
+   **Verify passkey**, and the revocation completes automatically) and **Apply approved
+   change** at `/registrar/changes/approved-for-application` the same way.
 
 **Report back:** browser + OS, authenticator type (Windows Hello PIN/biometric or security
 key), whether the OS prompt appeared for both *registration* and *assertion*, each status
@@ -132,7 +133,8 @@ TOTP enrollment on first login):
 2. **Instructor**: My sections → Gradebook → Formulas → create formula using the structured
    editor (e.g. Quizzes 30 / Outputs 30 / Exams 40 — watch "Total weight: 100.00%") → save.
    Encode a draft score (e.g. 89) → check the computed grade (89.0 → 1.9).
-3. Instructor: **Submit grade sheet** (attestation text + current TOTP from your app).
+3. Instructor: **Review and submit grade sheet** (`/instructor/sections/{section}/submit`)
+   → check roster/completeness → attestation text + current TOTP from your app.
 4. **Student**: My grades → see the grade; Concerns → open a concern for the section.
 5. **Instructor**: open the concern → resolve it (grade must stay unchanged).
 6. **Instructor**: gradebook → "Request correction" on the locked entry → proposed score 95
@@ -140,8 +142,9 @@ TOTP enrollment on first login):
 7. **Program Head** — no such dev account exists yet; create one via Admin **Users** (role
    PROGRAM_HEAD), sign in + enroll TOTP → Recommendations queue → RECOMMEND with TOTP.
 8. **College Dean** — create via Admin similarly → Change approvals → APPROVE with TOTP.
-9. **Registrar**: Approved corrections → apply (needs passkey step-up: first click starts
-   pending, Verify passkey, click again) → grade becomes 1.4.
+9. **Registrar**: Approved corrections → apply (guided passkey step-up: click apply once,
+   then **Verify passkey** in the panel and the action completes automatically) → grade
+   becomes 1.4.
 10. **Registrar**: Grade slips → Issue a grade slip for `student@bakas.test` + the term →
     PDF downloads → check the QR code and "Verify online" URL.
 11. Public verify (Task 4).
@@ -176,8 +179,10 @@ TOTP enrollment on first login):
 
 ## Task 5 — Screen-reader and keyboard audit (manual)
 
-Automated checks already pass (axe-core 0 violations on 6 sampled pages, static label scan,
-360px overflow checks). What's left is a human screen-reader pass:
+Automated checks already pass (`agent-browser` axe-core 4.12.1: 0 violations/0 incomplete on
+23 pages — login, public verify, eight role dashboards and key screens; run the extended
+smoke via `scripts/browser-smoke.ps1` with content assertions). What's left is a human
+screen-reader pass:
 
 1. Start **NVDA** (free, nvaccess.org) or Windows Narrator (`Win + Ctrl + Enter`).
 2. Visit and listen/operate: `/login`, instructor gradebook encoding, a Program Head/Dean
@@ -232,8 +237,10 @@ and adjust the behavior where a decision differs from the current default.
 - **Second-host restore:** on a *separate* SQL Server host, import the exported certificate
   + private key, then restore the `.bak` (procedure in `BACKUP_RESTORE_DRILL.md`). The
   same-server export→drop→re-import drill already passed.
-- **Independent CI runner:** configure GitHub Actions (or another runner) with a Windows
-  agent + SQL Server to run `scripts/ci.ps1` with its own secrets.
+- **Independent CI runner:** `.github/workflows/ci.yml` is shipped (GitHub Actions
+  `ubuntu-latest` with a SQL Server 2022 Linux service container, ODBC 18/sqlcmd, PHP 8.4
+  sqlsrv extensions, npm build, audits, Pint and the full suite; not yet executed on GitHub
+  from the local development box). Validate it on a real runner when available.
 - **Load/scale test:** run concurrent-user and large-ledger benchmarks on the recorded
   deployment hardware (NFR-01/NFR-10 are unmeasured at production scale; a local 5,000-event
   verify took ~235 ms warm).

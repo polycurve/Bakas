@@ -1,5 +1,10 @@
 # BAKAS — Browser / Visual Verification Record (Stage 9–10 addendum)
 
+> **Historical snapshot.** Entries below record verification as of 2026-12-25 (Stage 9–10
+> and the auth/landing pass); counts cited there are from those dates. The latest Sprint D
+> 0b pass is in Addendum 6 below and `C:\laragon\tmp\bakas-sprint-d-evidence\ui\`.
+> Current test counts and status: `IMPLEMENTATION_STATUS.md`.
+
 Date: 2026-12-25. Tools: Paseo browser host `DESKTOP-IIUKRIB` (Chromium webview) for DOM,
 snapshot, keyboard and viewport checks; DeskDive desktop automation for a real-desktop observe;
 PyMuPDF + zxing-cpp for PDF rendering/QR decoding (throwaway tooling under `C:\laragon\tmp`,
@@ -237,3 +242,24 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
   `docs/assets/login-mobile.png` (all visually inspected). `scripts/ci.ps1` re-run exit 0:
   **146 tests / 1068 assertions**, Pint test-mode passed, composer audit clean, bakas_test
   restored, browser smoke passed.
+
+## Addendum 6 (2026-12-26) — Sprint D 0b UI evidence pass
+
+- Ran against a temporary local `php artisan serve` (`127.0.0.1:8123`) pointed at
+  `bakas_test` with synthetic demo data; dev `bakas` untouched; server stopped and
+  `bakas_test` restored clean afterwards.
+- `scripts/browser-smoke.ps1` extended with rendered-DOM content assertions on landing,
+  login/auth and public slip verification, plus optional `agent-browser` authenticated flow
+  (password + TOTP → dashboard content → queue content). Run result: exit 0, all 18 checks
+  passed (`C:\laragon\tmp\bakas-sprint-d-evidence\0b-browser-smoke.txt`).
+- Screenshots (evidence only, not in repo; `C:\laragon\tmp\bakas-sprint-d-evidence\ui\`):
+  smoke captures (login 1280/500, public verify, authenticated dashboard/queue), all eight
+  role dashboards, and key screens (admin users, registrar slips/approved changes,
+  instructor gradebook/attestation review, Program Head queue showing the
+  **Unassigned approver** row, change review, Dean/VPAA queues, auditor security events and
+  ledger verify, student slips/grades) — 21 PNGs total.
+- Automated accessibility: `agent-browser 0.45.1` (embedded axe-core 4.12.1) audited 23
+  pages (login, public verify, 8 role dashboards, 13 key screens): **0 violations, 0
+  incomplete** on every page (`0b-a11y-summary.txt`, per-page `a11y-*.json`).
+- Not run / not claimed: manual screen-reader pass, WCAG 2.2 AA certification, real
+  authenticator/passkey ceremony (P0-02), native phone QR scan.

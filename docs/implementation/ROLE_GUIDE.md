@@ -5,6 +5,13 @@ Date: 2026-12-25. Companion to `FINAL_HANDOVER.md` and `SETUP_GUIDE.md`. Routes 
 
 ## Common sign-in and session rules
 
+- Role dashboard: `/dashboard` shows only the signed-in role's scoped summary (empty when
+  there is nothing actionable); approval queues link to the request review screen where
+  decisions are recorded. Rows for sections with no assigned approver are labelled
+  **Unassigned approver** and show no review action (the Registrar's Sections page or an
+  Administrator must assign one first).
+- Password policy: at least 15 characters; Argon2id is the default hash (existing bcrypt
+  hashes verify and rehash on next login); common passwords are rejected on set/reset.
 - Sign in at `/login` with email + password. Errors are generic (no account enumeration).
 - Rate limit: 5 failed login attempts per 15 minutes.
 - **Staff** (Instructor, Program Head, College Dean, VPAA, Registrar, Administrator, Auditor)
@@ -32,35 +39,42 @@ Date: 2026-12-25. Companion to `FINAL_HANDOVER.md` and `SETUP_GUIDE.md`. Routes 
 - **Gradebook** → `/instructor/sections/{section}/gradebook`: save drafts (NUMERIC scores per
   component → raw % scale 8, normalized % 1 decimal, SEAIT Table 7-2 grade; INC/DR store no
   numeric grade).
-- **Submit sheet** → `POST /instructor/sections/{section}/submit`: attestation text + fresh
-  6-digit TOTP. Locks all DRAFT entries to SUBMITTED and appends one `GRADE_SUBMITTED` ledger
-  event per entry atomically.
+- **Review and submit sheet** → `GET /instructor/sections/{section}/submit` shows the
+  attestation review screen (roster summary, formula version, missing/draft counts,
+  attestation text + fresh 6-digit TOTP); `POST /instructor/sections/{section}/submit`
+  locks all DRAFT entries to SUBMITTED and appends one `GRADE_SUBMITTED` ledger event per
+  entry atomically.
 - **Request correction** → `POST /instructor/grade-entries/{entry}/change-requests` on a
-  SUBMITTED entry: reason code/text, proposed mark type/scores, optional private evidence upload
-  (PDF/JPG/JPEG/PNG, max 5 MB, stored outside webroot; `ev1:<uuid>.<ext>:<sha256>`).
+  SUBMITTED entry: reason code/text, proposed mark type/scores, and evidence (an uploaded
+  PDF/JPG/JPEG/PNG ≤5 MB stored outside the webroot as `ev1:<uuid>.<ext>:<sha256>` or a
+  non-empty recorded evidence reference).
 - **Concerns**: view/respond to tickets for own sections at `/concerns/{ticket}` (cannot change
   grades).
 
 ## PROGRAM_HEAD
 
 - Queue `/changes/queues/program-head` (PRE_DEADLINE requests; assigned section or department
-  fallback).
-- Detail `/changes/{id}`; decide `POST /changes/{id}/program-head-decision`
-  (`RECOMMEND` / `REJECT`, reason, fresh TOTP).
+  fallback). Program Head views mask the student reference (name and number) and label
+  unassigned rows without a review link.
+- Detail `/changes/{id}` is the review screen; record the decision there with
+  `POST /changes/{id}/program-head-decision` (`RECOMMEND` / `REJECT`, reason, fresh TOTP).
+  The decision form appears only for the assigned Program Head at the pending stage.
 - Constraint: maker-checker by `person_key` — you cannot decide a request you requested or one
   already decided by the same `person_key`.
 
 ## COLLEGE_DEAN
 
-- Queue `/changes/queues/college-dean` (requests RECOMMENDED by Program Head).
-- Decide `POST /changes/{id}/college-dean-decision` (`APPROVE` / `REJECT`, reason, fresh TOTP).
+- Queue `/changes/queues/college-dean` (requests RECOMMENDED by Program Head; assigned section
+  or department fallback, with unassigned rows labelled and no review action).
+- Detail `/changes/{id}` review screen; decide `POST /changes/{id}/college-dean-decision`
+  (`APPROVE` / `REJECT`, reason, fresh TOTP).
 - Same maker-checker constraint (independent `person_key` from requester and Program Head).
 
 ## VPAA
 
 - Queue `/changes/queues/vpaa` (POST_DEADLINE requests inside the late-change cutoff).
-- Decide `POST /changes/{id}/vpaa-decision` (`APPROVE` / `REJECT`, reason, fresh TOTP); this
-  decision finalizes the request as APPROVED.
+- Detail `/changes/{id}` review screen; decide `POST /changes/{id}/vpaa-decision`
+  (`APPROVE` / `REJECT`, reason, fresh TOTP); this decision finalizes the request as APPROVED.
 
 ## REGISTRAR
 
@@ -103,10 +117,14 @@ Date: 2026-12-25. Companion to `FINAL_HANDOVER.md` and `SETUP_GUIDE.md`. Routes 
   blocked.
 - MFA reset (`POST /admin/users/{user}/mfa-reset`): requires reason + verified passkey step-up
   marker (`admin.mfa_reset` targeting that user); clears TOTP and deletes passkeys; audit
-  `MFA_RESET`. Session revocation on other devices is not implemented (recorded limitation).
+  `MFA_RESET`. The account's session epoch is bumped, so other sessions fail closed on their
+  next request.
 - Passkeys: register/delete own passkeys at `/profile/security` endpoints (Registrar and
-  Administrator roles only); **browser WebAuthn ceremony JS is not built** — step-up
-  confirmation endpoints exist server-side (`/profile/security/passkeys/confirm/*`).
+  Administrator roles only). Browser WebAuthn ceremony JS is implemented
+  (`public/js/passkey-ceremony.js`); step-up verification is presented as one guided flow and
+  automatically resumes the matching protected action after successful verification. A real
+  authenticator ceremony still requires a secure context (HTTPS or localhost) and has not been
+  executed by a human yet (P0-02).
 
 ## AUDITOR
 
@@ -127,8 +145,10 @@ Date: 2026-12-25. Companion to `FINAL_HANDOVER.md` and `SETUP_GUIDE.md`. Routes 
 
 - No delete endpoints for academic records (audit/history preserved).
 - No grade mutation from concern tickets.
-- No UI for the deadlines/INC-DR tracker (FR-18 deferred) — **superseded 2026-12-25:** tracker
-  is implemented alert-only at `/registrar/deadlines`, `/instructor/deadlines`,
-  `/student/deadlines`; no INC completion deadline is recorded or inferred.
-- No malware scan of evidence uploads (allowlist/size/private storage/sha256 only).
+- The deadlines/INC-DR tracker is implemented alert-only at `/registrar/deadlines`,
+  `/instructor/deadlines`, `/student/deadlines`; no INC completion deadline is recorded or
+  inferred and no automatic mark conversion is invented.
+- Evidence uploads are malware-scanned only when `BAKAS_EVIDENCE_SCAN_COMMAND` is configured
+  (fail-closed when configured; disabled by default; allowlist/size/private storage/sha256
+  always apply).
 - No human-certified WCAG audit; no load/scale test; no off-host restore drill.

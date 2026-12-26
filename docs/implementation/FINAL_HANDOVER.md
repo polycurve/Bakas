@@ -1,5 +1,11 @@
 # BAKAS — Final Handover Summary (Stage 10, COMPLETE with recorded limitations)
 
+> **Historical snapshot (Stage 10, 2026-12-25).** Counts and "open" items below describe the
+> system at the end of Stage 10. Current state after Sprints A–D (304 tests / 4083 assertions,
+> WebAuthn ceremony JS shipped, malware scan wiring, role dashboards, Vite assets, policies,
+> security headers, key rotation, demo seeder) is recorded in `IMPLEMENTATION_STATUS.md`,
+> `DECISION_REGISTER.md` (items 57–63), `UAT_MATRIX.md`, `ROLE_GUIDE.md`, and `README.md`.
+
 Date: 2026-12-25. App root: `C:\laragon\www\Bakas` (Laragon site `http://bakas.test`).
 References (handoff package + originals): `C:\laragon\BAKAS-References\Documents\handoff\`.
 Git: local `master` only — **no remote, nothing pushed**.

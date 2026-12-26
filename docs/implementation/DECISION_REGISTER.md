@@ -651,3 +651,31 @@ Nothing below is resolved by this document; implementation must keep gated items
       fallback rows for unassigned PH/Dean remain visible in queues while review/detail
       access stays assigned-approver only (P0-07 fail-closed), so those rows can 403 on
       review; P0-02 remains human-blocked; no merge/push.
+
+63. **[FIXED/PROVEN 2026-12-26] Sprint D (P2-01..P2-06 + carry-overs 0a/0b).** Branch
+    `sprint-d` from `checkpoint/pre-sprint-d` at `2be7f32`; local only, no merge/push,
+    dev `bakas` untouched. Commits: `64985f6` (0a unassigned-approver queue labels +
+    no blocked review link; detail 403 unchanged), `16e81f5` (0b browser smoke DOM
+    content assertions + optional authenticated agent-browser flow; 18 checks pass;
+    21 screenshots and 23-page axe-core 0 violations/0 incomplete in evidence),
+    `a162d5d` (P2-01 test quality: removed ExampleTests, shared activeSession(),
+    CsrfProtectionTest/XssEscapingTest/ConcurrencyTest, coverage include config),
+    `0623c37` (P2-02 GitHub Actions workflow + ci.ps1 sqlcmd discovery/fail,
+    CiConfigurationTest), `9700363` (P2-03 CLAUDE pointer, MIT LICENSE, SECURITY.md,
+    safe env defaults, env-var provisioning passwords, gate 03 stale-grant revocation,
+    HygieneConfigurationTest), `5c722d2` (P2-05 guarded idempotent synthetic demo
+    seeder + DEMO_RUNBOOK, DemoSeederTest), `a6d0b54` (P2-06 UserPolicy +
+    AUTHORIZATION.md policy-equivalent matrix, LIKE wildcard escaping, SecurityHeaders
+    + TRUSTED_PROXIES, constant-time RecoveryCodeMatcher, v1/v2 key rotation;
+    HardeningTest/PoliciesTest/KeyRotationTest), then this P2-04 docs truth pass.
+    End-of-batch gate: `npm run build` exit 0; full suite 304 passed / 4083 assertions
+    exit 0 (baseline 280/3774; -2 ExampleTests, +26 new tests); composer audit exit 0;
+    npm audit 0; pint --test exit 0; RouteInventoryTest 4 passed; `bakas_test` restored
+    18/27/26 appender ungranted; runtime boundary Msg 229. Evidence:
+    `C:\laragon\tmp\bakas-sprint-d-evidence\`.
+    - Flagged/deferred: coverage percentage unavailable locally (no xdebug/pcov);
+      GitHub Actions workflow not run on GitHub and Docker unavailable locally (SQL
+      Server container step locally unverified); authenticated browser smoke not wired
+      into CI; P0-02 real passkey ceremony still human-blocked; [OPEN] policy gates
+      unresolved; manual screen-reader/WCAG audit and human UAT sign-off remain open;
+      no merge/push.
