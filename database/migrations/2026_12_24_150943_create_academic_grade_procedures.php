@@ -1072,6 +1072,7 @@ CREATE OR ALTER PROCEDURE dbo.usp_CreateGradeChangeRequest
     @proposed_percentage_normalized DECIMAL(5,1) = NULL,
     @proposed_grade DECIMAL(2,1) = NULL,
     @evidence_reference NVARCHAR(500) = NULL,
+    @proposed_component_scores_json NVARCHAR(MAX) = NULL,
     @change_request_id BIGINT = NULL OUTPUT
 WITH EXECUTE AS OWNER
 AS
@@ -1188,6 +1189,7 @@ BEGIN
         proposed_percentage_raw,
         proposed_percentage_normalized,
         proposed_grade,
+        proposed_component_scores_json,
         old_row_version,
         reason_code,
         reason_text,
@@ -1207,6 +1209,7 @@ BEGIN
         @proposed_percentage_raw,
         @proposed_percentage_normalized,
         @proposed_grade,
+        @proposed_component_scores_json,
         @old_row_version,
         @reason_code,
         @reason_text,
@@ -1500,7 +1503,15 @@ CREATE OR ALTER PROCEDURE dbo.usp_ApplyApprovedGradeChange
     @entry_hash_hex NVARCHAR(70),
     @key_version VARCHAR(30),
     @expected_previous_sequence BIGINT,
-    @sequence_no BIGINT = NULL OUTPUT
+    @grade_content_hash_hex NVARCHAR(70) = NULL,
+    @supersede_event_id UNIQUEIDENTIFIER = NULL,
+    @supersede_recorded_at_utc DATETIME2(6) = NULL,
+    @supersede_canonical_event_bytes_hex NVARCHAR(MAX) = NULL,
+    @supersede_entry_hash_hex NVARCHAR(70) = NULL,
+    @supersede_key_version VARCHAR(30) = NULL,
+    @supersede_expected_previous_sequence BIGINT = NULL,
+    @sequence_no BIGINT = NULL OUTPUT,
+    @supersede_sequence_no BIGINT = NULL OUTPUT
 WITH EXECUTE AS OWNER
 AS
 BEGIN
@@ -1521,6 +1532,8 @@ BEGIN
     DECLARE @proposed_percentage_raw DECIMAL(12,8);
     DECLARE @proposed_percentage_normalized DECIMAL(5,1);
     DECLARE @proposed_grade DECIMAL(2,1);
+    DECLARE @proposed_component_scores_json NVARCHAR(MAX);
+    DECLARE @superseded_slip_id BIGINT;
     DECLARE @term_id BIGINT;
     DECLARE @converted_canonical VARBINARY(MAX);
     DECLARE @converted_entry_hash BINARY(32);
@@ -1557,6 +1570,7 @@ BEGIN
            @proposed_percentage_raw = gcr.proposed_percentage_raw,
            @proposed_percentage_normalized = gcr.proposed_percentage_normalized,
            @proposed_grade = gcr.proposed_grade,
+           @proposed_component_scores_json = gcr.proposed_component_scores_json,
            @term_id = cs.term_id,
            @student_user_id = e.student_user_id
     FROM dbo.grade_change_requests AS gcr
@@ -1580,11 +1594,42 @@ BEGIN
         ;THROW 51327, 'Grade changed since the request was captured; the request cannot be applied.', 1;
     END;
 
+    -- Full-content apply (P0-09): the proposed component snapshot and the
+    -- caller-computed content hash are mandatory and are written together
+    -- with the grade values. Fail closed before any mutation when either
+    -- is missing, and when an issued slip will be superseded without its
+    -- SLIP_SUPERSEDED ledger parameters.
+    IF @proposed_mark_type = 'NUMERIC' AND @proposed_component_scores_json IS NULL
+    BEGIN
+        ;THROW 51345, 'Proposed component scores are required to apply an approved grade change.', 1;
+    END;
+
+    IF @grade_content_hash_hex IS NULL OR LEN(LTRIM(RTRIM(@grade_content_hash_hex))) = 0
+    BEGIN
+        ;THROW 51346, 'Grade content hash is required to apply an approved grade change.', 1;
+    END;
+
+    SELECT @superseded_slip_id = grade_slip_id
+    FROM dbo.grade_slips
+    WHERE student_user_id = @student_user_id
+      AND term_id = @term_id
+      AND slip_status = 'VALID';
+
+    IF @superseded_slip_id IS NOT NULL
+       AND (@supersede_event_id IS NULL OR @supersede_recorded_at_utc IS NULL
+            OR @supersede_canonical_event_bytes_hex IS NULL OR @supersede_entry_hash_hex IS NULL
+            OR @supersede_key_version IS NULL OR @supersede_expected_previous_sequence IS NULL)
+    BEGIN
+        ;THROW 51344, 'SLIP_SUPERSEDED ledger event parameters are required to apply an approved grade change with an issued slip.', 1;
+    END;
+
     UPDATE dbo.grade_entries
     SET mark_type = @proposed_mark_type,
         percentage_raw = @proposed_percentage_raw,
         percentage_normalized = @proposed_percentage_normalized,
         seait_grade = @proposed_grade,
+        component_scores_json = @proposed_component_scores_json,
+        grade_content_hash = CONVERT(BINARY(32), @grade_content_hash_hex, 1),
         updated_at_utc = SYSUTCDATETIME()
     WHERE grade_entry_id = @grade_entry_id;
 
@@ -1613,6 +1658,28 @@ BEGIN
         applied_at_utc = SYSUTCDATETIME(),
         applied_by = @actor_user_id
     WHERE change_request_id = @change_request_id;
+
+    IF @superseded_slip_id IS NOT NULL
+    BEGIN
+        DECLARE @supersede_converted_canonical VARBINARY(MAX);
+        DECLARE @supersede_converted_entry_hash BINARY(32);
+
+        SET @supersede_converted_canonical = CONVERT(VARBINARY(MAX), @supersede_canonical_event_bytes_hex, 1);
+        SET @supersede_converted_entry_hash = CONVERT(BINARY(32), @supersede_entry_hash_hex, 1);
+
+        EXEC dbo.usp_AppendLedgerEvent
+            @event_id = @supersede_event_id,
+            @event_type = 'SLIP_SUPERSEDED',
+            @aggregate_type = 'grade_slip',
+            @aggregate_id = @superseded_slip_id,
+            @actor_user_id = @actor_user_id,
+            @recorded_at_utc = @supersede_recorded_at_utc,
+            @canonical_event_bytes = @supersede_converted_canonical,
+            @entry_hash = @supersede_converted_entry_hash,
+            @key_version = @supersede_key_version,
+            @expected_previous_sequence = @supersede_expected_previous_sequence,
+            @sequence_no = @supersede_sequence_no OUTPUT;
+    END;
 
     UPDATE dbo.grade_slips
     SET slip_status = 'SUPERSEDED'

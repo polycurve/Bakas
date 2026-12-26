@@ -211,6 +211,53 @@ class LedgerVerifier
                     'reason' => 'Current grade state differs from the latest ledger event (CURRENT_STATE_MISMATCH).',
                 ];
             }
+
+            // Full grade content (P0-09): component scores, formula version,
+            // and the stored content hash must also match the ledger payload.
+            // A tampered component score or hash is detected even when the
+            // headline mark/percentage/grade still agree.
+            if (! array_key_exists('component_scores', $payload)) {
+                $mismatches[] = [
+                    'grade_entry_id' => (int) $entry->grade_entry_id,
+                    'reason' => 'Latest ledger event payload lacks component scores (CURRENT_STATE_MISMATCH).',
+                ];
+            } else {
+                $currentScores = null;
+
+                if (is_string($entry->component_scores_json) && $entry->component_scores_json !== '') {
+                    $decodedScores = json_decode($entry->component_scores_json, true);
+                    $currentScores = is_array($decodedScores) ? $decodedScores : null;
+                }
+
+                if (CanonicalJson::encode($currentScores) !== CanonicalJson::encode($payload['component_scores'])) {
+                    $mismatches[] = [
+                        'grade_entry_id' => (int) $entry->grade_entry_id,
+                        'reason' => 'Current component scores differ from the latest ledger event (CURRENT_STATE_MISMATCH).',
+                    ];
+                }
+            }
+
+            if (array_key_exists('formula_version_id', $payload)) {
+                $payloadFormulaId = $payload['formula_version_id'] !== null ? (int) $payload['formula_version_id'] : null;
+                $currentFormulaId = $entry->formula_version_id !== null ? (int) $entry->formula_version_id : null;
+
+                if ($payloadFormulaId !== $currentFormulaId) {
+                    $mismatches[] = [
+                        'grade_entry_id' => (int) $entry->grade_entry_id,
+                        'reason' => 'Current formula version differs from the latest ledger event (CURRENT_STATE_MISMATCH).',
+                    ];
+                }
+            }
+
+            $expectedContentHash = $this->crypto->contentHash(CanonicalJson::encode($payload));
+            $actualContentHash = $entry->grade_content_hash !== null ? (string) $entry->grade_content_hash : null;
+
+            if ($actualContentHash === null || ! hash_equals($expectedContentHash, $actualContentHash)) {
+                $mismatches[] = [
+                    'grade_entry_id' => (int) $entry->grade_entry_id,
+                    'reason' => 'Current grade content hash differs from the latest ledger event (CURRENT_STATE_MISMATCH).',
+                ];
+            }
         }
 
         return ['checked' => $checked, 'mismatches' => $mismatches];

@@ -58,6 +58,7 @@ class ChangeApplicationController extends Controller
         $row = DB::table('grade_change_requests as r')
             ->join('grade_entries as ge', 'ge.grade_entry_id', '=', 'r.grade_entry_id')
             ->join('enrollments as e', 'e.enrollment_id', '=', 'ge.enrollment_id')
+            ->join('class_sections as s', 's.section_id', '=', 'e.section_id')
             ->where('r.change_request_id', $changeRequest)
             ->first([
                 'r.change_request_id',
@@ -68,9 +69,12 @@ class ChangeApplicationController extends Controller
                 'r.proposed_percentage_raw',
                 'r.proposed_percentage_normalized',
                 'r.proposed_grade',
+                'r.proposed_component_scores_json',
                 'ge.formula_version_id',
                 'ge.entry_state',
                 'e.enrollment_id',
+                'e.student_user_id',
+                's.term_id',
             ]);
 
         abort_if($row === null, 404);
@@ -104,15 +108,24 @@ class ChangeApplicationController extends Controller
         $dbTimestamp = $now->format('Y-m-d H:i:s.u');
         $eventId = (string) Str::uuid();
 
+        $proposedScores = null;
+
+        if (is_string($row->proposed_component_scores_json) && $row->proposed_component_scores_json !== '') {
+            $decodedScores = json_decode($row->proposed_component_scores_json, true);
+            $proposedScores = is_array($decodedScores) ? $decodedScores : null;
+        }
+
         $payload = [
             'change_request_id' => $changeRequest,
             'grade_entry_id' => (int) $row->grade_entry_id,
             'enrollment_id' => (int) $row->enrollment_id,
+            'formula_version_id' => $row->formula_version_id !== null ? (int) $row->formula_version_id : null,
+            'entry_state' => (string) $row->entry_state,
             'mark_type' => (string) $row->proposed_mark_type,
+            'component_scores' => $proposedScores,
             'percentage_raw' => $row->proposed_percentage_raw !== null ? (string) $row->proposed_percentage_raw : null,
             'percentage_normalized' => $row->proposed_percentage_normalized !== null ? (string) $row->proposed_percentage_normalized : null,
             'seait_grade' => $row->proposed_grade !== null ? (string) $row->proposed_grade : null,
-            'entry_state' => (string) $row->entry_state,
         ];
 
         $envelope = [
@@ -130,15 +143,62 @@ class ChangeApplicationController extends Controller
 
         $canonicalBytes = CanonicalJson::encode($envelope);
         $entryHash = $this->crypto->entryHash($keyVersion, $previousHash, $canonicalBytes);
+        $contentHashHex = '0x'.bin2hex($this->crypto->contentHash(CanonicalJson::encode($payload)));
+
+        // If a currently VALID slip exists for this student+term, applying
+        // supersedes it: pre-build its SLIP_SUPERSEDED envelope chained
+        // directly after the GRADE_CHANGE_APPLIED event (same transaction).
+        $validSlip = DB::table('grade_slips')
+            ->where('student_user_id', $row->student_user_id)
+            ->where('term_id', $row->term_id)
+            ->where('slip_status', 'VALID')
+            ->first(['grade_slip_id']);
+
+        $supersedeEventId = null;
+        $supersedeCanonicalBytesHex = null;
+        $supersedeEntryHashHex = null;
+        $supersedeKeyVersion = null;
+        $supersedeExpectedPreviousSequence = null;
+
+        if ($validSlip !== null) {
+            $supersedeEnvelope = [
+                'schema_version' => LedgerCrypto::SCHEMA_VERSION,
+                'sequence_no' => $sequence + 1,
+                'event_id' => (string) Str::uuid(),
+                'event_type' => 'SLIP_SUPERSEDED',
+                'aggregate_type' => 'grade_slip',
+                'aggregate_id' => (int) $validSlip->grade_slip_id,
+                'actor_user_id' => (int) $request->user()->user_id,
+                'recorded_at_utc' => $envelopeTimestamp,
+                'key_version' => $keyVersion,
+                'payload' => [
+                    'grade_slip_id' => (int) $validSlip->grade_slip_id,
+                    'reason' => 'GRADE_CHANGE_APPLIED',
+                    'change_request_id' => $changeRequest,
+                    'grade_entry_id' => (int) $row->grade_entry_id,
+                ],
+            ];
+
+            $supersedeBytes = CanonicalJson::encode($supersedeEnvelope);
+            $supersedeEventId = $supersedeEnvelope['event_id'];
+            $supersedeCanonicalBytesHex = '0x'.bin2hex($supersedeBytes);
+            $supersedeEntryHashHex = '0x'.bin2hex($this->crypto->entryHash($keyVersion, $entryHash, $supersedeBytes));
+            $supersedeKeyVersion = $keyVersion;
+            $supersedeExpectedPreviousSequence = $sequence;
+        }
 
         try {
-            DB::transaction(function () use ($request, $changeRequest, $eventId, $dbTimestamp, $canonicalBytes, $entryHash, $keyVersion, $sequence): void {
+            DB::transaction(function () use ($request, $changeRequest, $eventId, $dbTimestamp, $canonicalBytes, $entryHash, $keyVersion, $sequence, $contentHashHex, $supersedeEventId, $supersedeCanonicalBytesHex, $supersedeEntryHashHex, $supersedeKeyVersion, $supersedeExpectedPreviousSequence): void {
                 DB::select(
-                    'DECLARE @seq BIGINT;
+                    'DECLARE @seq BIGINT, @sseq BIGINT;
                      EXEC dbo.usp_ApplyApprovedGradeChange
                         @actor_user_id = ?, @change_request_id = ?, @event_id = ?, @recorded_at_utc = ?,
                         @canonical_event_bytes_hex = ?, @entry_hash_hex = ?, @key_version = ?,
-                        @expected_previous_sequence = ?, @sequence_no = @seq OUTPUT;
+                        @expected_previous_sequence = ?,
+                        @grade_content_hash_hex = ?,
+                        @supersede_event_id = ?, @supersede_recorded_at_utc = ?, @supersede_canonical_event_bytes_hex = ?,
+                        @supersede_entry_hash_hex = ?, @supersede_key_version = ?, @supersede_expected_previous_sequence = ?,
+                        @sequence_no = @seq OUTPUT, @supersede_sequence_no = @sseq OUTPUT;
                      SELECT @seq AS sequence_no;',
                     [
                         $request->user()->user_id,
@@ -149,6 +209,13 @@ class ChangeApplicationController extends Controller
                         '0x'.bin2hex($entryHash),
                         $keyVersion,
                         $sequence - 1,
+                        $contentHashHex,
+                        $supersedeEventId,
+                        $supersedeEventId === null ? null : $dbTimestamp,
+                        $supersedeCanonicalBytesHex,
+                        $supersedeEntryHashHex,
+                        $supersedeKeyVersion,
+                        $supersedeExpectedPreviousSequence,
                     ]
                 );
             });
@@ -161,6 +228,10 @@ class ChangeApplicationController extends Controller
 
             if (str_contains($message, 'Grade changed since the request was captured')) {
                 throw ValidationException::withMessages(['apply' => 'The grade changed since the request was captured; the request cannot be applied.']);
+            }
+
+            if (str_contains($message, 'Proposed component scores are required')) {
+                throw ValidationException::withMessages(['apply' => 'The approved correction cannot be applied because its proposed component scores are missing; a new request is required.']);
             }
 
             throw ValidationException::withMessages(['apply' => 'The approved correction could not be applied; the request may not be fully approved.']);

@@ -7,6 +7,7 @@ use App\Support\Audit\AuditLogger;
 use App\Support\Evidence\EvidenceScanner;
 use App\Support\Grades\FormulaEngine;
 use App\Support\Grades\GradeConverter;
+use App\Support\Ledger\CanonicalJson;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -99,6 +100,7 @@ class GradeChangeRequestController extends Controller
         $raw = null;
         $normalized = null;
         $grade = null;
+        $scores = [];
 
         if ($markType === 'NUMERIC') {
             $formulaRow = DB::table('grade_formula_versions')
@@ -144,13 +146,18 @@ class GradeChangeRequestController extends Controller
             $grade = $converted['seait_grade'];
         }
 
+        // Capture the proposed component snapshot with the request so the
+        // application can write full grade content atomically (P0-09).
+        $proposedComponentScoresJson = $markType === 'NUMERIC' ? CanonicalJson::encode($scores) : null;
+
         try {
-            DB::transaction(function () use ($request, $entry, $markType, $validated, $raw, $normalized, $grade, $evidenceReference): void {
+            DB::transaction(function () use ($request, $entry, $markType, $validated, $raw, $normalized, $grade, $evidenceReference, $proposedComponentScoresJson): void {
                 DB::select(
                     'DECLARE @id BIGINT;
                      EXEC dbo.usp_CreateGradeChangeRequest
                         @actor_user_id = ?, @grade_entry_id = ?, @proposed_mark_type = ?, @reason_code = ?, @reason_text = ?,
                         @proposed_percentage_raw = ?, @proposed_percentage_normalized = ?, @proposed_grade = ?, @evidence_reference = ?,
+                        @proposed_component_scores_json = ?,
                         @change_request_id = @id OUTPUT;
                      SELECT @id AS change_request_id;',
                     [
@@ -163,6 +170,7 @@ class GradeChangeRequestController extends Controller
                         $normalized,
                         $grade,
                         $evidenceReference,
+                        $proposedComponentScoresJson,
                     ]
                 );
             });

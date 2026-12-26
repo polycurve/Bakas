@@ -106,9 +106,9 @@ class ProcedureAtomicityTest extends TestCase
                  EXEC dbo.usp_CreateGradeChangeRequest
                     @actor_user_id = ?, @grade_entry_id = ?, @proposed_mark_type = ?, @reason_code = ?, @reason_text = ?,
                     @proposed_percentage_raw = ?, @proposed_percentage_normalized = ?, @proposed_grade = ?,
-                    @evidence_reference = ?, @change_request_id = @id OUTPUT;
+                    @evidence_reference = ?, @proposed_component_scores_json = ?, @change_request_id = @id OUTPUT;
                  SELECT @id AS change_request_id;',
-                [$instructorId, $entryId, 'NUMERIC', 'COMPUTATION_ERROR', 'Synthetic atomicity request', '95.00000000', '95.0', '1.4', 'Paper evidence']
+                [$instructorId, $entryId, 'NUMERIC', 'COMPUTATION_ERROR', 'Synthetic atomicity request', '95.00000000', '95.0', '1.4', 'Paper evidence', json_encode(['FINAL' => '95'])]
             );
         });
 
@@ -318,10 +318,10 @@ class ProcedureAtomicityTest extends TestCase
         try {
             DB::transaction(function () use ($ctx, $requestId, $slipId): void {
                 DB::select(
-                    'DECLARE @seq BIGINT;
-                     EXEC dbo.usp_ApplyApprovedGradeChange @actor_user_id = ?, @change_request_id = ?, @event_id = ?, @recorded_at_utc = ?, @canonical_event_bytes_hex = ?, @entry_hash_hex = ?, @key_version = ?, @expected_previous_sequence = ?, @sequence_no = @seq OUTPUT;
+                    'DECLARE @seq BIGINT, @sseq BIGINT;
+                     EXEC dbo.usp_ApplyApprovedGradeChange @actor_user_id = ?, @change_request_id = ?, @event_id = ?, @recorded_at_utc = ?, @canonical_event_bytes_hex = ?, @entry_hash_hex = ?, @key_version = ?, @expected_previous_sequence = ?, @grade_content_hash_hex = ?, @supersede_event_id = ?, @supersede_recorded_at_utc = ?, @supersede_canonical_event_bytes_hex = ?, @supersede_entry_hash_hex = ?, @supersede_key_version = ?, @supersede_expected_previous_sequence = ?, @sequence_no = @seq OUTPUT, @supersede_sequence_no = @sseq OUTPUT;
                      SELECT @seq AS sequence_no;',
-                    [$ctx['registrar']->user_id, $requestId, (string) Str::uuid(), now('UTC')->format('Y-m-d H:i:s'), '0x7B7D', '0x'.str_repeat('aa', 32), 'v1', 0]
+                    [$ctx['registrar']->user_id, $requestId, (string) Str::uuid(), now('UTC')->format('Y-m-d H:i:s'), '0x7B7D', '0x'.str_repeat('aa', 32), 'v1', 0, '0x'.str_repeat('ee', 32), (string) Str::uuid(), now('UTC')->format('Y-m-d H:i:s'), '0x7B7D', '0x'.str_repeat('bb', 32), 'v1', 1]
                 );
 
                 // First writes happened inside the transaction.
