@@ -45,8 +45,8 @@ class SlipService
     {
         $key = ((array) config('bakas.slips.keys', []))[$version] ?? null;
 
-        if (! is_string($key) || $key === '') {
-            throw ValidationException::withMessages(['slip' => 'The slip signing key is not configured.']);
+        if (! is_string($key) || strlen($key) < 32) {
+            throw ValidationException::withMessages(['slip' => 'The slip signing key is not configured with at least 32 characters.']);
         }
 
         return $key;

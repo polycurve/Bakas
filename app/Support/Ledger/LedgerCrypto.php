@@ -18,6 +18,16 @@ class LedgerCrypto
 
     public const ZERO_HASH = "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00";
 
+    /**
+     * Fail fast at resolution time when the active HMAC key is missing or
+     * too weak to be a credible MAC key (at least 32 characters). Historical
+     * key versions are validated when used via keyForVersion().
+     */
+    public function __construct()
+    {
+        $this->keyForVersion($this->activeKeyVersion());
+    }
+
     public function activeKeyVersion(): string
     {
         return (string) config('bakas.ledger.active_key_version', 'v1');
@@ -28,8 +38,8 @@ class LedgerCrypto
         $keys = (array) config('bakas.ledger.keys', []);
         $key = $keys[$version] ?? null;
 
-        if (! is_string($key) || $key === '') {
-            throw new InvalidArgumentException("Ledger HMAC key version [{$version}] is not configured.");
+        if (! is_string($key) || strlen($key) < 32) {
+            throw new InvalidArgumentException("Ledger HMAC key version [{$version}] must be configured with at least 32 characters.");
         }
 
         return $key;

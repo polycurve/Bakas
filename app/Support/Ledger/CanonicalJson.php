@@ -30,15 +30,19 @@ class CanonicalJson
                 return array_map([self::class, 'normalize'], $value);
             }
 
-            ksort($value, SORT_STRING);
-
-            $sorted = [];
+            // Object keys are NFC-normalized before sorting so equivalent
+            // Unicode keys (precomposed vs combining sequences) encode
+            // identically everywhere canonical JSON is used.
+            $normalized = [];
 
             foreach ($value as $key => $item) {
-                $sorted[(string) $key] = self::normalize($item);
+                $normalizedKey = Normalizer::normalize((string) $key, Normalizer::FORM_C);
+                $normalized[$normalizedKey === false ? (string) $key : $normalizedKey] = self::normalize($item);
             }
 
-            return $sorted === [] ? new stdClass : $sorted;
+            ksort($normalized, SORT_STRING);
+
+            return $normalized === [] ? new stdClass : $normalized;
         }
 
         if (is_string($value)) {
