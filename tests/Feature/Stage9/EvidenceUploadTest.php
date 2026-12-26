@@ -21,6 +21,7 @@ class EvidenceUploadTest extends TestCase
         return [
             'auth.started_at' => time() - 60,
             'auth.last_activity_at' => time() - 10,
+            'auth.session_epoch' => 0,
         ];
     }
 
@@ -30,7 +31,7 @@ class EvidenceUploadTest extends TestCase
     private function buildPreSection(): array
     {
         $suffix = substr(uniqid(), -6);
-        $instructor = User::factory()->create(['role_code' => 'INSTRUCTOR']);
+        $instructor = User::factory()->create(['role_code' => 'INSTRUCTOR', 'two_factor_confirmed_at' => now()]);
         $student = User::factory()->create(['role_code' => 'STUDENT']);
 
         $departmentId = DB::table('academic_departments')->insertGetId([
@@ -83,7 +84,7 @@ class EvidenceUploadTest extends TestCase
     public function test_instructor_can_upload_evidence_and_authorized_users_can_download_it(): void
     {
         $ctx = $this->buildPreSection();
-        $registrar = User::factory()->create(['role_code' => 'REGISTRAR']);
+        $registrar = User::factory()->create(['role_code' => 'REGISTRAR', 'two_factor_confirmed_at' => now()]);
         $outsider = User::factory()->create(['role_code' => 'STUDENT']);
 
         $file = UploadedFile::fake()->create('proof.pdf', 20, 'application/pdf');

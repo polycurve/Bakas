@@ -10,9 +10,11 @@ use Symfony\Component\HttpFoundation\Response;
 class EnforceSessionPolicy
 {
     /**
-     * Re-check account state on every request and enforce the 30-minute idle
-     * timeout plus the non-sliding absolute session lifetime (8h staff / 12h
-     * student), logging the user out when exceeded.
+     * Fail closed on every authenticated request: the session must carry an
+     * explicit start time and matching account session epoch, and the live
+     * account must still be active, free of a forced password change, and
+     * (for staff) have confirmed TOTP enrollment. Enforces the 30-minute idle
+     * timeout plus the non-sliding absolute lifetime (8h staff / 12h student).
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -23,7 +25,18 @@ class EnforceSessionPolicy
         $user = Auth::user();
         $session = $request->session();
 
-        if (! $user->is_active) {
+        $startedRaw = $session->get('auth.started_at');
+        $epochRaw = $session->get('auth.session_epoch');
+        $requiresTotp = $user->role_code !== 'STUDENT';
+
+        if (
+            ! $user->is_active
+            || (bool) $user->must_change_password
+            || ($requiresTotp && $user->two_factor_confirmed_at === null)
+            || ! is_numeric($startedRaw)
+            || ! is_numeric($epochRaw)
+            || (int) $epochRaw !== (int) $user->session_epoch
+        ) {
             $this->logoutAndInvalidate($request);
 
             return redirect()->route('login')->withErrors([
@@ -32,8 +45,9 @@ class EnforceSessionPolicy
         }
 
         $now = time();
-        $startedAt = (int) $session->get('auth.started_at', $now);
-        $lastActivity = (int) $session->get('auth.last_activity_at', $now);
+        $startedAt = (int) $startedRaw;
+        $lastActivityRaw = $session->get('auth.last_activity_at');
+        $lastActivity = is_numeric($lastActivityRaw) ? (int) $lastActivityRaw : $startedAt;
 
         $idleSeconds = (int) config('bakas.auth.idle_timeout_minutes', 30) * 60;
         $absoluteMinutes = $user->role_code === 'STUDENT'

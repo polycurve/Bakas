@@ -27,6 +27,7 @@ class PasskeyStepUpBindingTest extends TestCase
         return [
             'auth.started_at' => time() - 60,
             'auth.last_activity_at' => time() - 10,
+            'auth.session_epoch' => 0,
         ];
     }
 
@@ -61,7 +62,7 @@ class PasskeyStepUpBindingTest extends TestCase
 
     public function test_confirm_is_rejected_when_pending_action_changes_after_options_are_issued(): void
     {
-        $registrar = User::factory()->create(['role_code' => 'REGISTRAR']);
+        $registrar = User::factory()->create(['role_code' => 'REGISTRAR', 'two_factor_confirmed_at' => now()]);
 
         $pendingA = $this->pending($registrar, PasskeyStepUp::ACTION_REGISTRAR_REVOKE_SLIP, '5', 'nonce-A');
         $this->actingAs($registrar)
@@ -97,7 +98,7 @@ class PasskeyStepUpBindingTest extends TestCase
 
     public function test_confirm_is_rejected_when_pending_expires_after_options_are_issued(): void
     {
-        $registrar = User::factory()->create(['role_code' => 'REGISTRAR']);
+        $registrar = User::factory()->create(['role_code' => 'REGISTRAR', 'two_factor_confirmed_at' => now()]);
 
         $pending = $this->pending($registrar, PasskeyStepUp::ACTION_REGISTRAR_REVOKE_SLIP, '5', 'nonce-A');
         $this->actingAs($registrar)
@@ -121,8 +122,8 @@ class PasskeyStepUpBindingTest extends TestCase
 
     public function test_confirm_is_rejected_for_a_different_user_sharing_the_session(): void
     {
-        $registrar = User::factory()->create(['role_code' => 'REGISTRAR']);
-        $otherStaff = User::factory()->create(['role_code' => 'ADMINISTRATOR']);
+        $registrar = User::factory()->create(['role_code' => 'REGISTRAR', 'two_factor_confirmed_at' => now()]);
+        $otherStaff = User::factory()->create(['role_code' => 'ADMINISTRATOR', 'two_factor_confirmed_at' => now()]);
 
         $pending = $this->pending($registrar, PasskeyStepUp::ACTION_ADMIN_MFA_RESET, '3', 'nonce-A');
         $this->actingAs($registrar)
@@ -142,8 +143,8 @@ class PasskeyStepUpBindingTest extends TestCase
 
     public function test_step_up_marker_is_action_target_user_expiry_bound_and_single_use(): void
     {
-        $user = User::factory()->create(['role_code' => 'REGISTRAR']);
-        $other = User::factory()->create(['role_code' => 'ADMINISTRATOR']);
+        $user = User::factory()->create(['role_code' => 'REGISTRAR', 'two_factor_confirmed_at' => now()]);
+        $other = User::factory()->create(['role_code' => 'ADMINISTRATOR', 'two_factor_confirmed_at' => now()]);
 
         $store = app('session')->driver();
         $request = Request::create('/profile/security', 'GET');
@@ -193,8 +194,8 @@ class PasskeyStepUpBindingTest extends TestCase
 
     public function test_verification_options_context_checks_expiry_mismatch_and_replay(): void
     {
-        $user = User::factory()->create(['role_code' => 'REGISTRAR']);
-        $other = User::factory()->create(['role_code' => 'ADMINISTRATOR']);
+        $user = User::factory()->create(['role_code' => 'REGISTRAR', 'two_factor_confirmed_at' => now()]);
+        $other = User::factory()->create(['role_code' => 'ADMINISTRATOR', 'two_factor_confirmed_at' => now()]);
 
         $store = app('session')->driver();
         $request = Request::create('/profile/security', 'GET');

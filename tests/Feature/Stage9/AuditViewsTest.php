@@ -20,14 +20,15 @@ class AuditViewsTest extends TestCase
         return [
             'auth.started_at' => time() - 60,
             'auth.last_activity_at' => time() - 10,
+            'auth.session_epoch' => 0,
         ];
     }
 
     public function test_registrar_and_auditor_can_view_the_ledger_verification_page(): void
     {
-        $registrar = User::factory()->create(['role_code' => 'REGISTRAR']);
-        $auditor = User::factory()->create(['role_code' => 'AUDITOR']);
-        $instructor = User::factory()->create(['role_code' => 'INSTRUCTOR']);
+        $registrar = User::factory()->create(['role_code' => 'REGISTRAR', 'two_factor_confirmed_at' => now()]);
+        $auditor = User::factory()->create(['role_code' => 'AUDITOR', 'two_factor_confirmed_at' => now()]);
+        $instructor = User::factory()->create(['role_code' => 'INSTRUCTOR', 'two_factor_confirmed_at' => now()]);
 
         $this->actingAs($registrar)->withSession($this->activeSession())
             ->get('/registrar/ledger/verify')
@@ -49,10 +50,10 @@ class AuditViewsTest extends TestCase
 
     public function test_ledger_verification_reports_invalid_chain_and_reconciliation_mismatches(): void
     {
-        $auditor = User::factory()->create(['role_code' => 'AUDITOR']);
+        $auditor = User::factory()->create(['role_code' => 'AUDITOR', 'two_factor_confirmed_at' => now()]);
 
         // A submitted grade entry with no ledger event => current-state mismatch.
-        $teacher = User::factory()->create(['role_code' => 'INSTRUCTOR']);
+        $teacher = User::factory()->create(['role_code' => 'INSTRUCTOR', 'two_factor_confirmed_at' => now()]);
         $student = User::factory()->create(['role_code' => 'STUDENT']);
         $departmentId = DB::table('academic_departments')->insertGetId([
             'department_code' => 'D1', 'department_name' => 'Dept', 'college_name' => 'College', 'is_active' => 1,
@@ -105,8 +106,8 @@ class AuditViewsTest extends TestCase
 
     public function test_auditor_security_events_view_is_redacted_and_role_restricted(): void
     {
-        $auditor = User::factory()->create(['role_code' => 'AUDITOR']);
-        $registrar = User::factory()->create(['role_code' => 'REGISTRAR']);
+        $auditor = User::factory()->create(['role_code' => 'AUDITOR', 'two_factor_confirmed_at' => now()]);
+        $registrar = User::factory()->create(['role_code' => 'REGISTRAR', 'two_factor_confirmed_at' => now()]);
 
         DB::table('audit_logs')->insert([
             'actor_user_id' => null,

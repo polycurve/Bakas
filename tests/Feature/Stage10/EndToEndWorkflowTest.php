@@ -44,6 +44,7 @@ class EndToEndWorkflowTest extends TestCase
         return [
             'auth.started_at' => time() - 60,
             'auth.last_activity_at' => time() - 10,
+            'auth.session_epoch' => 0,
         ];
     }
 
@@ -59,7 +60,7 @@ class EndToEndWorkflowTest extends TestCase
     {
         $user = User::factory()->create(['role_code' => $role]);
 
-        if (in_array($role, ['INSTRUCTOR', 'PROGRAM_HEAD', 'COLLEGE_DEAN', 'VPAA'], true)) {
+        if ($role !== 'STUDENT') {
             $user->forceFill([
                 'two_factor_secret' => Crypt::encryptString(self::TOTP_SECRET),
                 'two_factor_confirmed_at' => now(),

@@ -23,6 +23,7 @@ class DeadlineTrackerTest extends TestCase
         return [
             'auth.started_at' => time() - 60,
             'auth.last_activity_at' => time() - 10,
+            'auth.session_epoch' => 0,
         ];
     }
 
@@ -32,9 +33,9 @@ class DeadlineTrackerTest extends TestCase
     private function buildScenario(): array
     {
         $suffix = substr(uniqid(), -6);
-        $registrar = User::factory()->create(['role_code' => 'REGISTRAR']);
-        $instructorA = User::factory()->create(['role_code' => 'INSTRUCTOR']);
-        $instructorB = User::factory()->create(['role_code' => 'INSTRUCTOR']);
+        $registrar = User::factory()->create(['role_code' => 'REGISTRAR', 'two_factor_confirmed_at' => now()]);
+        $instructorA = User::factory()->create(['role_code' => 'INSTRUCTOR', 'two_factor_confirmed_at' => now()]);
+        $instructorB = User::factory()->create(['role_code' => 'INSTRUCTOR', 'two_factor_confirmed_at' => now()]);
         $studentA = User::factory()->create([
             'role_code' => 'STUDENT', 'student_number' => 'SYN-A'.$suffix,
         ]);

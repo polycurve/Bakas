@@ -50,6 +50,7 @@ class EvidenceScanWiringTest extends TestCase
         return [
             'auth.started_at' => time() - 60,
             'auth.last_activity_at' => time() - 10,
+            'auth.session_epoch' => 0,
         ];
     }
 
@@ -64,7 +65,7 @@ class EvidenceScanWiringTest extends TestCase
     private function buildPreSection(): array
     {
         $suffix = substr(uniqid(), -6);
-        $instructor = User::factory()->create(['role_code' => 'INSTRUCTOR']);
+        $instructor = User::factory()->create(['role_code' => 'INSTRUCTOR', 'two_factor_confirmed_at' => now()]);
         $student = User::factory()->create(['role_code' => 'STUDENT']);
 
         $departmentId = DB::table('academic_departments')->insertGetId([

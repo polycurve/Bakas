@@ -250,6 +250,7 @@ class LoginFlowTest extends TestCase
             ->withSession([
                 'auth.started_at' => time() - 60,
                 'auth.last_activity_at' => time() - (31 * 60),
+                'auth.session_epoch' => 0,
             ])
             ->get('/dashboard')
             ->assertRedirect(route('login'));
@@ -266,6 +267,7 @@ class LoginFlowTest extends TestCase
             ->withSession([
                 'auth.started_at' => time() - (481 * 60),
                 'auth.last_activity_at' => time(),
+                'auth.session_epoch' => 0,
             ])
             ->get('/dashboard')
             ->assertRedirect(route('login'));
@@ -281,6 +283,7 @@ class LoginFlowTest extends TestCase
             ->withSession([
                 'auth.started_at' => time() - 60,
                 'auth.last_activity_at' => time() - 10,
+                'auth.session_epoch' => 0,
             ])
             ->get('/dashboard')
             ->assertOk();
@@ -324,6 +327,7 @@ class LoginFlowTest extends TestCase
             ->withSession([
                 'auth.started_at' => time() - 60,
                 'auth.last_activity_at' => time() - 10,
+                'auth.session_epoch' => 0,
             ])
             ->post('/logout')
             ->assertRedirect(route('login'));

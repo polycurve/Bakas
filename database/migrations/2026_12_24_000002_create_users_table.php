@@ -26,6 +26,7 @@ CREATE TABLE dbo.users (
     last_totp_step BIGINT NULL,
     is_active BIT NOT NULL CONSTRAINT DF_users_active DEFAULT (1),
     must_change_password BIT NOT NULL CONSTRAINT DF_users_change_password DEFAULT (0),
+    session_epoch INT NOT NULL CONSTRAINT DF_users_session_epoch DEFAULT (0),
     last_login_at_utc DATETIME2(6) NULL,
     created_at_utc DATETIME2(6) NOT NULL CONSTRAINT DF_users_created DEFAULT (SYSUTCDATETIME()),
     updated_at_utc DATETIME2(6) NOT NULL CONSTRAINT DF_users_updated DEFAULT (SYSUTCDATETIME()),

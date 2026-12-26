@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Audit\AuditLogger;
+use App\Support\Auth\AuthSession;
 use App\Support\Auth\SqlRowVersion;
 use App\Support\Auth\TotpService;
 use App\Support\Qr\QrPng;
@@ -21,6 +22,7 @@ class ProfileSecurityController extends Controller
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly TotpService $totp,
+        private readonly AuthSession $authSession,
     ) {}
 
     public function show(Request $request): View
@@ -64,6 +66,10 @@ class ProfileSecurityController extends Controller
                 [$user->user_id, Hash::make($validated['password']), $user->user_id, 1]
             );
         });
+
+        // The password update bumps the account epoch and revokes other sessions;
+        // keep the session that performed the change valid.
+        $this->authSession->syncEpoch($request);
 
         $this->audit->log($user->user_id, 'AUTH', 'PASSWORD_CHANGED', 'users', (string) $user->user_id);
 
@@ -212,6 +218,10 @@ class ProfileSecurityController extends Controller
                 [$user->user_id, $user->user_id]
             );
         });
+
+        // Disabling TOTP bumps the account epoch and revokes other sessions;
+        // keep the session that performed the change valid.
+        $this->authSession->syncEpoch($request);
 
         $request->session()->forget(['totp_enrollment_secret', 'totp_enrollment_uri', 'totp_enrollment_qr']);
         $this->audit->log($user->user_id, 'SECURITY', 'TOTP_DISABLED', 'users', (string) $user->user_id, 'SUCCESS', ['via' => 'profile']);

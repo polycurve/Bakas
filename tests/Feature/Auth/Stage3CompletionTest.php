@@ -23,6 +23,7 @@ class Stage3CompletionTest extends TestCase
         return [
             'auth.started_at' => time() - 60,
             'auth.last_activity_at' => time() - 10,
+            'auth.session_epoch' => 0,
         ];
     }
 
@@ -210,7 +211,7 @@ class Stage3CompletionTest extends TestCase
 
     public function test_non_administrators_cannot_access_admin_user_routes(): void
     {
-        $instructor = User::factory()->create(['role_code' => 'INSTRUCTOR']);
+        $instructor = User::factory()->create(['role_code' => 'INSTRUCTOR', 'two_factor_confirmed_at' => now()]);
 
         $this->actingAs($instructor)->withSession($this->activeSession())->get('/admin/users')->assertForbidden();
         $this->actingAs($instructor)->withSession($this->activeSession())->get('/admin/users/create')->assertForbidden();
@@ -221,7 +222,7 @@ class Stage3CompletionTest extends TestCase
 
     public function test_administrator_can_create_account_with_temporary_password(): void
     {
-        $admin = User::factory()->create(['role_code' => 'ADMINISTRATOR']);
+        $admin = User::factory()->create(['role_code' => 'ADMINISTRATOR', 'two_factor_confirmed_at' => now()]);
 
         $this->actingAs($admin)->withSession($this->activeSession())->get('/admin/users')->assertOk();
         $this->actingAs($admin)->withSession($this->activeSession())->get('/admin/users/create')->assertOk();
@@ -254,7 +255,7 @@ class Stage3CompletionTest extends TestCase
 
     public function test_administrator_role_change_requires_password_confirmation_and_self_change_is_blocked(): void
     {
-        $admin = User::factory()->create(['role_code' => 'ADMINISTRATOR']);
+        $admin = User::factory()->create(['role_code' => 'ADMINISTRATOR', 'two_factor_confirmed_at' => now()]);
         $target = User::factory()->create(['role_code' => 'STUDENT']);
 
         $this->actingAs($admin)->withSession($this->activeSession())->patch('/admin/users/'.$target->user_id, [
@@ -289,7 +290,7 @@ class Stage3CompletionTest extends TestCase
 
     public function test_mfa_reset_requires_passkey_step_up_and_resets_when_verified(): void
     {
-        $admin = User::factory()->create(['role_code' => 'ADMINISTRATOR']);
+        $admin = User::factory()->create(['role_code' => 'ADMINISTRATOR', 'two_factor_confirmed_at' => now()]);
         $target = $this->totpUser(['role_code' => 'INSTRUCTOR', 'email' => 'syn.mfa-target@example.test']);
 
         DB::table('passkeys')->insert([
@@ -333,7 +334,7 @@ class Stage3CompletionTest extends TestCase
 
     public function test_passkey_endpoints_are_restricted_to_registrar_and_administrator(): void
     {
-        $instructor = User::factory()->create(['role_code' => 'INSTRUCTOR']);
+        $instructor = User::factory()->create(['role_code' => 'INSTRUCTOR', 'two_factor_confirmed_at' => now()]);
 
         $this->actingAs($instructor)->withSession($this->activeSession())
             ->postJson('/profile/security/passkeys/options')
@@ -346,7 +347,7 @@ class Stage3CompletionTest extends TestCase
 
     public function test_registrar_can_request_passkey_registration_options(): void
     {
-        $registrar = User::factory()->create(['role_code' => 'REGISTRAR']);
+        $registrar = User::factory()->create(['role_code' => 'REGISTRAR', 'two_factor_confirmed_at' => now()]);
 
         $response = $this->actingAs($registrar)->withSession($this->activeSession())
             ->postJson('/profile/security/passkeys/options');
@@ -357,8 +358,8 @@ class Stage3CompletionTest extends TestCase
 
     public function test_passkey_destroy_requires_ownership(): void
     {
-        $registrarA = User::factory()->create(['role_code' => 'REGISTRAR']);
-        $registrarB = User::factory()->create(['role_code' => 'REGISTRAR']);
+        $registrarA = User::factory()->create(['role_code' => 'REGISTRAR', 'two_factor_confirmed_at' => now()]);
+        $registrarB = User::factory()->create(['role_code' => 'REGISTRAR', 'two_factor_confirmed_at' => now()]);
 
         $passkeyId = DB::table('passkeys')->insertGetId([
             'user_id' => $registrarA->user_id,
@@ -384,7 +385,7 @@ class Stage3CompletionTest extends TestCase
 
     public function test_passkey_step_up_returns_conflict_without_pending_action(): void
     {
-        $registrar = User::factory()->create(['role_code' => 'REGISTRAR']);
+        $registrar = User::factory()->create(['role_code' => 'REGISTRAR', 'two_factor_confirmed_at' => now()]);
 
         $this->actingAs($registrar)->withSession($this->activeSession())
             ->postJson('/profile/security/passkeys/confirm/options')

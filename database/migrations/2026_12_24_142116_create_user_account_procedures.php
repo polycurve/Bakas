@@ -200,6 +200,7 @@ BEGIN
         display_name = @display_name,
         role_code = @role_code,
         is_active = @is_active,
+        session_epoch = CASE WHEN @is_active = 0 AND @current_is_active = 1 THEN session_epoch + 1 ELSE session_epoch END,
         updated_at_utc = SYSUTCDATETIME()
     WHERE user_id = @user_id;
 
@@ -397,6 +398,7 @@ BEGIN
         two_factor_recovery_codes = NULL,
         two_factor_confirmed_at = NULL,
         last_totp_step = NULL,
+        session_epoch = session_epoch + 1,
         updated_at_utc = SYSUTCDATETIME()
     WHERE user_id = @user_id;
 
@@ -466,6 +468,7 @@ BEGIN
         two_factor_recovery_codes = NULL,
         two_factor_confirmed_at = NULL,
         last_totp_step = NULL,
+        session_epoch = session_epoch + 1,
         updated_at_utc = SYSUTCDATETIME()
     WHERE user_id = @target_user_id;
 
@@ -581,6 +584,7 @@ BEGIN
     UPDATE dbo.users
     SET password = @password_hash,
         must_change_password = CASE WHEN @clear_must_change_password = 1 THEN CAST(0 AS BIT) ELSE must_change_password END,
+        session_epoch = session_epoch + 1,
         updated_at_utc = SYSUTCDATETIME()
     WHERE user_id = @user_id;
 

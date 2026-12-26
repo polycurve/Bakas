@@ -32,6 +32,7 @@ class AuthSession
             'user_id' => $user->user_id,
             'stage' => $stage,
             'expires_at' => time() + ((int) config('bakas.auth.pending_ttl_minutes', 10) * 60),
+            'account_state' => $this->snapshot($user),
         ]);
     }
 
@@ -69,7 +70,15 @@ class AuthSession
         $user = User::find($pending['user_id'] ?? null);
 
         if (! $user || ! $user->is_active) {
-            $request->session()->forget('auth.pending');
+            $request->session()->forget(['auth.pending', 'auth.enrollment']);
+
+            return null;
+        }
+
+        $snapshot = $pending['account_state'] ?? null;
+
+        if (! is_array($snapshot) || $snapshot !== $this->snapshot($user)) {
+            $request->session()->forget(['auth.pending', 'auth.enrollment']);
 
             return null;
         }
@@ -85,8 +94,17 @@ class AuthSession
             return;
         }
 
+        $user = User::find($pending['user_id'] ?? null);
+
+        if (! $user || ! $user->is_active) {
+            $request->session()->forget(['auth.pending', 'auth.enrollment']);
+
+            return;
+        }
+
         $pending['stage'] = $stage;
         $pending['expires_at'] = time() + ((int) config('bakas.auth.pending_ttl_minutes', 10) * 60);
+        $pending['account_state'] = $this->snapshot($user);
         $request->session()->put('auth.pending', $pending);
     }
 
@@ -107,6 +125,7 @@ class AuthSession
         $now = time();
         $request->session()->put('auth.started_at', $now);
         $request->session()->put('auth.last_activity_at', $now);
+        $request->session()->put('auth.session_epoch', (int) $user->session_epoch);
         $request->session()->forget(['auth.pending', 'auth.enrollment']);
 
         DB::transaction(function () use ($user): void {
@@ -114,5 +133,47 @@ class AuthSession
 
             $this->audit->log($user->user_id, 'AUTH', 'LOGIN_SUCCESS', 'users', (string) $user->user_id);
         });
+    }
+
+    /**
+     * Re-synchronise the current session's epoch after a self-service account
+     * change that bumps the stored epoch (own password change / TOTP disable),
+     * so the acting session stays valid while all other sessions are revoked.
+     */
+    public function syncEpoch(Request $request): void
+    {
+        $user = $request->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        $current = User::find($user->user_id);
+
+        if ($current !== null) {
+            $request->session()->put('auth.session_epoch', (int) $current->session_epoch);
+        }
+    }
+
+    /**
+     * Stable account-state fingerprint used to bind pending authentication
+     * and invalidate it when the account changes between factors.
+     *
+     * @return array<string, mixed>
+     */
+    private function snapshot(User $user): array
+    {
+        return [
+            'session_epoch' => (int) $user->session_epoch,
+            'is_active' => (bool) $user->is_active,
+            'must_change_password' => (bool) $user->must_change_password,
+            'role_code' => (string) $user->role_code,
+            'email' => (string) $user->email,
+            'student_number' => $user->student_number === null ? null : (string) $user->student_number,
+            'department_id' => $user->department_id === null ? null : (int) $user->department_id,
+            'two_factor_confirmed_at' => $user->getRawOriginal('two_factor_confirmed_at') === null
+                ? null
+                : (string) $user->getRawOriginal('two_factor_confirmed_at'),
+        ];
     }
 }

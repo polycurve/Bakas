@@ -61,6 +61,7 @@ class User extends Authenticatable implements PasskeyUser
             'is_active' => 'boolean',
             'must_change_password' => 'boolean',
             'last_totp_step' => 'integer',
+            'session_epoch' => 'integer',
         ];
     }
 }

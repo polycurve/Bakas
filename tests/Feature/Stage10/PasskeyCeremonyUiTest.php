@@ -18,12 +18,13 @@ class PasskeyCeremonyUiTest extends TestCase
         return [
             'auth.started_at' => time() - 60,
             'auth.last_activity_at' => time() - 10,
+            'auth.session_epoch' => 0,
         ];
     }
 
     public function test_registrar_profile_security_offers_browser_passkey_registration_ceremony(): void
     {
-        $registrar = User::factory()->create(['role_code' => 'REGISTRAR']);
+        $registrar = User::factory()->create(['role_code' => 'REGISTRAR', 'two_factor_confirmed_at' => now()]);
 
         $this->actingAs($registrar)->withSession($this->activeSession())
             ->get('/profile/security')
@@ -48,7 +49,7 @@ class PasskeyCeremonyUiTest extends TestCase
 
     public function test_registrar_pages_offer_action_bound_step_up_verification_button(): void
     {
-        $registrar = User::factory()->create(['role_code' => 'REGISTRAR']);
+        $registrar = User::factory()->create(['role_code' => 'REGISTRAR', 'two_factor_confirmed_at' => now()]);
 
         $this->actingAs($registrar)->withSession($this->activeSession())
             ->get('/registrar/changes/approved-for-application')
@@ -66,7 +67,7 @@ class PasskeyCeremonyUiTest extends TestCase
 
     public function test_admin_user_page_offers_step_up_verification_for_mfa_reset(): void
     {
-        $admin = User::factory()->create(['role_code' => 'ADMINISTRATOR']);
+        $admin = User::factory()->create(['role_code' => 'ADMINISTRATOR', 'two_factor_confirmed_at' => now()]);
         $target = User::factory()->create(['role_code' => 'STUDENT']);
 
         $this->actingAs($admin)->withSession($this->activeSession())

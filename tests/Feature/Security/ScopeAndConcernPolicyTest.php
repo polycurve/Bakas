@@ -24,6 +24,7 @@ class ScopeAndConcernPolicyTest extends TestCase
         return [
             'auth.started_at' => time() - 60,
             'auth.last_activity_at' => time() - 10,
+            'auth.session_epoch' => 0,
         ];
     }
 
@@ -35,14 +36,14 @@ class ScopeAndConcernPolicyTest extends TestCase
     {
         $suffix = substr(uniqid(), -6);
 
-        $instructor = User::factory()->create(['role_code' => 'INSTRUCTOR']);
-        $otherInstructor = User::factory()->create(['role_code' => 'INSTRUCTOR']);
-        $ph = User::factory()->create(['role_code' => 'PROGRAM_HEAD']);
-        $otherPh = User::factory()->create(['role_code' => 'PROGRAM_HEAD']);
-        $dean = User::factory()->create(['role_code' => 'COLLEGE_DEAN']);
-        $otherDean = User::factory()->create(['role_code' => 'COLLEGE_DEAN']);
-        $vpaa = User::factory()->create(['role_code' => 'VPAA']);
-        $registrar = User::factory()->create(['role_code' => 'REGISTRAR']);
+        $instructor = User::factory()->create(['role_code' => 'INSTRUCTOR', 'two_factor_confirmed_at' => now()]);
+        $otherInstructor = User::factory()->create(['role_code' => 'INSTRUCTOR', 'two_factor_confirmed_at' => now()]);
+        $ph = User::factory()->create(['role_code' => 'PROGRAM_HEAD', 'two_factor_confirmed_at' => now()]);
+        $otherPh = User::factory()->create(['role_code' => 'PROGRAM_HEAD', 'two_factor_confirmed_at' => now()]);
+        $dean = User::factory()->create(['role_code' => 'COLLEGE_DEAN', 'two_factor_confirmed_at' => now()]);
+        $otherDean = User::factory()->create(['role_code' => 'COLLEGE_DEAN', 'two_factor_confirmed_at' => now()]);
+        $vpaa = User::factory()->create(['role_code' => 'VPAA', 'two_factor_confirmed_at' => now()]);
+        $registrar = User::factory()->create(['role_code' => 'REGISTRAR', 'two_factor_confirmed_at' => now()]);
         $student = User::factory()->create(['role_code' => 'STUDENT', 'student_number' => 'SYN-'.$suffix]);
 
         $now = now('UTC');

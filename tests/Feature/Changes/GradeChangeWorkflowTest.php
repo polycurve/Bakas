@@ -37,6 +37,7 @@ class GradeChangeWorkflowTest extends TestCase
         return [
             'auth.started_at' => time() - 60,
             'auth.last_activity_at' => time() - 10,
+            'auth.session_epoch' => 0,
         ];
     }
 
@@ -58,7 +59,7 @@ class GradeChangeWorkflowTest extends TestCase
             $attributes['person_key'] = $personKey;
         }
 
-        if (in_array($role, ['INSTRUCTOR', 'PROGRAM_HEAD', 'COLLEGE_DEAN', 'VPAA'], true)) {
+        if ($role !== 'STUDENT') {
             $attributes['two_factor_secret'] = Crypt::encryptString(self::TOTP_SECRET);
             $attributes['two_factor_confirmed_at'] = now();
         }

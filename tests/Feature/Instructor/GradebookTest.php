@@ -19,6 +19,7 @@ class GradebookTest extends TestCase
         return [
             'auth.started_at' => time() - 60,
             'auth.last_activity_at' => time() - 10,
+            'auth.session_epoch' => 0,
         ];
     }
 
@@ -51,8 +52,8 @@ class GradebookTest extends TestCase
      */
     private function buildSection(): array
     {
-        $instructor = User::factory()->create(['role_code' => 'INSTRUCTOR']);
-        $otherInstructor = User::factory()->create(['role_code' => 'INSTRUCTOR']);
+        $instructor = User::factory()->create(['role_code' => 'INSTRUCTOR', 'two_factor_confirmed_at' => now()]);
+        $otherInstructor = User::factory()->create(['role_code' => 'INSTRUCTOR', 'two_factor_confirmed_at' => now()]);
         $student = User::factory()->create(['role_code' => 'STUDENT']);
 
         $departmentId = DB::table('academic_departments')->insertGetId([
@@ -120,7 +121,10 @@ class GradebookTest extends TestCase
     public function test_non_instructors_cannot_access_instructor_routes(): void
     {
         foreach (['STUDENT', 'REGISTRAR', 'ADMINISTRATOR'] as $role) {
-            $user = User::factory()->create(['role_code' => $role]);
+            $user = User::factory()->create(array_merge(
+                ['role_code' => $role],
+                $role === 'STUDENT' ? [] : ['two_factor_confirmed_at' => now()]
+            ));
 
             $this->actingAs($user)->withSession($this->activeSession())
                 ->get('/instructor/sections')->assertForbidden();

@@ -28,6 +28,7 @@ class LoginAuditThrottleTest extends TestCase
         return [
             'auth.started_at' => time() - 60,
             'auth.last_activity_at' => time() - 10,
+            'auth.session_epoch' => 0,
         ];
     }
 
@@ -246,7 +247,7 @@ class LoginAuditThrottleTest extends TestCase
 
     public function test_admin_account_actions_are_audited_with_http_context(): void
     {
-        $admin = User::factory()->create(['role_code' => 'ADMINISTRATOR']);
+        $admin = User::factory()->create(['role_code' => 'ADMINISTRATOR', 'two_factor_confirmed_at' => now()]);
         $target = User::factory()->create(['role_code' => 'STUDENT']);
 
         $this->actingAs($admin)->withSession($this->activeSession())
