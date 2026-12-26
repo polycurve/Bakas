@@ -445,3 +445,37 @@ Nothing below is resolved by this document; implementation must keep gated items
       `boundary-runtime-login.txt`, `batch-a2-*-audit.txt`, restore counts).
     - Caveats: P0-02 real passkey ceremony remains human-blocked (not faked); branch not
       merged and not pushed.
+59. **[FIXED/PROVEN 2026-12-25] Sprint B Batch B-1 (P0-04 draft visibility, P0-05 slip
+    compare completeness, P0-06 slip-status ledger cross-check).** Branch `sprint-b`
+    from pushed `main` 9bc57e0; checkpoint `checkpoint/pre-sprint-b` at 9bc57e0 (local
+    only). Commits `13dfaf0` (P0-04), `3cfd616` (P0-05), `9c4c098` (P0-06); no merge, no push.
+    - **P0-04:** student-visible grade queries filter `entry_state IN (SUBMITTED, FINAL)` in
+      the query itself — `StudentPortalController::grades`/`history` (draft/voided history
+      now 404) and `DeadlineTrackerController::student` (submitted/final entries join the
+      left join; INC register filtered). Staff tracker views unchanged. Slip snapshots
+      already filtered at issuance (regression-locked). No units/verbal/GWA presentation
+      invented (waits on the [OPEN] GWA policy). `DraftGradeVisibilityTest` 5/28.
+    - **P0-05:** `SlipService::compare` requires the complete printed set — exactly the
+      snapshot subject codes, no duplicates, each value compared against the official
+      `seait_grade` only; `percentage_normalized` is no longer an acceptable substitute
+      (guessing oracle removed). Match/no-match only, rate limiting unchanged.
+      `SlipCompareCompletenessTest` 4/20 (subset, percentage-only, superset/duplicate/
+      altered all no-match; exact full set matches).
+    - **P0-06:** `SlipService::verify` no longer trusts the `slip_status` column: snapshot
+      student/term/version must agree with the row columns, and the column status must
+      equal the ledger-derived status (mismatch or no slip event = invalid, fail closed,
+      never auto-repair). `LedgerVerifier::derivedSlipStatuses()` replays SLIP_ISSUED/
+      REVOKED/SUPERSEDED plus GRADE_CHANGE_APPLIED supersession (reissue and applied
+      changes supersede prior VALID slips for the student+term);
+      `reconcileSlipStatuses()` compares every slip row, `report()` includes
+      `slip_reconciliation` in overall validity, and the ledger verification page shows
+      the slip-status section. `SlipLedgerCrossCheckTest` 4/30 (revoked/superseded
+      tampered back to VALID fails; valid passes; column student tamper fails).
+    - Verification: full suite **223 passed / 3117 assertions** (210/3039 baseline +13/+78;
+      exit 0); `composer audit` exit 0 (no advisories); `npm audit` exit 0 (0
+      vulnerabilities); `pint --test` exit 0; `RouteInventoryTest` 4/1495; `bakas_test`
+      restored (18/27/26, appender ungranted); runtime-login boundary re-verified
+      (SELECT allowed; UPDATE/DELETE/EXEC denied Msg 229). Evidence outside repo:
+      `C:\laragon\tmp\bakas-sprint-b-evidence\`.
+    - Caveats: Batch B-2 (P0-09) not started, awaiting approval; P0-02 real ceremony
+      remains human-blocked; dev `bakas` untouched in this batch; no merge, no push.

@@ -245,6 +245,18 @@ Batch end verification: `php artisan test --compact` exit 0 — **210 tests, 210
 
 Notes/limitations: P0-02 real-authenticator passkey ceremony remains human-blocked (not faked); `sprint-a-1` not merged to `main` and nothing pushed, per batch rules.
 
+## Stabilization Sprint B — Batch B-1 (2026-12-25, branch `sprint-b`)
+
+Findings closed in Batch B-1 (checkpoint `checkpoint/pre-sprint-b` at 9bc57e0; local only, no merge/push; dev `bakas` untouched):
+
+- **P0-04 (`13dfaf0`):** student-visible queries filter to `SUBMITTED`/`FINAL` entries in the query itself — student grades list, grade history (draft/voided now 404), and the student deadline tracker (left-join condition + INC register filter). Staff views unchanged; slip snapshots already restricted at issuance (regression-locked). No GWA/units/verbal presentation invented ([OPEN] policy). `DraftGradeVisibilityTest` 5/28.
+- **P0-05 (`3cfd616`):** slip compare requires the complete subject set (exact codes/count, no duplicates) against the official `seait_grade` only — subset, superset, altered, and percentage-only submissions all return no-match. `SlipCompareCompletenessTest` 4/20.
+- **P0-06 (`9c4c098`):** slip verification cross-checks snapshot student/term/version against columns and the `slip_status` column against the ledger-derived status (replay of SLIP_ISSUED/REVOKED/SUPERSEDED + applied-change supersession); mismatch or missing event fails closed. `LedgerVerifier` gains derived slip statuses + reconciliation, included in `report()` validity and shown on the ledger verification page. `SlipLedgerCrossCheckTest` 4/30.
+
+Batch end verification: `php artisan test --compact` exit 0 — **223 tests, 223 passed, 3117 assertions** (baseline 210/3039 +13 tests/+78 assertions from the three new suites); `composer audit` exit 0 (no advisories); `npm audit` exit 0 (0 vulnerabilities); `pint --test` exit 0; `RouteInventoryTest` 4/1495; `bakas_test` restored (18 tables / 27 procedures / 26 EXECUTE grants, appender ungranted); runtime-login boundary re-verified (SELECT allowed; UPDATE/DELETE/EXEC all Msg 229). Evidence in `C:\laragon\tmp\bakas-sprint-b-evidence\`. Decision register item 59.
+
+Notes/limitations: Batch B-2 (P0-09 applied-change content hash + slip supersede event) NOT started — awaiting approval; P0-02 real passkey ceremony remains human-blocked; `sprint-b` not merged and nothing pushed.
+
 Next tasks (remaining, not yet executed):
 - Human UAT with SEAIT reviewers using the checklist in UAT_MATRIX.md (auth, real authenticator TOTP, real passkey ceremony over HTTPS/localhost, phone QR scan, compare)
 - Manual screen-reader audit at 360px + desktop (axe + keyboard + screenshots done; screen reader itself not exercised); automated browser-rendering suite in CI
