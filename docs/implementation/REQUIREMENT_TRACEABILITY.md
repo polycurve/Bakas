@@ -40,10 +40,10 @@ handling and tests work together (implementation prompt §6, Stage 10).
 | NFR-03 | Integrity | Grade mutation + ledger append atomic | Verified by tests (GradeSubmissionTest, GradeChangeWorkflowTest) |
 | NFR-04 | Confidentiality | No cross-student access | Verified by ownership/403 tests (Stage8, Instructor, Auth suites) |
 | NFR-05 | Authentication | Staff password+TOTP; action-bound passkey for high-risk ops | Implemented server-side (TOTP + one-use step-up markers); WebAuthn browser ceremony JS not built |
-| NFR-06 | Usability | Keyboard-operable, visible labels/errors, no color-only meaning | Static scan pass 2026-12-25 (31 layout templates, 109 labels, visible controls labeled/aria-labelled); no manual screen-reader audit |
-| NFR-07 | Accessibility | Aim WCAG 2.2 AA; no claim without measurement | **Not measured** — static scan only; no WCAG 2.2 AA claim |
-| NFR-08 | Maintainability | Thin controllers, services/policies, migrations, tests | Implemented — domain services + 125 tests; Pint passed |
-| NFR-09 | Compatibility | Edge/Chrome; responsive from 360px | Partial — viewport meta + responsive CSS; no browser-rendering test |
+| NFR-06 | Usability | Keyboard-operable, visible labels/errors, no color-only meaning | Static scan pass 2026-12-25; C-2: human status labels/badges, destructive confirmations, aria-current nav, skip link, aria-invalid/aria-describedby form errors; no manual screen-reader audit |
+| NFR-07 | Accessibility | Aim WCAG 2.2 AA; no claim without measurement | **Not measured** — C-2 static improvements only (form error ARIA, skip link, aria-current, labels); no WCAG 2.2 AA claim or manual audit |
+| NFR-08 | Maintainability | Thin controllers, services/policies, migrations, tests | Implemented — domain services + 280 tests; Pint passed |
+| NFR-09 | Compatibility | Edge/Chrome; responsive from 360px | Partial — viewport meta + responsive CSS retained through Vite app.css; no browser-rendering test |
 | NFR-10 | Scalability | Synthetic targets: 10k students, 1k sections, 100k grade events, 1M audit events | **Not tested** |
 | NFR-11 | Privacy | Synthetic data; no public grade-list disclosure | Verified — synthetic data only; public verify returns validity only |
 | NFR-12 | Security | OWASP Top 10:2025 / ASVS 5.0.0 as checklists; no certification claim | Partial — boundary/redaction/log-redaction checks executed; no formal ASVS audit |
@@ -447,3 +447,13 @@ implemented (not available on this machine; not wired). Other remaining items un
 - scripts/ci.ps1 local CI gate executed exit 0 (Pint test-mode, 143 tests / 1043 assertions, composer audit, test-DB restore, browser smoke).
 - Evidence upload scanning wired behind BAKAS_EVIDENCE_SCAN_COMMAND (fail-closed; MALWARE_SCANNING.md); config:cache concurrency mitigation proven (SETUP_GUIDE §7).
 - Still open: real-authenticator WebAuthn ceremony, manual screen-reader audit, human UAT sign-off, SEAIT policy gates, true second-host restore, production-rate load testing, totp_action_hash binding, cross-device session revocation, independent CI runner. See DECISION_REGISTER.md items 51-54.
+
+## Addendum 6 - Sprint C Batch C-2 (2026-12-25, branch sprint-c)
+
+- P1-03 password policy: 15-char minimum, Argon2id default (verified supported on PHP 8.4.29), legacy bcrypt verification + rehash-on-login, common-password denylist on set/reset; existing passwords not force-reset. PasswordPolicyTest 5/39.
+- P1-01 role dashboards for all 8 roles with per-role scoped widgets, no cross-scope counts, no student draft visibility even as counts, empty states; RoleDashboardScopeTest 13/162.
+- P1-09 status presentation: StatusCatalog + status-badge human labels/tones across admin/queue/registrar/changes/security plus student/instructor/tracker/dashboard, destructive-action danger styling + confirmation, skip link, aria-current nav; StatusPresentationTest 5/120.
+- P1-10 workflow UX: queues link to review-screen decision panel (no inline per-row forms), separate gradebook attestation review screen, guided passkey step-up flow with automatic resume of the matching protected form, Program Head student-reference masking; WorkflowUxTest 5/93.
+- P1-11 frontend foundation: Vite app.css/app.js via @vite in app/auth/public/verify layouts, single design-token source, custom styled pagination, aria-invalid/aria-describedby on form errors; unused Tailwind tooling and bunny fonts plugin removed (hand-written CSS + system fonts per DESIGN.md; Alpine/Lucide not installed); FrontendFoundationTest 4/56; npm run build exit 0.
+- Batch end verification: full suite 280 passed / 3774 assertions exit 0 (C-1 baseline 248/3282, +32 tests); composer audit exit 0; npm audit exit 0; pint --test exit 0; RouteInventoryTest 4/1511; bakas_test restored 18 tables / 27 procedures / 26 EXECUTE grants / append-ledger 0; runtime boundary Msg 229 verified. Evidence in C:\laragon\tmp\bakas-sprint-c-evidence\. No merge/push; dev bakas untouched (hash-basis verification was read-only).
+- Still open / not claimed: no screenshots or axe/manual screen-reader/browser-rendering run in C-2 (NFR-07 unmeasured); NFR-01/10 load tests not run; P0-02 human-blocked; [OPEN] policy gates remain.

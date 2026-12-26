@@ -574,3 +574,80 @@ Nothing below is resolved by this document; implementation must keep gated items
       reconciliation remain (set-based rewrite deferred); definition-hash basis
       changed UTF-8 -> UTF-16LE to match SQL recomputation (stored dev hashes are
       write-only going forward); P0-02 remains human-blocked.
+62. **[FIXED/PROVEN 2026-12-25] Sprint C Batch C-2 (P1-03, P1-01, P1-09, P1-10, P1-11).**
+    Branch `sprint-c`; commits `4c41c29` (P1-03), `16b6f2f` (P1-01), `885a5c7` (P1-09),
+    `b3f0baf` (P1-10), `a2b42da` (P1-11), `82ac951` (PHPUnit memory limit). Local only;
+    no merge, no push; dev `bakas` untouched by this batch.
+    - **Pre-work hash-basis verification (read-only):** dev `bakas`
+      `formula_versions_total = 0` (`utf8=0 utf16le=0 neither=0`) and `DatabaseSeeder`
+      seeds no formulas; no stored UTF-8 definition hashes exist, so no data fix or
+      migration was needed (evidence `hash-basis-verification.txt`).
+    - **P1-03:** minimum password length 15; Argon2id default verified available on this
+      PHP 8.4.29 build (`password_algos = 2y,argon2i,argon2id`, `PASSWORD_ARGON2ID`
+      defined) so no bcrypt-only deviation; old bcrypt hashes still verify and rehash to
+      Argon2id on successful login (`rehash_on_login`); CommonPassword denylist on
+      set/reset; existing passwords not force-reset. `config/hashing.php` added; length
+      hints updated in first-login/reset/profile views. Tests 5/39.
+    - **P1-01:** real role-scoped dashboards replace the Screen 06 stub for all 8 roles:
+      Instructor (own sections + enrolled/draft/submitted counts), Program Head / College
+      Dean (pending queues mirroring exact assigned-or-department-fallback scope), VPAA
+      (pending post-deadline), Registrar (approved-for-application count, slip status
+      counts, ledger sequence), Administrator (active/inactive accounts, pending
+      first-login, active staff without confirmed TOTP; no grade data), Auditor
+      (read-only audit/ledger counts), Student (own SUBMITTED/FINAL grades and own slips
+      only; DRAFT/VOIDED never queried or counted). Empty states for every role. Tests
+      13/162 (pre-fix 13 failed against the stub).
+    - **P1-09:** `StatusCatalog` + `<x-status-badge>` render human labels and consistent
+      tones across admin/queue/registrar/changes/security plus student/instructor/
+      tracker/dashboard views (raw enum codes no longer printed; option labels
+      humanized, values unchanged). Destructive actions (MFA reset, slip revoke,
+      recovery-code rotation, TOTP disable, passkey removal) get danger styling and
+      `data-confirm` confirmation handled by app.js. Skip link + `#main-content` target
+      + `aria-current="page"` on active nav links. Also fixes passkey destroy URL on
+      profile security (`$passkey->id`; stdClass route param 500 when passkeys existed).
+      Tests 5/120.
+    - **P1-10:** queues no longer contain inline per-row decision forms - each row links
+      to the request review screen (`changes.show`), where the decision panel renders
+      only for the authorized role/stage and is hidden for maker-checker or
+      already-decided same-person cases (server-side enforcement unchanged). Gradebook
+      attestation moved off the editing grid to `GET /instructor/sections/{section}/submit`
+      (roster summary, formula version, missing/draft counts, attestation + TOTP;
+      assigned instructor only). Passkey step-up presented as one guided flow: evolving
+      pending-action guidance, preserved submitted input, matching pending action/target,
+      and automatic resumption of the matching protected form after verification
+      (server-side one-use marker unchanged). Program Head queue/detail/dashboard mask
+      student name and student number via `StudentReference` (blueprint Screen 17);
+      College Dean/VPAA keep full references. Tests 5/93.
+    - **P1-11:** real `resources/css/app.css` / `resources/js/app.js` through Vite
+      (`@vite` in app/auth/public/verify layouts); all design tokens live once in
+      `app.css` with styles scoped by `page-*` body classes; per-layout inline styles
+      removed (PDF print stylesheet intentionally kept). Flagged choices: removed unused
+      Tailwind tooling (`@tailwindcss/vite`, `tailwindcss`) and the bunny external font
+      plugin rather than adopting them - `DESIGN.md`'s established identity is
+      centralized hand-written CSS with the system font stack (offline-safe, no webfont
+      downloads); Alpine/Lucide were never installed. Custom accessible pagination view
+      `pagination.bakas` registered as Paginator default; every form control receives
+      `aria-invalid` + `aria-describedby="form-errors"` when its field has a validation
+      error, pointing at the id'd error summary. `npm run build` exit 0 (manifest/assets
+      emitted; `public/build` stays gitignored so build before tests). `phpunit.xml`
+      raises test-process memory_limit to 512M because the default 128M CLI limit was
+      exhausted in Dompdf PDF rendering with the larger suite (commit `82ac951`). Tests
+      4/56.
+    - Verification: `php artisan test --compact` exit 0 - **280 tests, 280 passed, 3774
+      assertions** (248/3282 C-1 baseline: +32 tests); `composer audit` exit 0 (no
+      advisories); `npm audit` exit 0 (0 vulnerabilities); `npm run build` exit 0; `pint
+      --test` exit 0; `RouteInventoryTest` 4/1511; `bakas_test` restored (`migrate
+      --env=migration --force` exit 0 incl. sequence 160002; sqlcmd 02 exit 0; 03 exit
+      0; 18 tables / 27 procedures / 26 EXECUTE grants / append-ledger grants 0 /
+      session_epoch column 1); runtime boundary on `bakas_app_login`: SELECT allowed,
+      UPDATE `ledger_head` Msg 229, DELETE `users` Msg 229, EXEC `usp_AppendLedgerEvent`
+      Msg 229. Evidence: `C:\laragon\tmp\bakas-sprint-c-evidence\` (`batch-c2-*`,
+      `p1-*`, `hash-basis-verification.txt`). Per-finding UI evidence is view tests
+      (`RoleDashboardScopeTest`, `StatusPresentationTest`, `WorkflowUxTest`,
+      `FrontendFoundationTest`); no screenshot/browser-rendering run in this batch.
+    - Flagged/deferred: no screenshots or manual screen-reader/axe pass in C-2 (view
+      tests only; NFR-07 still not measured); `public/build` is gitignored so
+      `npm run build` must run before tests in any fresh environment; legacy queue
+      fallback rows for unassigned PH/Dean remain visible in queues while review/detail
+      access stays assigned-approver only (P0-07 fail-closed), so those rows can 403 on
+      review; P0-02 remains human-blocked; no merge/push.
