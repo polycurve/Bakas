@@ -52,6 +52,10 @@
         .sidebar .sidebar-footer button[type="submit"]:hover { background: var(--brand-800); }
         main.wrap { flex: 1 1 auto; min-width: 0; width: 100%; max-width: 1440px; margin: 0 auto; padding: 1.5rem 2rem 3rem 2rem; }
         section.panel { padding: 1.5rem; margin: 0 0 1.5rem 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); overflow-x: auto; }
+        .stat-grid { list-style: none; margin: 0 0 1rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.75rem; }
+        .stat-card { border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1rem; background: var(--surface); }
+        .stat-value { display: block; font-size: 1.6rem; font-weight: 700; line-height: 1.2; color: var(--ink-900); font-variant-numeric: tabular-nums; }
+        .stat-label { display: block; margin-top: 0.25rem; font-size: 0.85rem; color: var(--muted-700); }
         h1 { font-size: 1.4rem; margin: 0 0 1rem 0; font-weight: 600; color: var(--ink-900); }
         h2 { font-size: 1.1rem; margin: 0 0 1rem 0; font-weight: 600; color: var(--ink-900); }
         p { margin: 0 0 1rem 0; color: var(--text); }

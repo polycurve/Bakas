@@ -1,15 +1,17 @@
-@extends('layouts.auth')
+@extends('layouts.app')
 
 @section('title', 'Dashboard · BAKAS')
 
 @section('content')
-    <h1>BAKAS Dashboard</h1>
+    <h1>{{ $summary['role_label'] }} dashboard</h1>
 
-    <p>Welcome back, <strong>{{ auth()->user()->display_name }}</strong> — role: <strong>{{ auth()->user()->role_code }}</strong>.</p>
+    <p>Welcome back, <strong>{{ $summary['display_name'] }}</strong>.</p>
 
-    <form method="POST" action="{{ route('logout') }}">
-        @csrf
-
-        <button type="submit">Sign out</button>
-    </form>
+    @if ($summary['widget'] !== null)
+        @include('dashboard.'.$summary['widget'], ['data' => $summary['data']])
+    @else
+        <section class="panel">
+            <p>No dashboard summary is configured for this role.</p>
+        </section>
+    @endif
 @endsection
