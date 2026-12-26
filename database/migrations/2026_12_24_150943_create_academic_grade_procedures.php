@@ -654,6 +654,7 @@ BEGIN
     DECLARE @actor_role VARCHAR(24);
     DECLARE @section_instructor BIGINT;
     DECLARE @existing_entry_state VARCHAR(18);
+    DECLARE @existing_entry_id BIGINT;
     DECLARE @formula_section BIGINT;
     DECLARE @enrollment_section BIGINT;
 
@@ -704,7 +705,8 @@ BEGIN
         END;
     END;
 
-    SELECT @existing_entry_state = entry_state
+    SELECT @existing_entry_state = entry_state,
+           @existing_entry_id = grade_entry_id
     FROM dbo.grade_entries
     WHERE enrollment_id = @enrollment_id;
 
@@ -725,7 +727,7 @@ BEGIN
             updated_at_utc = SYSUTCDATETIME()
         WHERE enrollment_id = @enrollment_id;
 
-        SET @grade_entry_id = @enrollment_id;
+        SET @grade_entry_id = @existing_entry_id;
     END
     ELSE
     BEGIN
