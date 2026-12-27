@@ -166,6 +166,14 @@ class NavigationCatalog
             ];
         }
 
+        $commands[] = [
+            'label' => 'Notifications',
+            'route' => 'notifications.index',
+            'icon' => 'bell',
+            'group' => 'Overview',
+            'keywords' => 'notifications unread bell alerts',
+        ];
+
         return $commands;
     }
 
@@ -194,6 +202,8 @@ class NavigationCatalog
 
         $exact = [
             'profile.security' => 'Account security',
+            'notifications.index' => 'Notifications',
+            'dashboard' => 'Dashboard',
             'admin.users.index' => 'Users',
             'admin.users.create' => 'Create user account',
             'admin.users.show' => 'User account',

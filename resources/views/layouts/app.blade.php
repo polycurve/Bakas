@@ -93,6 +93,15 @@
                     <button type="submit" class="search-button">Search</button>
                 </form>
 
+                @php($notificationSummary = app(\App\Support\Notifications\UserNotifications::class)->summaryFor($currentUser))
+                <a class="notification-bell" href="{{ route('notifications.index') }}" data-notification-bell aria-label="Notifications{{ (($notificationSummary['unread_count'] ?? 0) > 0) ? ', '.($notificationSummary['unread_count']).' unread' : '' }}">
+                    <x-icon name="bell" :size="20" />
+                    @if (($notificationSummary['unread_count'] ?? 0) > 0)
+                        <span class="notification-count" data-notification-count>{{ $notificationSummary['unread_count'] > 99 ? '99+' : $notificationSummary['unread_count'] }}</span>
+                    @endif
+                    <span class="sr-only">Notifications</span>
+                </a>
+
                 <button type="button" class="palette-trigger" data-command-palette-open aria-haspopup="dialog" aria-expanded="false" aria-label="Open command palette">
                     <x-icon name="command" :size="16" />
                     <span class="palette-trigger-label">Jump to</span>

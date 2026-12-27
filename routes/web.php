@@ -15,6 +15,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeadlineTrackerController;
 use App\Http\Controllers\Instructor\GradebookController;
 use App\Http\Controllers\LedgerAuditController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Profile\PasskeyController;
 use App\Http\Controllers\ProfileSecurityController;
 use App\Http\Controllers\Registrar\DepartmentController;
@@ -92,6 +93,10 @@ Route::middleware('throttle:30,1')->group(function () {
 
 Route::middleware(['auth', 'session.policy'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    // Notification center (derived from audit/ledger events; all roles).
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read', [NotificationController::class, 'markRead'])->name('notifications.read');
 
     Route::post('/logout', function (Request $request) {
         Auth::logout();

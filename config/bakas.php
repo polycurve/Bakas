@@ -97,4 +97,20 @@ return [
         'scan_timeout_seconds' => (int) env('BAKAS_EVIDENCE_SCAN_TIMEOUT_SECONDS', 60),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Notification email mirrors (Batch E-2)
+    |--------------------------------------------------------------------------
+    |
+    | Queued NotificationEmail mailables mirror unread in-app notifications.
+    | Default OFF: no mail is queued unless an operator enables it. The
+    | in-app notification center (derived from audit/ledger events) is the
+    | source of truth either way.
+    |
+    */
+
+    'notifications' => [
+        'email_enabled' => env('BAKAS_NOTIFICATIONS_EMAIL_ENABLED', false),
+    ],
+
 ];

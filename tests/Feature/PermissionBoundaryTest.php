@@ -208,6 +208,7 @@ class PermissionBoundaryTest extends TestCase
             'usp_CreateGradeChangeRequest', 'usp_RecordGradeChangeDecision',
             'usp_ApplyApprovedGradeChange', 'usp_IssueGradeSlip', 'usp_RevokeGradeSlip',
             'usp_CreateGradeConcernTicket', 'usp_UpdateGradeConcernTicket', 'usp_AppendAuditLog',
+            'usp_MarkNotificationsRead',
         ];
 
         $grants = collect(DB::connection('sqlsrv_admin')->select(
@@ -218,7 +219,7 @@ class PermissionBoundaryTest extends TestCase
                AND grantee_principal_id = DATABASE_PRINCIPAL_ID('bakas_application_role')"
         ))->pluck('proc_name')->sort()->values()->all();
 
-        $this->assertCount(26, $required);
+        $this->assertCount(27, $required);
         $this->assertContains('usp_AppendAuditLog', $grants);
 
         foreach ($required as $proc) {
