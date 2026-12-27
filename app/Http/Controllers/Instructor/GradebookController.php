@@ -122,6 +122,12 @@ class GradebookController extends Controller
             $completeness['percent'] = (int) floor(($completeness['submitted'] / $completeness['total']) * 100);
         }
 
+        $sectionLocked = DB::table('grade_entries as ge')
+            ->join('enrollments as e', 'e.enrollment_id', '=', 'ge.enrollment_id')
+            ->where('e.section_id', $section)
+            ->whereIn('ge.entry_state', ['SUBMITTED', 'FINAL'])
+            ->exists();
+
         return view('instructor.sections.gradebook', [
             'section' => $sectionRow,
             'activeFormula' => $activeFormula,
@@ -129,6 +135,7 @@ class GradebookController extends Controller
             'completeness' => $completeness,
             'gradeBands' => GradeConverter::bands(),
             'converterVersion' => GradeConverter::VERSION,
+            'sectionLocked' => $sectionLocked,
         ]);
     }
 
@@ -142,12 +149,12 @@ class GradebookController extends Controller
             ->get();
 
         foreach ($versions as $version) {
-            $submitted = DB::table('grade_entries')
+            $lockedByEntries = DB::table('grade_entries')
                 ->where('formula_version_id', $version->formula_version_id)
-                ->whereIn('entry_state', ['SUBMITTED', 'FINAL'])
+                ->whereIn('entry_state', ['DRAFT', 'SUBMITTED', 'FINAL'])
                 ->exists();
 
-            $version->editable = $version->locked_at_utc === null && ! $submitted;
+            $version->editable = $version->locked_at_utc === null && ! $lockedByEntries;
         }
 
         return view('instructor.sections.formulas', [
@@ -391,9 +398,14 @@ class GradebookController extends Controller
                     ]
                 );
             });
-        } catch (QueryException) {
+        } catch (QueryException $e) {
+            $databaseMessage = $e->getMessage();
+            $message = (str_contains($databaseMessage, 'locked') || str_contains($databaseMessage, 'Section is locked'))
+                ? 'This grade sheet is locked because it has already been submitted. Use the grade-change workflow instead.'
+                : 'The grade draft could not be saved. It may be locked or the values may be invalid.';
+
             throw ValidationException::withMessages([
-                'scores' => 'The grade draft could not be saved. It may be locked or the values may be invalid.',
+                'scores' => $message,
             ]);
         }
     }
