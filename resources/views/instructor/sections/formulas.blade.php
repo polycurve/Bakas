@@ -11,9 +11,14 @@
 
     <p class="note">
         Conversion assumption: ROUND_HALF_UP to one decimal (tentative; Registrar confirmation pending).
-        A formula version locks once any grade using it is submitted — create a new version instead of
+        A formula version locks once any grade using it is saved or submitted — create a new version instead of
         editing a locked one. Component weights must total exactly 100.00%.
     </p>
+
+    <div class="formula-guidance" data-passing-threshold>
+        <span class="formula-guidance-item"><x-icon name="badge-check" :size="16" />Passing threshold: 75.0% and above (SEAIT 3.0 or better)</span>
+        <span class="formula-guidance-item"><x-icon name="layers" :size="16" />Component type: Weighted component</span>
+    </div>
 
     @if (isset($section))
         <p><a href="{{ route('instructor.sections.gradebook', $section->section_id) }}">Back to gradebook</a></p>
@@ -59,7 +64,11 @@
 
             <p>{{ $version->is_active ? 'Active' : 'Inactive' }} · {{ $version->locked_at_utc ? 'Locked' : 'Editable' }}</p>
 
-            <pre>{{ $version->definition_json }}</pre>
+            <details class="formula-json-preview" data-formula-json-details>
+                <summary><x-icon name="file-text" :size="16" />Advanced: read-only definition JSON</summary>
+                <p class="note">Stored definition (read-only).</p>
+                <pre data-formula-preview>{{ $version->definition_json }}</pre>
+            </details>
 
             @if ($version->editable)
                 @php
