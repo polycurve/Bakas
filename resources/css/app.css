@@ -429,7 +429,8 @@ button.toggle-button:hover, button[type="button"]:hover {
     border-radius: var(--radius-md); background: #FBFCFB;
 }
 .page-app dl.meta dt { font-weight: 600; font-size: var(--text-sm); color: var(--ink-900); }
-.page-app dl.meta dd { margin: 0; font-size: var(--text-sm); color: var(--ink-700); }
+.page-app dl.meta dd { margin: 0; font-size: var(--text-sm); color: var(--ink-700); overflow-wrap: anywhere; }
+.page-app .evidence-reference { overflow-wrap: anywhere; }
 .page-app .secret-box [role="status"], .page-auth .secret-box [role="status"] {
     display: inline; margin: 0; padding: 0; border: 0; background: transparent; font-size: var(--text-sm);
 }
