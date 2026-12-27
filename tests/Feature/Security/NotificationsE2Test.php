@@ -311,16 +311,22 @@ class NotificationsE2Test extends TestCase
         $this->assertContains('concern_update', $this->keysFor($ctx['student']));
         $this->assertNotContains('concern_update', $this->keysFor($ctx['studentTwo']));
 
-        // No notification text for any user may contain student identity
-        // details or grade values.
+        // No user-visible notification field for any user may contain student
+        // identity details or grade values. Scope is title/detail/url only:
+        // occurred_at_utc is metadata whose timestamp fractions can coincidentally
+        // contain grade-like substrings (e.g. ".402276" contains "1.4"), which
+        // caused a time-dependent false positive in CI (run 52061903885).
         foreach ([$ctx['instructor'], $ctx['ph'], $ctx['dean'], $ctx['registrar'], $ctx['student'], $ctx['studentTwo'], $ctx['otherPh'], $ctx['auditor']] as $user) {
-            $blob = (string) json_encode($this->itemsFor($user));
-            $this->assertStringNotContainsString('Synthetic Notification Student', $blob, $user->role_code);
-            $this->assertStringNotContainsString((string) $ctx['student']->student_number, $blob, $user->role_code);
-            $this->assertStringNotContainsString('89.0', $blob, $user->role_code);
-            $this->assertStringNotContainsString('92.0', $blob, $user->role_code);
-            $this->assertStringNotContainsString('1.9', $blob, $user->role_code);
-            $this->assertStringNotContainsString('1.4', $blob, $user->role_code);
+            $visibleText = implode("\n", array_map(
+                static fn (array $item): string => $item['title'].' '.$item['detail'].' '.$item['url'],
+                $this->itemsFor($user)
+            ));
+            $this->assertStringNotContainsString('Synthetic Notification Student', $visibleText, $user->role_code);
+            $this->assertStringNotContainsString((string) $ctx['student']->student_number, $visibleText, $user->role_code);
+            $this->assertStringNotContainsString('89.0', $visibleText, $user->role_code);
+            $this->assertStringNotContainsString('92.0', $visibleText, $user->role_code);
+            $this->assertStringNotContainsString('1.9', $visibleText, $user->role_code);
+            $this->assertStringNotContainsString('1.4', $visibleText, $user->role_code);
         }
     }
 
