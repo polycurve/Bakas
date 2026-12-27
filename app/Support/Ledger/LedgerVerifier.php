@@ -54,7 +54,7 @@ class LedgerVerifier
         $totalRows = 0;
         $stop = false;
 
-        DB::table('grade_ledger')->orderBy('sequence_no')->chunk(500, function ($rows) use (&$errors, &$expectedSequence, &$previousHash, &$lastHash, &$eventsChecked, &$totalRows, &$stop): bool {
+        DB::table('grade_ledger')->orderBy('sequence_no')->chunk(1000, function ($rows) use (&$errors, &$expectedSequence, &$previousHash, &$lastHash, &$eventsChecked, &$totalRows, &$stop): bool {
             foreach ($rows as $row) {
                 $eventsChecked++;
                 $totalRows++;
@@ -123,10 +123,18 @@ class LedgerVerifier
                     $errors[] = "Event {$sequence}: envelope event_id disagrees with the column.";
                 }
 
-                try {
-                    $envelopeTimestamp = Carbon::parse((string) $row->recorded_at_utc, 'UTC')->format('Y-m-d\TH:i:s.u\Z');
-                } catch (Throwable) {
-                    $envelopeTimestamp = null;
+                // Fast path for the canonical stored format; Carbon fallback
+                // keeps identical semantics for any other parseable value.
+                $rawTimestamp = trim((string) $row->recorded_at_utc);
+
+                if (preg_match('/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})(?:\.(\d+))?$/', $rawTimestamp, $matches) === 1) {
+                    $envelopeTimestamp = $matches[1].'T'.$matches[2].'.'.str_pad(substr($matches[3] ?? '0', 0, 6), 6, '0').'Z';
+                } else {
+                    try {
+                        $envelopeTimestamp = Carbon::parse($rawTimestamp, 'UTC')->format('Y-m-d\TH:i:s.u\Z');
+                    } catch (Throwable) {
+                        $envelopeTimestamp = null;
+                    }
                 }
 
                 if (($envelope['recorded_at_utc'] ?? null) !== $envelopeTimestamp) {
@@ -188,15 +196,36 @@ class LedgerVerifier
         DB::table('grade_entries')
             ->whereIn('entry_state', ['SUBMITTED', 'FINAL'])
             ->chunkById(500, function ($entries) use (&$mismatches, &$checked): void {
+                // Batch latest-event lookup per chunk (one grouped query instead
+                // of one query per entry — the E-3 scale hotspot).
+                $entryIds = $entries->map(fn ($entry): int => (int) $entry->grade_entry_id)->all();
+                $latestByEntryId = [];
+
+                if ($entryIds !== []) {
+                    $placeholders = implode(',', array_fill(0, count($entryIds), '?'));
+                    $latestRows = DB::select(
+                        "SELECT l.aggregate_id, l.canonical_event_bytes
+                         FROM dbo.grade_ledger AS l
+                         INNER JOIN (
+                             SELECT aggregate_id, MAX(sequence_no) AS max_seq
+                             FROM dbo.grade_ledger
+                             WHERE aggregate_type = 'grade_entry'
+                               AND event_type IN ('GRADE_SUBMITTED', 'GRADE_CHANGE_APPLIED')
+                               AND aggregate_id IN ({$placeholders})
+                             GROUP BY aggregate_id
+                         ) AS latest ON latest.aggregate_id = l.aggregate_id AND latest.max_seq = l.sequence_no",
+                        $entryIds
+                    );
+
+                    foreach ($latestRows as $latestRow) {
+                        $latestByEntryId[(int) $latestRow->aggregate_id] = $latestRow;
+                    }
+                }
+
                 foreach ($entries as $entry) {
                     $checked++;
 
-                    $event = DB::table('grade_ledger')
-                        ->where('aggregate_type', 'grade_entry')
-                        ->where('aggregate_id', $entry->grade_entry_id)
-                        ->whereIn('event_type', ['GRADE_SUBMITTED', 'GRADE_CHANGE_APPLIED'])
-                        ->orderByDesc('sequence_no')
-                        ->first();
+                    $event = $latestByEntryId[(int) $entry->grade_entry_id] ?? null;
 
                     if ($event === null) {
                         $mismatches[] = [
@@ -307,21 +336,30 @@ class LedgerVerifier
     {
         $slipScope = [];
 
-        foreach (DB::table('grade_slips')->get(['grade_slip_id', 'student_user_id', 'term_id']) as $slip) {
-            $slipScope[(int) $slip->grade_slip_id] = (int) $slip->student_user_id.':'.(int) $slip->term_id;
-        }
+        DB::table('grade_slips')->select(['grade_slip_id', 'student_user_id', 'term_id'])
+            ->chunkById(1000, function ($slips) use (&$slipScope): void {
+                foreach ($slips as $slip) {
+                    $slipScope[(int) $slip->grade_slip_id] = (int) $slip->student_user_id.':'.(int) $slip->term_id;
+                }
+            }, 'grade_slip_id');
 
         $entryScope = [];
 
-        foreach (DB::table('grade_entries as ge')
+        DB::table('grade_entries as ge')
             ->join('enrollments as e', 'e.enrollment_id', '=', 'ge.enrollment_id')
             ->join('class_sections as s', 's.section_id', '=', 'e.section_id')
-            ->get(['ge.grade_entry_id', 'e.student_user_id', 's.term_id']) as $entry) {
-            $entryScope[(int) $entry->grade_entry_id] = (int) $entry->student_user_id.':'.(int) $entry->term_id;
-        }
+            ->select(['ge.grade_entry_id', 'e.student_user_id', 's.term_id'])
+            ->chunkById(1000, function ($entries) use (&$entryScope): void {
+                foreach ($entries as $entry) {
+                    $entryScope[(int) $entry->grade_entry_id] = (int) $entry->student_user_id.':'.(int) $entry->term_id;
+                }
+            }, 'grade_entry_id');
 
         $statusBySlip = [];
         $scopeBySlip = [];
+        // At most one VALID slip per student+term (filtered unique index), so a
+        // scope-indexed pointer replaces rescanning every slip per event.
+        $validByScope = [];
 
         DB::table('grade_ledger')
             ->where(function ($query): void {
@@ -330,19 +368,16 @@ class LedgerVerifier
                         ->whereIn('event_type', ['SLIP_ISSUED', 'SLIP_REVOKED', 'SLIP_SUPERSEDED']);
                 })->orWhere('event_type', 'GRADE_CHANGE_APPLIED');
             })
-            ->chunkById(500, function ($events) use (&$statusBySlip, &$scopeBySlip, $slipScope, $entryScope): void {
+            ->chunkById(1000, function ($events) use (&$statusBySlip, &$scopeBySlip, &$validByScope, $slipScope, $entryScope): void {
                 foreach ($events as $event) {
                     $aggregateId = (int) $event->aggregate_id;
 
                     if ($event->event_type === 'GRADE_CHANGE_APPLIED') {
                         $key = $entryScope[$aggregateId] ?? null;
 
-                        if ($key !== null) {
-                            foreach ($statusBySlip as $slipId => $status) {
-                                if ($status === 'VALID' && ($scopeBySlip[$slipId] ?? null) === $key) {
-                                    $statusBySlip[$slipId] = 'SUPERSEDED';
-                                }
-                            }
+                        if ($key !== null && isset($validByScope[$key])) {
+                            $statusBySlip[$validByScope[$key]] = 'SUPERSEDED';
+                            unset($validByScope[$key]);
                         }
 
                         continue;
@@ -364,19 +399,27 @@ class LedgerVerifier
                     }
 
                     if ($event->event_type === 'SLIP_ISSUED') {
-                        if ($key !== null) {
-                            foreach ($statusBySlip as $slipId => $status) {
-                                if ($slipId !== $aggregateId && $status === 'VALID' && ($scopeBySlip[$slipId] ?? null) === $key) {
-                                    $statusBySlip[$slipId] = 'SUPERSEDED';
-                                }
-                            }
+                        if ($key !== null && isset($validByScope[$key]) && $validByScope[$key] !== $aggregateId) {
+                            $statusBySlip[$validByScope[$key]] = 'SUPERSEDED';
                         }
 
                         $statusBySlip[$aggregateId] = 'VALID';
+
+                        if ($key !== null) {
+                            $validByScope[$key] = $aggregateId;
+                        }
                     } elseif ($event->event_type === 'SLIP_REVOKED') {
                         $statusBySlip[$aggregateId] = 'REVOKED';
+
+                        if ($key !== null && ($validByScope[$key] ?? null) === $aggregateId) {
+                            unset($validByScope[$key]);
+                        }
                     } elseif ($event->event_type === 'SLIP_SUPERSEDED') {
                         $statusBySlip[$aggregateId] = 'SUPERSEDED';
+
+                        if ($key !== null && ($validByScope[$key] ?? null) === $aggregateId) {
+                            unset($validByScope[$key]);
+                        }
                     }
                 }
             }, 'sequence_no');
