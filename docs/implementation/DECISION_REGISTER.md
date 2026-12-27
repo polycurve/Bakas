@@ -783,3 +783,21 @@ Nothing below is resolved by this document; implementation must keep gated items
     - Deferred: E-3 not started; P0-02 human-blocked; manual screen-reader/UAT;
       [OPEN] policy gates untouched; production scanner configuration remains operator duty;
       no dev bakas sync.
+
+69. **[IN PROGRESS 2026-12-26] E-Series Batch E-3 Scale, Coverage, Docs, Deployment
+    Readiness (branch `e-series` from `3bb2261`).** Local only; dev `bakas` untouched;
+    no schema change (18 tables / 28 procedures / 27 grants / 27 migrations). Commits:
+    `f7669ef` E-3.1 batched ledger reconciliation + scope-indexed slip derivation +
+    verifyChain timestamp fast path (100,003-event benchmark: verify 31.6s -> 18.0s,
+    reconcile 21.886s -> 0.514s, chain valid), `fd94c5c` E-3.2 parallel submission
+    concurrency proof, `84e00ac` E-3.3 CI pcov coverage (text + clover artifact, no
+    threshold; percentage pending first merge CI run — exact diff in commit),
+    `2433c5e` E-3.4 deployment checklist/runbook + tested backup/drop/restore drill on
+    bakas_test (ledger report valid before/after) + sqlsrv pinned consistently at 5.14.0,
+    then this docs-truth commit. Gate: build exit 0; full suite 351 passed / 5641 assertions exit 0 (baseline 348/5601; +3/+40); composer audit exit 0; npm audit 0; pint --test exit 0;
+    RouteInventoryTest 4/1575; bakas_test restored 18/28/27 appender 0 (migrations 27);
+    boundary Msg 229. Evidence: `e3-benchmark-*.txt`, `e3-restore-drill.txt`, pre/post-fix
+    test logs in `C:\laragon\tmp\bakas-e-series-evidence\`. Merge-readiness reported with
+    dev bakas sync plan; no merge/push/sync.
+    - Deferred: P0-02 human-blocked; manual screen-reader/UAT; [OPEN] policy gates
+      untouched; coverage percentage from first CI run at merge/push.

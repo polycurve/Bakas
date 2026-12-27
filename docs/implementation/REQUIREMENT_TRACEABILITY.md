@@ -28,8 +28,8 @@ handling and tests work together (implementation prompt §6, Stage 10).
 | FR-16 | Public slip verification | Public Verification | grade_slips (hash only) | Disclosure/rate-limit tests | Implemented (SEAIT/Privacy approval pending — Stage 8) |
 | FR-17 | Grade concerns | Concern Ticketing | grade_concern_tickets | Ownership/no-grade-mutation tests | Implemented (Stage 8) |
 | FR-18 | Deadlines / INC-DR tracker | Deadline and Incomplete Mark Tracker | class_sections, grade_entries | No-invented-INC-policy tests | Implemented alert-only (Stage 10 addendum; no INC completion policy invented) |
-| FR-19 | Ledger verification + reconciliation | Integrity Ledger | grade_ledger, ledger_head | Chain/current-state mismatch tests | Implemented (Stage 9) |
-| FR-20 | Audit events + restore evidence | Security Monitoring and Recovery | audit_logs | Read-only audit + restore drill | Implemented (restore drill local — Stage 9/10) |
+| FR-19 | Ledger verification + reconciliation | Integrity Ledger | grade_ledger, ledger_head | Chain/current-state mismatch tests | Implemented (100k-event scale bench + batched reconciliation, Batch E-3.1) |
+| FR-20 | Audit events + restore evidence | Security Monitoring and Recovery | audit_logs | Read-only audit + restore drill | Implemented (native backup/drop/restore drill re-tested Batch E-3.4; see DEPLOYMENT_CHECKLIST.md) |
 
 ## Non-functional requirements
 
@@ -502,3 +502,13 @@ implemented (not available on this machine; not wired). Other remaining items un
 - E-2.4 (`a8bc0d8`): narrow-width wrap for long evidence references (axe 390px fix).
 - Tests: `EvidenceQuarantineE2Test` 5 + `SlipPdfCompletenessE2Test` 3 + `NotificationsE2Test` 4 = 12 tests (pre-fix logs retained); stale quarantined-download expectations updated in EvidenceUpload/EndToEnd tests. Gate: build exit 0; full suite **348 passed / 5601 assertions** exit 0 (baseline 336/5210; +12/+391); composer audit exit 0; npm audit 0; pint --test exit 0; RouteInventoryTest 4/1575; bakas_test restored 18/28/27 appender 0 (migrations 27); boundary Msg 229. 14 axe audits all 0/0; before/after screenshots 7 pages x1280/390 + slip renders + interaction log in `C:\laragon\tmp\bakas-e-series-evidence\`. No merge/push; dev `bakas` untouched.
 - Deferred: E-3 not started; P0-02 human-blocked; manual screen-reader/UAT; [OPEN] policy gates untouched.
+
+## Addendum 13 - E-Series Batch E-3 Scale, Coverage, Docs, Deployment Readiness (2026-12-26, branch e-series)
+
+- E-3.1 (`f7669ef`): LedgerVerifier scale fixes — batched latest-event reconciliation, scope-indexed slip-status derivation, chunked scope loads, verifyChain timestamp fast path + 1000-row chunks. 100,003-event disposable benchmark: verify 31.6s -> 18.0s, reconcile 21.886s -> 0.514s (non-gating; script/logs in evidence dir). Characterization tests `LedgerReconcileScaleE3Test` green before and after.
+- E-3.2 (`fd94c5c`): parallel grade-sheet submissions concurrency proof (4 processes) added to `ConcurrencyTest`; existing parallel slip issuance + ledger-append serialization proofs retained.
+- E-3.3 (`84e00ac`): CI coverage via pcov — text summary + clover artifact upload, no threshold. Exact diff in commit/ci.yml; percentage is reported by the first merge/push CI run (not claimed locally; no local coverage driver).
+- E-3.4 (`2433c5e`): `DEPLOYMENT_CHECKLIST.md` (prod env/secrets/scanner duty/key rotation/grant gate 27), sqlsrv consistently 5.14.0 (CI + local verified), tested backup -> drop -> restore -> ledger-verify drill on bakas_test.
+- E-3.5 (this commit): docs truth final pass — README/status/traceability current through E-1/E-2/E-3 (351 tests, 28 procedures, 27 grants, notifications/evidence/slip features), historical dated sections superseded where noted, P0-02/UAT/[OPEN] still open.
+- Gate: build exit 0; full suite **351 passed / 5641 assertions** exit 0 (baseline 348/5601; +3/+40); composer audit exit 0; npm audit 0; pint --test exit 0; RouteInventoryTest 4/1575; bakas_test restored 18/28/27 appender 0 (migrations 27); boundary Msg 229. Merge-readiness + dev bakas sync plan reported; no merge/push/sync.
+- Deferred: P0-02 human-blocked; manual screen-reader/UAT; [OPEN] policy gates untouched; coverage percentage pending first CI run.

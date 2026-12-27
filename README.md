@@ -28,7 +28,10 @@ and security guidance.*
 - **Attested submission** — submitting a grade sheet locks it, requires a signed attestation,
   and confirms identity with a fresh one-time code. Submitted grades cannot be edited directly.
 - **Corrections with approvals** — to fix a submitted grade, the instructor files a justified
-  request with supporting evidence (an uploaded private file or a recorded reference). The
+  request with supporting evidence (an uploaded private file or a recorded reference).
+  Uploaded evidence is malware-scanned when a scanner is configured; otherwise it is
+  quarantined as unscanned (downloads blocked) until a clean scan or a reasoned,
+  audited Registrar override. The
   Program Head recommends, the College Dean approves before the deadline, or the VPAA decides
   after it. The Registrar then applies the approved change. The same person can never request,
   recommend, and approve their own change. Approval queues link to a review screen; rows for
@@ -41,7 +44,9 @@ and security guidance.*
 - **Grade concerns** — students raise queries tied to their own enrollment; authorized staff
   respond. Resolving a concern never changes a grade by itself.
 - **Signed grade slips with public verification** — the Registrar issues a PDF grade slip with
-  a QR code and a random verification link. The public verification page shows only
+  a QR code and a random verification link. Issued and re-downloaded slips carry a status
+  watermark (VALID/SUPERSEDED/REVOKED + slip number) and a completeness statement (subject
+  count, term, verify URL). The public verification page shows only
   *Valid*, *Superseded*, *Revoked*, or *Invalid* — never names, student numbers, or grades —
   and can optionally compare lines printed on a paper slip (match / no match).
 
@@ -52,6 +57,11 @@ and security guidance.*
   applied corrections, and slip events. Staff can verify the chain and reconcile it against
   current grades; mismatches are reported as evidence for investigation, never silently
   repaired. Auditors get read-only, redacted security-event views.
+- **Notifications** — a topbar bell and notification list surface pending decisions,
+  submissions, correction outcomes, slip events, and concern updates for the signed-in
+  role scope, derived from the audit/ledger record with a per-user last-seen marker.
+  Notification text never contains student identity details or grade values. Optional
+  queued email mirrors are off by default.
 - **Account security** — passwords are at least 15 characters and hashed with Argon2id
   (existing bcrypt hashes verify and upgrade on next login); staff must use two-factor
   authentication, students may opt in, recovery codes are single-use, sensitive actions (such
@@ -98,14 +108,17 @@ and security guidance.*
 - **Least privilege:** the application database account can read records and call approved
   operations, but cannot directly rewrite grade tables.
 - **Evidence handled safely:** uploaded supporting documents are stored privately outside the
-  webroot, hash-checked on download, and malware-scannable when configured.
+  webroot, hash-checked on download, malware-scanned when a scanner is configured, and
+  quarantined as unscanned (download-blocked) until scanned clean or Registrar-overridden
+  with a recorded reason.
 
 ## Technology
 
 Laravel 13 (PHP 8.4) on Apache/Laragon, Microsoft SQL Server, and a responsive Blade
 user interface following the institutional design system in [DESIGN.md](DESIGN.md).
 Styles and shared browser behaviour are built through Vite into `public/build` from
-`resources/css/app.css` and `resources/js/app.js` (hand-written CSS; system fonts only).
+`resources/css/app.css` and `resources/js/app.js` (hand-written CSS; self-hosted Inter /
+Inter Tight fonts, no external requests).
 Grade slips are generated as PDF with QR codes. See the setup guide for full requirements.
 
 ## Getting started
@@ -132,14 +145,18 @@ seeder and walkthrough in [docs/implementation/DEMO_RUNBOOK.md](docs/implementat
 | [docs/implementation/HUMAN_TESTING_GUIDE.md](docs/implementation/HUMAN_TESTING_GUIDE.md) | Step-by-step guide for the remaining human-run verifications (authenticator, screen reader, UAT, policy decisions) |
 | [docs/implementation/VISUAL_VERIFICATION.md](docs/implementation/VISUAL_VERIFICATION.md) | Browser, accessibility, and PDF/QR verification records |
 | [docs/implementation/DEMO_RUNBOOK.md](docs/implementation/DEMO_RUNBOOK.md) | Guarded synthetic demo seeder, accounts, walkthrough, slip verification, tamper demo |
+| [docs/implementation/DEPLOYMENT_CHECKLIST.md](docs/implementation/DEPLOYMENT_CHECKLIST.md) | Production deployment checklist, secrets guidance, backup/restore runbook (tested drill) |
 | [docs/implementation/AUTHORIZATION.md](docs/implementation/AUTHORIZATION.md) | Policy layer and documented authorization enforcement matrix |
 
 ## Project status
 
 BAKAS is a **working prototype using synthetic data only**. The full grade lifecycle —
 structure, gradebook, attested submission, corrections, student portal, slips with public
-verification, ledger verification, and audit views — is implemented and covered by an
-automated test suite (`php artisan test --compact`: 304 tests / 4083 assertions, SQL Server).
+verification, ledger verification, audit views, evidence quarantine/scan handling, and the
+notification center — is implemented on the `e-series` branch (E-1/E-2/E-3, pending merge
+approval) and covered by an automated test suite (`php artisan test --compact`: 351 tests / 5641 assertions, SQL Server;
+18 tables, 28 procedures, 27 application grants). CI additionally reports PHP coverage via
+pcov (text + artifact, no threshold gate) from the merge run onward.
 It is **not production-ready or certified**: several institutional policy decisions remain
 open (for example grade-rounding confirmation, incomplete-mark rules, and approval for public
 slip disclosure), and human testing with a real authenticator and screen reader is still
