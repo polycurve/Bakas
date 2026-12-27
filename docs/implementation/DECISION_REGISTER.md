@@ -763,3 +763,23 @@ Nothing below is resolved by this document; implementation must keep gated items
     ×1280/390, interaction log in `C:\laragon\tmp\bakas-e-series-evidence\`. No merge/push.
     - Deferred: E-2/E-3 not started; P0-02 human-blocked; manual screen-reader/UAT;
       [OPEN] policy gates untouched; no dev bakas sync.
+
+68. **[IN PROGRESS 2026-12-26] E-Series Batch E-2 Evidence, Slips, Notifications
+    (branch `e-series` from `56fe15c`).** Local only; dev `bakas` untouched; 18-table cap
+    preserved (2 nullable columns, 2 migrations total 27; procedures 28 / grants 27).
+    Commits: `b516044` E-2.1 evidence quarantine (UNSCANNED default, 423 download guard,
+    Registrar rescan/reasoned override audited, never claims scanned), `23b610f` E-2.2 slip
+    PDF watermark (VALID/SUPERSEDED/REVOKED + SLIP #n) + completeness statement + encrypted
+    token ciphertext column so re-downloads include verify URL/QR (raw token never stored),
+    `c4eeba6` E-2.3 notification center (derived from audit/ledger/approvals, last-seen marker
+    column + usp_MarkNotificationsRead, topbar bell/list/mark-read, queued email default off),
+    `a8bc0d8` E-2.4 narrow-width evidence-reference wrap. Tests: 12 new (EvidenceQuarantineE2Test
+    5, SlipPdfCompletenessE2Test 3, NotificationsE2Test 4; pre-fix evidence logs in
+    `C:\laragon\tmp\bakas-e-series-evidence\`). Gate: build exit 0; full suite 348 passed /
+    5601 assertions exit 0 (baseline 336/5210; +12/+391); composer audit exit 0; npm audit 0;
+    pint --test exit 0; RouteInventoryTest 4/1575; bakas_test restored 18/28/27 appender 0
+    (migrations 27); boundary Msg 229. Evidence: before/after screenshots 7 pages x1280/390,
+    slip PDF renders 3 states, 14 axe audits all 0/0, interaction log. No merge/push.
+    - Deferred: E-3 not started; P0-02 human-blocked; manual screen-reader/UAT;
+      [OPEN] policy gates untouched; production scanner configuration remains operator duty;
+      no dev bakas sync.

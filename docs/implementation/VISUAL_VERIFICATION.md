@@ -381,3 +381,30 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
   pre-implementation); stale verifier fixture seait corrected from 1.5 to recomputed 1.8.
   Not in E-1: evidence scanning/slips/notifications (E-2), load/coverage/docs/deploy (E-3);
   P0-02 and `[OPEN]` gates remain open.
+
+## Addendum 12 (2026-12-26) — E-Series Batch E-2 (Evidence, Slips, Notifications)
+
+- Branch `e-series` continues from `56fe15c`; local only, no merge/push; dev `bakas`
+  untouched. 18-table cap preserved (2 columns added: `grade_slips.verification_token_ciphertext`,
+  `users.notifications_last_seen_at_utc`; 28 procedures / 27 EXECUTE grants / 27 migrations
+  in bakas_test). Evidence directory: `C:\laragon\tmp\bakas-e-series-evidence\`.
+- Before/after screenshots at 1280×900 and 390×844 in `e2-before/` and `e2-after/`:
+  evidence review (Registrar + Program Head), evidence upload gradebook (correction form
+  opened), notifications topbar/list (Program Head + Student), plus slip PDF renders
+  (`e2-before/images/` vs `e2-after/images/`, VALID/SUPERSEDED/REVOKED at 150dpi and 46dpi;
+  after renders show watermark banner, Completeness box with subject count/term/verify URL,
+  slip number and QR on re-download).
+- Accessibility: axe-core 4.12.1 audited 7 changed pages at 1280 and 390 (**14 audit JSON
+  files, all 0 violations / 0 incomplete**). First pass found 1 violation + 1 incomplete at
+  390px (long `ev1:` reference overflowed the card); fixed with `overflow-wrap: anywhere`
+  (`a8bc0d8`) and re-audited clean.
+- Interaction verification (`e2-interactions/interactions-log.txt` + screenshots): Program
+  Head bell shows "1 unread", list shows the masked pending-decision item with no student
+  name/number, Mark all as read persists (bell count clears, item remains listed as read);
+  Registrar override flow (reason + confirm dialog) records the override visibly and unlocks
+  the download link for the Program Head (masked view unchanged).
+- Tests: `EvidenceQuarantineE2Test` 5 (pre-fix 1 passed / 4 failed), `SlipPdfCompletenessE2Test`
+  3 (pre-fix 0 passed / 3 failed), `NotificationsE2Test` 4 (pre-fix 4 errors, service missing);
+  stale download expectations in `EvidenceUploadTest`/`EndToEndWorkflowTest` updated for
+  quarantine + override. Not in E-2: load/coverage/docs/deploy (E-3); P0-02 and `[OPEN]`
+  gates remain open.

@@ -91,7 +91,9 @@ Date: 2026-12-25. Companion to `FINAL_HANDOVER.md` and `SETUP_GUIDE.md`. Routes 
   selectors → `POST /registrar/slips`) or `POST /registrar/students/{student}/terms/{term}/slips`
   (both stream a PDF with QR + verification link once); revoke `POST /registrar/slips/{slip}/revoke`
   (reason + passkey step-up marker `registrar.revoke_slip`); re-download PDF at
-  `/registrar/slips/{slip}/pdf` (no QR/verify link on re-download).
+  `/registrar/slips/{slip}/pdf` (Batch E-2.2: re-downloads carry the status
+  watermark, completeness statement and verify URL/QR recovered from the
+  encrypted token; snapshot is verified before rendering).
 - Ledger verify: `/registrar/ledger/verify` — chain validity + current-grade reconciliation
   (read-only; never auto-repairs).
 - Evidence: can download change-request evidence (sha256-verified) at

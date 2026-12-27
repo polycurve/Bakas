@@ -230,8 +230,9 @@ never as the sole boundary of an interactive control.
   keyboard shortcut; lists navigation/actions filtered server-side by role
   (`NavigationCatalog::paletteCommands`), filters client-side as you type, supports
   ArrowDown/ArrowUp, Enter activation, Escape close and Tab focus trapping, and restores
-  focus on close. No bell/notification placeholder is rendered because no notification
-  feature exists yet.
+  focus on close. The topbar also carries the notification bell (Batch E-2):
+  a 44px link with unread-count badge (`data-notification-bell`,
+  `data-notification-count`) derived from audit/ledger events.
 - **Mobile (<768px):** the sidebar becomes a left drawer (`min(288px, 86vw)`) with a
   dimmed overlay, opened from the topbar menu button (44px), closed by overlay click,
   Escape or following a link; JS traps focus inside the open drawer and restores focus to
@@ -288,6 +289,20 @@ never as the sole boundary of an interactive control.
   section is locked: the gradebook shows a submitted-and-locked banner
   (`data-section-locked`), hides autosave/draft controls, and 422 autosave errors surface
   the server message inline + in the autosave indicator/toast.
+- **Evidence scanning panel (Batch E-2):** upload form notes quarantine semantics;
+  review Evidence panel shows scan state (`data-evidence-scan-state` clean/unscanned
+  badge), a locked download banner while unscanned, Registrar-only rescan and
+  reasoned audited override forms (confirm dialog). Downloads stay server-blocked
+  (423) until CLEAN or override; never claims scanned when it was not.
+- **Slip PDF completeness (Batch E-2):** issued and re-downloaded PDFs carry a
+  status watermark/banner (VALID/SUPERSEDED/REVOKED + SLIP #n) and a Completeness
+  statement (subject count, term, slip number, verify URL + QR). Re-downloads
+  recover the verify URL from the encrypted token; raw token never stored plaintext.
+- **Notification center (Batch E-2):** topbar bell with unread count, list page with
+  per-item icon/title/detail/time/Open link and Mark all as read; items derived from
+  audit/ledger events against a per-user last-seen marker (no new table). Text has
+  no student identity or grade values. Queued email mirrors behind
+  `BAKAS_NOTIFICATIONS_EMAIL_ENABLED` (default off).
 - **Queue/review polish:** review screen has an Evidence panel (reference, guarded
   download link for `ev1:` uploads, privacy note), clearer decision guidance; Program
   Head masking and unassigned-approver labelling unchanged.
