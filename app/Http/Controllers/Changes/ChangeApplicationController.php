@@ -96,12 +96,6 @@ class ChangeApplicationController extends Controller
 
         $this->stepUp->consume($request, $action, $changeRequest);
 
-        $head = DB::selectOne('SELECT last_sequence, last_hash FROM dbo.ledger_head WHERE head_id = 1');
-        $sequence = ((int) ($head->last_sequence ?? 0)) + 1;
-        $previousHash = is_string($head->last_hash ?? null) && strlen((string) $head->last_hash) === 32
-            ? (string) $head->last_hash
-            : LedgerCrypto::ZERO_HASH;
-
         $keyVersion = $this->crypto->activeKeyVersion();
         $now = Carbon::now('UTC');
         $envelopeTimestamp = $now->format('Y-m-d\TH:i:s.u\Z');
@@ -128,67 +122,75 @@ class ChangeApplicationController extends Controller
             'seait_grade' => $row->proposed_grade !== null ? (string) $row->proposed_grade : null,
         ];
 
-        $envelope = [
-            'schema_version' => LedgerCrypto::SCHEMA_VERSION,
-            'sequence_no' => $sequence,
-            'event_id' => $eventId,
-            'event_type' => 'GRADE_CHANGE_APPLIED',
-            'aggregate_type' => 'grade_entry',
-            'aggregate_id' => (int) $row->grade_entry_id,
-            'actor_user_id' => (int) $request->user()->user_id,
-            'recorded_at_utc' => $envelopeTimestamp,
-            'key_version' => $keyVersion,
-            'payload' => $payload,
-        ];
-
-        $canonicalBytes = CanonicalJson::encode($envelope);
-        $entryHash = $this->crypto->entryHash($keyVersion, $previousHash, $canonicalBytes);
-        $contentHashHex = '0x'.bin2hex($this->crypto->contentHash(CanonicalJson::encode($payload)));
-
-        // If a currently VALID slip exists for this student+term, applying
-        // supersedes it: pre-build its SLIP_SUPERSEDED envelope chained
-        // directly after the GRADE_CHANGE_APPLIED event (same transaction).
-        $validSlip = DB::table('grade_slips')
-            ->where('student_user_id', $row->student_user_id)
-            ->where('term_id', $row->term_id)
-            ->where('slip_status', 'VALID')
-            ->first(['grade_slip_id']);
-
-        $supersedeEventId = null;
-        $supersedeCanonicalBytesHex = null;
-        $supersedeEntryHashHex = null;
-        $supersedeKeyVersion = null;
-        $supersedeExpectedPreviousSequence = null;
-
-        if ($validSlip !== null) {
-            $supersedeEnvelope = [
-                'schema_version' => LedgerCrypto::SCHEMA_VERSION,
-                'sequence_no' => $sequence + 1,
-                'event_id' => (string) Str::uuid(),
-                'event_type' => 'SLIP_SUPERSEDED',
-                'aggregate_type' => 'grade_slip',
-                'aggregate_id' => (int) $validSlip->grade_slip_id,
-                'actor_user_id' => (int) $request->user()->user_id,
-                'recorded_at_utc' => $envelopeTimestamp,
-                'key_version' => $keyVersion,
-                'payload' => [
-                    'grade_slip_id' => (int) $validSlip->grade_slip_id,
-                    'reason' => 'GRADE_CHANGE_APPLIED',
-                    'change_request_id' => $changeRequest,
-                    'grade_entry_id' => (int) $row->grade_entry_id,
-                ],
-            ];
-
-            $supersedeBytes = CanonicalJson::encode($supersedeEnvelope);
-            $supersedeEventId = $supersedeEnvelope['event_id'];
-            $supersedeCanonicalBytesHex = '0x'.bin2hex($supersedeBytes);
-            $supersedeEntryHashHex = '0x'.bin2hex($this->crypto->entryHash($keyVersion, $entryHash, $supersedeBytes));
-            $supersedeKeyVersion = $keyVersion;
-            $supersedeExpectedPreviousSequence = $sequence;
-        }
-
         try {
-            DB::transaction(function () use ($request, $changeRequest, $eventId, $dbTimestamp, $canonicalBytes, $entryHash, $keyVersion, $sequence, $contentHashHex, $supersedeEventId, $supersedeCanonicalBytesHex, $supersedeEntryHashHex, $supersedeKeyVersion, $supersedeExpectedPreviousSequence): void {
+            DB::transaction(function () use ($request, $changeRequest, $row, $payload, $keyVersion, $envelopeTimestamp, $dbTimestamp, $eventId): void {
+                // Lock ledger_head BEFORE building signed envelopes, so
+                // sequence_no and previous-hash are read under the append lock.
+                $head = DB::selectOne('SELECT last_sequence, last_hash FROM dbo.ledger_head WITH (UPDLOCK, HOLDLOCK) WHERE head_id = 1');
+                $sequence = ((int) ($head->last_sequence ?? 0)) + 1;
+                $previousHash = is_string($head->last_hash ?? null) && strlen((string) $head->last_hash) === 32
+                    ? (string) $head->last_hash
+                    : LedgerCrypto::ZERO_HASH;
+
+                $envelope = [
+                    'schema_version' => LedgerCrypto::SCHEMA_VERSION,
+                    'sequence_no' => $sequence,
+                    'event_id' => $eventId,
+                    'event_type' => 'GRADE_CHANGE_APPLIED',
+                    'aggregate_type' => 'grade_entry',
+                    'aggregate_id' => (int) $row->grade_entry_id,
+                    'actor_user_id' => (int) $request->user()->user_id,
+                    'recorded_at_utc' => $envelopeTimestamp,
+                    'key_version' => $keyVersion,
+                    'payload' => $payload,
+                ];
+
+                $canonicalBytes = CanonicalJson::encode($envelope);
+                $entryHash = $this->crypto->entryHash($keyVersion, $previousHash, $canonicalBytes);
+                $contentHashHex = '0x'.bin2hex($this->crypto->contentHash(CanonicalJson::encode($payload)));
+
+                // If a currently VALID slip exists for this student+term, applying
+                // supersedes it: pre-build its SLIP_SUPERSEDED envelope chained
+                // directly after the GRADE_CHANGE_APPLIED event (same transaction).
+                $validSlip = DB::table('grade_slips')
+                    ->where('student_user_id', $row->student_user_id)
+                    ->where('term_id', $row->term_id)
+                    ->where('slip_status', 'VALID')
+                    ->first(['grade_slip_id']);
+
+                $supersedeEventId = null;
+                $supersedeCanonicalBytesHex = null;
+                $supersedeEntryHashHex = null;
+                $supersedeKeyVersion = null;
+                $supersedeExpectedPreviousSequence = null;
+
+                if ($validSlip !== null) {
+                    $supersedeEnvelope = [
+                        'schema_version' => LedgerCrypto::SCHEMA_VERSION,
+                        'sequence_no' => $sequence + 1,
+                        'event_id' => (string) Str::uuid(),
+                        'event_type' => 'SLIP_SUPERSEDED',
+                        'aggregate_type' => 'grade_slip',
+                        'aggregate_id' => (int) $validSlip->grade_slip_id,
+                        'actor_user_id' => (int) $request->user()->user_id,
+                        'recorded_at_utc' => $envelopeTimestamp,
+                        'key_version' => $keyVersion,
+                        'payload' => [
+                            'grade_slip_id' => (int) $validSlip->grade_slip_id,
+                            'reason' => 'GRADE_CHANGE_APPLIED',
+                            'change_request_id' => $changeRequest,
+                            'grade_entry_id' => (int) $row->grade_entry_id,
+                        ],
+                    ];
+
+                    $supersedeBytes = CanonicalJson::encode($supersedeEnvelope);
+                    $supersedeEventId = $supersedeEnvelope['event_id'];
+                    $supersedeCanonicalBytesHex = '0x'.bin2hex($supersedeBytes);
+                    $supersedeEntryHashHex = '0x'.bin2hex($this->crypto->entryHash($keyVersion, $entryHash, $supersedeBytes));
+                    $supersedeKeyVersion = $keyVersion;
+                    $supersedeExpectedPreviousSequence = $sequence;
+                }
+
                 DB::select(
                     'DECLARE @seq BIGINT, @sseq BIGINT;
                      EXEC dbo.usp_ApplyApprovedGradeChange

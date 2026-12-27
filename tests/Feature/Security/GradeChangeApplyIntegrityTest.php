@@ -4,10 +4,13 @@ namespace Tests\Feature\Security;
 
 use App\Models\User;
 use App\Support\Auth\PasskeyStepUp;
+use App\Support\Ledger\CanonicalJson;
+use App\Support\Ledger\LedgerCrypto;
 use App\Support\Ledger\LedgerVerifier;
 use App\Support\Slips\SlipService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -324,12 +327,57 @@ class GradeChangeApplyIntegrityTest extends TestCase
 
         try {
             DB::transaction(function () use ($ctx, $requestId, $issued): void {
-                $head = (int) DB::table('ledger_head')->where('head_id', 1)->value('last_sequence');
+                $headRow = DB::table('ledger_head')->where('head_id', 1)->first(['last_sequence', 'last_hash']);
+                $head = (int) $headRow->last_sequence;
+
+                // Well-formed chained envelopes (the appender now rejects
+                // dummy bytes, so the forced rollback below must happen after
+                // real writes, exactly as in production apply).
+                $crypto = app(LedgerCrypto::class);
+                $previousHash = is_string($headRow->last_hash ?? null) && strlen((string) $headRow->last_hash) === 32
+                    ? (string) $headRow->last_hash
+                    : LedgerCrypto::ZERO_HASH;
+                $now = Carbon::now('UTC');
+                $appliedEventId = (string) Str::uuid();
+                $appliedEnvelope = [
+                    'schema_version' => LedgerCrypto::SCHEMA_VERSION,
+                    'sequence_no' => $head + 1,
+                    'event_id' => $appliedEventId,
+                    'event_type' => 'GRADE_CHANGE_APPLIED',
+                    'aggregate_type' => 'grade_entry',
+                    'aggregate_id' => $ctx['entryId'],
+                    'actor_user_id' => (int) $ctx['registrar']->user_id,
+                    'recorded_at_utc' => $now->format('Y-m-d\TH:i:s.u\Z'),
+                    'key_version' => 'v1',
+                    'payload' => ['grade_entry_id' => $ctx['entryId']],
+                ];
+                $appliedBytes = CanonicalJson::encode($appliedEnvelope);
+                $appliedHash = $crypto->entryHash('v1', $previousHash, $appliedBytes);
+
+                $supersedeEventId = (string) Str::uuid();
+                $supersedeEnvelope = [
+                    'schema_version' => LedgerCrypto::SCHEMA_VERSION,
+                    'sequence_no' => $head + 2,
+                    'event_id' => $supersedeEventId,
+                    'event_type' => 'SLIP_SUPERSEDED',
+                    'aggregate_type' => 'grade_slip',
+                    'aggregate_id' => $issued['slip_id'],
+                    'actor_user_id' => (int) $ctx['registrar']->user_id,
+                    'recorded_at_utc' => $now->format('Y-m-d\TH:i:s.u\Z'),
+                    'key_version' => 'v1',
+                    'payload' => ['grade_slip_id' => $issued['slip_id']],
+                ];
+                $supersedeBytes = CanonicalJson::encode($supersedeEnvelope);
+                $supersedeHash = $crypto->entryHash('v1', $appliedHash, $supersedeBytes);
+
                 $this->applyDirectly($ctx, $requestId, [
-                    9 => (string) Str::uuid(),
+                    2 => $appliedEventId,
+                    4 => '0x'.bin2hex($appliedBytes),
+                    5 => '0x'.bin2hex($appliedHash),
+                    9 => $supersedeEventId,
                     10 => now('UTC')->format('Y-m-d H:i:s'),
-                    11 => '0x7B7D',
-                    12 => '0x'.str_repeat('bb', 32),
+                    11 => '0x'.bin2hex($supersedeBytes),
+                    12 => '0x'.bin2hex($supersedeHash),
                     13 => 'v1',
                     14 => $head + 1,
                 ]);

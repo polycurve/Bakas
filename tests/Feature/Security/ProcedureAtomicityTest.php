@@ -3,8 +3,11 @@
 namespace Tests\Feature\Security;
 
 use App\Models\User;
+use App\Support\Ledger\CanonicalJson;
+use App\Support\Ledger\LedgerCrypto;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -317,11 +320,48 @@ class ProcedureAtomicityTest extends TestCase
 
         try {
             DB::transaction(function () use ($ctx, $requestId, $slipId): void {
+                // Well-formed chained envelopes: usp_AppendLedgerEvent now
+                // rejects dummy bytes, so real writes must happen before the
+                // forced rollback below (the point of this test).
+                $crypto = app(LedgerCrypto::class);
+                $now = Carbon::now('UTC');
+                $appliedEventId = (string) Str::uuid();
+                $appliedEnvelope = [
+                    'schema_version' => LedgerCrypto::SCHEMA_VERSION,
+                    'sequence_no' => 1,
+                    'event_id' => $appliedEventId,
+                    'event_type' => 'GRADE_CHANGE_APPLIED',
+                    'aggregate_type' => 'grade_entry',
+                    'aggregate_id' => $ctx['entryId'],
+                    'actor_user_id' => (int) $ctx['registrar']->user_id,
+                    'recorded_at_utc' => $now->format('Y-m-d\TH:i:s.u\Z'),
+                    'key_version' => 'v1',
+                    'payload' => ['grade_entry_id' => $ctx['entryId']],
+                ];
+                $appliedBytes = CanonicalJson::encode($appliedEnvelope);
+                $appliedHash = $crypto->entryHash('v1', LedgerCrypto::ZERO_HASH, $appliedBytes);
+
+                $supersedeEventId = (string) Str::uuid();
+                $supersedeEnvelope = [
+                    'schema_version' => LedgerCrypto::SCHEMA_VERSION,
+                    'sequence_no' => 2,
+                    'event_id' => $supersedeEventId,
+                    'event_type' => 'SLIP_SUPERSEDED',
+                    'aggregate_type' => 'grade_slip',
+                    'aggregate_id' => $slipId,
+                    'actor_user_id' => (int) $ctx['registrar']->user_id,
+                    'recorded_at_utc' => $now->format('Y-m-d\TH:i:s.u\Z'),
+                    'key_version' => 'v1',
+                    'payload' => ['grade_slip_id' => $slipId],
+                ];
+                $supersedeBytes = CanonicalJson::encode($supersedeEnvelope);
+                $supersedeHash = $crypto->entryHash('v1', $appliedHash, $supersedeBytes);
+
                 DB::select(
                     'DECLARE @seq BIGINT, @sseq BIGINT;
                      EXEC dbo.usp_ApplyApprovedGradeChange @actor_user_id = ?, @change_request_id = ?, @event_id = ?, @recorded_at_utc = ?, @canonical_event_bytes_hex = ?, @entry_hash_hex = ?, @key_version = ?, @expected_previous_sequence = ?, @grade_content_hash_hex = ?, @supersede_event_id = ?, @supersede_recorded_at_utc = ?, @supersede_canonical_event_bytes_hex = ?, @supersede_entry_hash_hex = ?, @supersede_key_version = ?, @supersede_expected_previous_sequence = ?, @sequence_no = @seq OUTPUT, @supersede_sequence_no = @sseq OUTPUT;
                      SELECT @seq AS sequence_no;',
-                    [$ctx['registrar']->user_id, $requestId, (string) Str::uuid(), now('UTC')->format('Y-m-d H:i:s'), '0x7B7D', '0x'.str_repeat('aa', 32), 'v1', 0, '0x'.str_repeat('ee', 32), (string) Str::uuid(), now('UTC')->format('Y-m-d H:i:s'), '0x7B7D', '0x'.str_repeat('bb', 32), 'v1', 1]
+                    [$ctx['registrar']->user_id, $requestId, $appliedEventId, $now->format('Y-m-d H:i:s'), '0x'.bin2hex($appliedBytes), '0x'.bin2hex($appliedHash), 'v1', 0, '0x'.str_repeat('ee', 32), $supersedeEventId, $now->format('Y-m-d H:i:s'), '0x'.bin2hex($supersedeBytes), '0x'.bin2hex($supersedeHash), 'v1', 1]
                 );
 
                 // First writes happened inside the transaction.

@@ -102,7 +102,7 @@ class SlipService
                 // whose token was never delivered.
                 $pdf = $this->renderPdf($snapshot, route('slips.verify.show', ['token' => $token]), $nextSlipId, 'VALID');
 
-                $head = DB::selectOne('SELECT last_sequence, last_hash FROM dbo.ledger_head WHERE head_id = 1');
+                $head = DB::selectOne('SELECT last_sequence, last_hash FROM dbo.ledger_head WITH (UPDLOCK, HOLDLOCK) WHERE head_id = 1');
                 $sequence = ((int) ($head->last_sequence ?? 0)) + 1;
                 $previousHash = is_string($head->last_hash ?? null) && strlen((string) $head->last_hash) === 32
                     ? (string) $head->last_hash
@@ -197,7 +197,7 @@ class SlipService
 
         try {
             DB::transaction(function () use ($registrar, $slipId, $reason, $envelopeTimestamp, $dbTimestamp, $keyVersion): void {
-                $head = DB::selectOne('SELECT last_sequence, last_hash FROM dbo.ledger_head WHERE head_id = 1');
+                $head = DB::selectOne('SELECT last_sequence, last_hash FROM dbo.ledger_head WITH (UPDLOCK, HOLDLOCK) WHERE head_id = 1');
                 $sequence = ((int) ($head->last_sequence ?? 0)) + 1;
                 $previousHash = is_string($head->last_hash ?? null) && strlen((string) $head->last_hash) === 32
                     ? (string) $head->last_hash

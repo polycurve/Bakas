@@ -292,10 +292,10 @@ class ChangeQueueController extends Controller
         // usp_RecordGradeChangeDecision appends it via the ownership chain,
         // mirroring usp_ApplyApprovedGradeChange. RECOMMEND/REJECT append
         // nothing (decisions still recorded in grade_change_approvals).
-        $ledgerEvent = null;
+        $approvalRow = null;
 
         if ($validated['decision'] === 'APPROVE') {
-            $row = DB::table('grade_change_requests as r')
+            $approvalRow = DB::table('grade_change_requests as r')
                 ->join('grade_entries as ge', 'ge.grade_entry_id', '=', 'r.grade_entry_id')
                 ->join('enrollments as e', 'e.enrollment_id', '=', 'ge.enrollment_id')
                 ->where('r.change_request_id', $changeRequest)
@@ -309,58 +309,65 @@ class ChangeQueueController extends Controller
                     'e.enrollment_id',
                 ]);
 
-            abort_if($row === null, 404);
-
-            $head = DB::selectOne('SELECT last_sequence, last_hash FROM dbo.ledger_head WHERE head_id = 1');
-            $sequence = ((int) ($head->last_sequence ?? 0)) + 1;
-            $previousHash = is_string($head->last_hash ?? null) && strlen((string) $head->last_hash) === 32
-                ? (string) $head->last_hash
-                : LedgerCrypto::ZERO_HASH;
-
-            $keyVersion = $this->crypto->activeKeyVersion();
-            $now = Carbon::now('UTC');
-
-            $payload = [
-                'change_request_id' => $changeRequest,
-                'grade_entry_id' => (int) $row->grade_entry_id,
-                'enrollment_id' => (int) $row->enrollment_id,
-                'decision' => 'APPROVE',
-                'approver_role_code' => (string) $user->role_code,
-                'mark_type' => (string) $row->proposed_mark_type,
-                'percentage_raw' => $row->proposed_percentage_raw !== null ? (string) $row->proposed_percentage_raw : null,
-                'percentage_normalized' => $row->proposed_percentage_normalized !== null ? (string) $row->proposed_percentage_normalized : null,
-                'seait_grade' => $row->proposed_grade !== null ? (string) $row->proposed_grade : null,
-                'entry_state' => (string) $row->entry_state,
-            ];
-
-            $envelope = [
-                'schema_version' => LedgerCrypto::SCHEMA_VERSION,
-                'sequence_no' => $sequence,
-                'event_id' => (string) Str::uuid(),
-                'event_type' => 'GRADE_CHANGE_APPROVED',
-                'aggregate_type' => 'grade_entry',
-                'aggregate_id' => (int) $row->grade_entry_id,
-                'actor_user_id' => (int) $user->user_id,
-                'recorded_at_utc' => $now->format('Y-m-d\TH:i:s.u\Z'),
-                'key_version' => $keyVersion,
-                'payload' => $payload,
-            ];
-
-            $canonicalBytes = CanonicalJson::encode($envelope);
-
-            $ledgerEvent = [
-                'event_id' => $envelope['event_id'],
-                'recorded_at_db' => $now->format('Y-m-d H:i:s.u'),
-                'canonical_hex' => '0x'.bin2hex($canonicalBytes),
-                'entry_hash_hex' => '0x'.bin2hex($this->crypto->entryHash($keyVersion, $previousHash, $canonicalBytes)),
-                'key_version' => $keyVersion,
-                'expected_previous_sequence' => $sequence - 1,
-            ];
+            abort_if($approvalRow === null, 404);
         }
 
         try {
-            DB::transaction(function () use ($user, $changeRequest, $validated, $step, $verifiedAtDb, $ledgerEvent): void {
+            DB::transaction(function () use ($user, $changeRequest, $validated, $step, $verifiedAtDb, $approvalRow): void {
                 DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$user->user_id, $step]);
+
+                $ledgerEvent = null;
+
+                if ($approvalRow !== null) {
+                    // Lock ledger_head BEFORE building the signed envelope, so
+                    // sequence_no and previous-hash are read under the same
+                    // lock that serializes appends.
+                    $head = DB::selectOne('SELECT last_sequence, last_hash FROM dbo.ledger_head WITH (UPDLOCK, HOLDLOCK) WHERE head_id = 1');
+                    $sequence = ((int) ($head->last_sequence ?? 0)) + 1;
+                    $previousHash = is_string($head->last_hash ?? null) && strlen((string) $head->last_hash) === 32
+                        ? (string) $head->last_hash
+                        : LedgerCrypto::ZERO_HASH;
+
+                    $keyVersion = $this->crypto->activeKeyVersion();
+                    $now = Carbon::now('UTC');
+
+                    $payload = [
+                        'change_request_id' => $changeRequest,
+                        'grade_entry_id' => (int) $approvalRow->grade_entry_id,
+                        'enrollment_id' => (int) $approvalRow->enrollment_id,
+                        'decision' => 'APPROVE',
+                        'approver_role_code' => (string) $user->role_code,
+                        'mark_type' => (string) $approvalRow->proposed_mark_type,
+                        'percentage_raw' => $approvalRow->proposed_percentage_raw !== null ? (string) $approvalRow->proposed_percentage_raw : null,
+                        'percentage_normalized' => $approvalRow->proposed_percentage_normalized !== null ? (string) $approvalRow->proposed_percentage_normalized : null,
+                        'seait_grade' => $approvalRow->proposed_grade !== null ? (string) $approvalRow->proposed_grade : null,
+                        'entry_state' => (string) $approvalRow->entry_state,
+                    ];
+
+                    $envelope = [
+                        'schema_version' => LedgerCrypto::SCHEMA_VERSION,
+                        'sequence_no' => $sequence,
+                        'event_id' => (string) Str::uuid(),
+                        'event_type' => 'GRADE_CHANGE_APPROVED',
+                        'aggregate_type' => 'grade_entry',
+                        'aggregate_id' => (int) $approvalRow->grade_entry_id,
+                        'actor_user_id' => (int) $user->user_id,
+                        'recorded_at_utc' => $now->format('Y-m-d\TH:i:s.u\Z'),
+                        'key_version' => $keyVersion,
+                        'payload' => $payload,
+                    ];
+
+                    $canonicalBytes = CanonicalJson::encode($envelope);
+
+                    $ledgerEvent = [
+                        'event_id' => $envelope['event_id'],
+                        'recorded_at_db' => $now->format('Y-m-d H:i:s.u'),
+                        'canonical_hex' => '0x'.bin2hex($canonicalBytes),
+                        'entry_hash_hex' => '0x'.bin2hex($this->crypto->entryHash($keyVersion, $previousHash, $canonicalBytes)),
+                        'key_version' => $keyVersion,
+                        'expected_previous_sequence' => $sequence - 1,
+                    ];
+                }
 
                 DB::select(
                     'DECLARE @id BIGINT;

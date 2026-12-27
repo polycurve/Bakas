@@ -65,85 +65,89 @@ class GradeSubmissionService
             ]);
         }
 
-        $head = DB::selectOne('SELECT last_sequence, last_hash FROM dbo.ledger_head WHERE head_id = 1');
-        $sequence = (int) ($head->last_sequence ?? 0);
-        $previousHash = is_string($head->last_hash ?? null) && strlen((string) $head->last_hash) === 32
-            ? (string) $head->last_hash
-            : LedgerCrypto::ZERO_HASH;
-
         $keyVersion = $this->crypto->activeKeyVersion();
         $now = Carbon::now('UTC');
         $recordedAtEnvelope = $now->format('Y-m-d\TH:i:s.u\Z');
         $recordedAtDb = $now->format('Y-m-d H:i:s.u');
 
-        $items = [];
-        $pendingPrevious = $previousHash;
-
-        foreach ($entries as $entry) {
-            $sequence++;
-
-            $scores = null;
-
-            if (is_string($entry->component_scores_json) && $entry->component_scores_json !== '') {
-                $decoded = json_decode($entry->component_scores_json, true);
-                $scores = is_array($decoded) ? $decoded : null;
-            }
-
-            $payload = [
-                'grade_entry_id' => (int) $entry->grade_entry_id,
-                'enrollment_id' => (int) $entry->enrollment_id,
-                'formula_version_id' => $entry->formula_version_id !== null ? (int) $entry->formula_version_id : null,
-                'entry_state' => 'SUBMITTED',
-                'attestation' => $attestation,
-                'mark_type' => (string) $entry->mark_type,
-                'component_scores' => $scores,
-                'percentage_raw' => $entry->percentage_raw !== null ? (string) $entry->percentage_raw : null,
-                'percentage_normalized' => $entry->percentage_normalized !== null ? (string) $entry->percentage_normalized : null,
-                'seait_grade' => $entry->seait_grade !== null ? (string) $entry->seait_grade : null,
-            ];
-
-            $eventId = (string) Str::uuid();
-
-            $envelope = [
-                'schema_version' => LedgerCrypto::SCHEMA_VERSION,
-                'sequence_no' => $sequence,
-                'event_id' => $eventId,
-                'event_type' => 'GRADE_SUBMITTED',
-                'aggregate_type' => 'grade_entry',
-                'aggregate_id' => (int) $entry->grade_entry_id,
-                'actor_user_id' => (int) $instructor->user_id,
-                'recorded_at_utc' => $recordedAtEnvelope,
-                'key_version' => $keyVersion,
-                'payload' => $payload,
-            ];
-
-            $canonicalBytes = CanonicalJson::encode($envelope);
-            $entryHash = $this->crypto->entryHash($keyVersion, $pendingPrevious, $canonicalBytes);
-            $contentHash = $this->crypto->contentHash(CanonicalJson::encode($payload));
-
-            $items[] = [
-                'grade_entry_id' => (int) $entry->grade_entry_id,
-                'component_scores_json' => $scores !== null ? CanonicalJson::encode($scores) : null,
-                'percentage_raw' => $entry->percentage_raw !== null ? (string) $entry->percentage_raw : null,
-                'percentage_normalized' => $entry->percentage_normalized !== null ? (string) $entry->percentage_normalized : null,
-                'seait_grade' => $entry->seait_grade !== null ? (string) $entry->seait_grade : null,
-                'mark_type' => (string) $entry->mark_type,
-                'row_version_hex' => '0x'.bin2hex((string) $entry->row_version),
-                'event_id' => $eventId,
-                'canonical_event_bytes_hex' => '0x'.bin2hex($canonicalBytes),
-                'entry_hash_hex' => '0x'.bin2hex($entryHash),
-                'key_version' => $keyVersion,
-                'grade_content_hash_hex' => '0x'.bin2hex($contentHash),
-            ];
-
-            $pendingPrevious = $entryHash;
-        }
-
-        $entriesJson = $this->buildEntriesJson($items);
-
         try {
-            DB::transaction(function () use ($instructor, $sectionId, $attestation, $step, $recordedAtDb, $entriesJson): void {
+            $submittedCount = DB::transaction(function () use ($instructor, $sectionId, $attestation, $step, $recordedAtEnvelope, $recordedAtDb, $entries, $keyVersion): int {
                 DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$instructor->user_id, $step]);
+
+                // Lock ledger_head BEFORE building signed envelopes, so
+                // sequence_no and the previous hash are read under the same
+                // lock that serializes appends. Building envelopes from an
+                // unlocked stale read let a concurrent commit append an
+                // envelope at a position its sequence/hash do not claim.
+                $head = DB::selectOne('SELECT last_sequence, last_hash FROM dbo.ledger_head WITH (UPDLOCK, HOLDLOCK) WHERE head_id = 1');
+                $sequence = (int) ($head->last_sequence ?? 0);
+                $pendingPrevious = is_string($head->last_hash ?? null) && strlen((string) $head->last_hash) === 32
+                    ? (string) $head->last_hash
+                    : LedgerCrypto::ZERO_HASH;
+
+                $items = [];
+
+                foreach ($entries as $entry) {
+                    $sequence++;
+
+                    $scores = null;
+
+                    if (is_string($entry->component_scores_json) && $entry->component_scores_json !== '') {
+                        $decoded = json_decode($entry->component_scores_json, true);
+                        $scores = is_array($decoded) ? $decoded : null;
+                    }
+
+                    $payload = [
+                        'grade_entry_id' => (int) $entry->grade_entry_id,
+                        'enrollment_id' => (int) $entry->enrollment_id,
+                        'formula_version_id' => $entry->formula_version_id !== null ? (int) $entry->formula_version_id : null,
+                        'entry_state' => 'SUBMITTED',
+                        'attestation' => $attestation,
+                        'mark_type' => (string) $entry->mark_type,
+                        'component_scores' => $scores,
+                        'percentage_raw' => $entry->percentage_raw !== null ? (string) $entry->percentage_raw : null,
+                        'percentage_normalized' => $entry->percentage_normalized !== null ? (string) $entry->percentage_normalized : null,
+                        'seait_grade' => $entry->seait_grade !== null ? (string) $entry->seait_grade : null,
+                    ];
+
+                    $eventId = (string) Str::uuid();
+
+                    $envelope = [
+                        'schema_version' => LedgerCrypto::SCHEMA_VERSION,
+                        'sequence_no' => $sequence,
+                        'event_id' => $eventId,
+                        'event_type' => 'GRADE_SUBMITTED',
+                        'aggregate_type' => 'grade_entry',
+                        'aggregate_id' => (int) $entry->grade_entry_id,
+                        'actor_user_id' => (int) $instructor->user_id,
+                        'recorded_at_utc' => $recordedAtEnvelope,
+                        'key_version' => $keyVersion,
+                        'payload' => $payload,
+                    ];
+
+                    $canonicalBytes = CanonicalJson::encode($envelope);
+                    $entryHash = $this->crypto->entryHash($keyVersion, $pendingPrevious, $canonicalBytes);
+                    $contentHash = $this->crypto->contentHash(CanonicalJson::encode($payload));
+
+                    $items[] = [
+                        'grade_entry_id' => (int) $entry->grade_entry_id,
+                        'component_scores_json' => $scores !== null ? CanonicalJson::encode($scores) : null,
+                        'percentage_raw' => $entry->percentage_raw !== null ? (string) $entry->percentage_raw : null,
+                        'percentage_normalized' => $entry->percentage_normalized !== null ? (string) $entry->percentage_normalized : null,
+                        'seait_grade' => $entry->seait_grade !== null ? (string) $entry->seait_grade : null,
+                        'mark_type' => (string) $entry->mark_type,
+                        'row_version_hex' => '0x'.bin2hex((string) $entry->row_version),
+                        'event_id' => $eventId,
+                        'canonical_event_bytes_hex' => '0x'.bin2hex($canonicalBytes),
+                        'entry_hash_hex' => '0x'.bin2hex($entryHash),
+                        'key_version' => $keyVersion,
+                        'grade_content_hash_hex' => '0x'.bin2hex($contentHash),
+                    ];
+
+                    $pendingPrevious = $entryHash;
+                }
+
+                $entriesJson = $this->buildEntriesJson($items);
 
                 DB::select(
                     'DECLARE @cnt INT;
@@ -153,6 +157,8 @@ class GradeSubmissionService
                      SELECT @cnt AS submitted_count;',
                     [$instructor->user_id, $sectionId, $attestation, $recordedAtDb, $entriesJson]
                 );
+
+                return count($items);
             });
         } catch (QueryException $e) {
             $message = $e->getMessage();
@@ -184,7 +190,7 @@ class GradeSubmissionService
             throw $e;
         }
 
-        return count($items);
+        return $submittedCount;
     }
 
     /**

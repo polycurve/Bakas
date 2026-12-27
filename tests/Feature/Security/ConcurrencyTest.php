@@ -4,11 +4,16 @@ namespace Tests\Feature\Security;
 
 use App\Models\User;
 use App\Support\Grades\GradeConverter;
+use App\Support\Ledger\CanonicalJson;
+use App\Support\Ledger\LedgerCrypto;
 use App\Support\Ledger\LedgerVerifier;
 use App\Support\Slips\SlipService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
@@ -223,7 +228,9 @@ PHP
 
         $slips = DB::table('grade_slips')->where('term_id', $termId)->orderBy('grade_slip_id')->get(['grade_slip_id', 'slip_status']);
         $this->assertCount(2, $slips);
-        $this->assertSame($slipIds, $slips->pluck('grade_slip_id')->map(fn ($id) => (int) $id)->all());
+        $sortedSlipIds = $slipIds;
+        sort($sortedSlipIds);
+        $this->assertSame($sortedSlipIds, $slips->pluck('grade_slip_id')->map(fn ($id) => (int) $id)->all());
         $this->assertSame(['VALID', 'VALID'], $slips->pluck('slip_status')->all());
 
         $verifier = app(LedgerVerifier::class);
@@ -364,55 +371,59 @@ PHP
         ];
         $converted = app(GradeConverter::class)->convert('90');
 
-        $jobs = [];
+        // Two rounds of six parallel submissions: widening the race window so a
+        // stale-envelope append (envelope sequence_no != assigned column
+        // sequence) cannot slip through unnoticed.
+        for ($round = 1; $round <= 2; $round++) {
+            $jobs = [];
 
-        foreach ([1, 2, 3, 4] as $index) {
-            $instructor = $this->makeUser('INSTRUCTOR');
-            $instructor->forceFill([
-                'two_factor_secret' => Crypt::encryptString('JBSWY3DPEHPK3PXP'),
-                'two_factor_confirmed_at' => now(),
-                'two_factor_recovery_codes' => Crypt::encryptString((string) json_encode(['AAAA-BBBB'])),
-            ])->save();
-            $instructor = User::find($instructor->user_id);
+            foreach ([1, 2, 3, 4, 5, 6] as $index) {
+                $instructor = $this->makeUser('INSTRUCTOR');
+                $instructor->forceFill([
+                    'two_factor_secret' => Crypt::encryptString('JBSWY3DPEHPK3PXP'),
+                    'two_factor_confirmed_at' => now(),
+                    'two_factor_recovery_codes' => Crypt::encryptString((string) json_encode(['AAAA-BBBB'])),
+                ])->save();
+                $instructor = User::find($instructor->user_id);
 
-            $student = $this->makeUser('STUDENT', ['student_number' => 'SUBC-'.$suffix.'-'.$index]);
+                $student = $this->makeUser('STUDENT', ['student_number' => 'SUBC-'.$suffix.'-'.$round.'-'.$index]);
 
-            $sectionId = (int) DB::table('class_sections')->insertGetId([
-                'term_id' => $termId,
-                'subject_id' => $subjectId,
-                'department_id' => $departmentId,
-                'section_code' => 'SEC'.$index.'-'.$suffix,
-                'instructor_user_id' => $instructor->user_id,
-                'grade_submission_deadline_utc' => now('UTC')->addDays(30)->format('Y-m-d H:i:s'),
-                'late_change_cutoff_utc' => now('UTC')->addDays(44)->format('Y-m-d H:i:s'),
-                'section_status' => 'OPEN',
-                'created_by' => $registrar->user_id,
-            ]);
-            $enrollmentId = (int) DB::table('enrollments')->insertGetId([
-                'section_id' => $sectionId,
-                'student_user_id' => $student->user_id,
-                'enrollment_status' => 'ENROLLED',
-                'created_by' => $registrar->user_id,
-            ]);
-            DB::statement(
-                'INSERT INTO dbo.grade_formula_versions
+                $sectionId = (int) DB::table('class_sections')->insertGetId([
+                    'term_id' => $termId,
+                    'subject_id' => $subjectId,
+                    'department_id' => $departmentId,
+                    'section_code' => 'SEC'.$round.$index.'-'.$suffix,
+                    'instructor_user_id' => $instructor->user_id,
+                    'grade_submission_deadline_utc' => now('UTC')->addDays(30)->format('Y-m-d H:i:s'),
+                    'late_change_cutoff_utc' => now('UTC')->addDays(44)->format('Y-m-d H:i:s'),
+                    'section_status' => 'OPEN',
+                    'created_by' => $registrar->user_id,
+                ]);
+                $enrollmentId = (int) DB::table('enrollments')->insertGetId([
+                    'section_id' => $sectionId,
+                    'student_user_id' => $student->user_id,
+                    'enrollment_status' => 'ENROLLED',
+                    'created_by' => $registrar->user_id,
+                ]);
+                DB::statement(
+                    'INSERT INTO dbo.grade_formula_versions
                     (section_id, version_no, formula_name, definition_json, definition_hash, created_by, effective_at_utc, is_active)
                  VALUES (?, ?, ?, ?, CONVERT(BINARY(32), ?, 1), ?, ?, ?)',
-                [$sectionId, 1, 'Single final component', json_encode($definition), '0x'.str_repeat('88', 32), $instructor->user_id, '2026-08-17 00:00:00', 1]
-            );
-            $formulaId = (int) DB::table('grade_formula_versions')->where('section_id', $sectionId)->value('formula_version_id');
-
-            DB::transaction(function () use ($instructor, $enrollmentId, $formulaId, $converted): void {
-                DB::statement(
-                    'EXEC dbo.usp_SaveGradeDraft @actor_user_id = ?, @enrollment_id = ?, @formula_version_id = ?, @component_scores_json = ?, @percentage_raw = ?, @percentage_normalized = ?, @seait_grade = ?, @mark_type = ?',
-                    [$instructor->user_id, $enrollmentId, $formulaId, json_encode(['FINAL' => '90']), '90.00000000', $converted['percentage_normalized'], $converted['seait_grade'], 'NUMERIC']
+                    [$sectionId, 1, 'Single final component', json_encode($definition), '0x'.str_repeat('88', 32), $instructor->user_id, '2026-08-17 00:00:00', 1]
                 );
-            });
+                $formulaId = (int) DB::table('grade_formula_versions')->where('section_id', $sectionId)->value('formula_version_id');
 
-            $jobs[] = ['instructor' => $instructor, 'sectionId' => $sectionId];
-        }
+                DB::transaction(function () use ($instructor, $enrollmentId, $formulaId, $converted): void {
+                    DB::statement(
+                        'EXEC dbo.usp_SaveGradeDraft @actor_user_id = ?, @enrollment_id = ?, @formula_version_id = ?, @component_scores_json = ?, @percentage_raw = ?, @percentage_normalized = ?, @seait_grade = ?, @mark_type = ?',
+                        [$instructor->user_id, $enrollmentId, $formulaId, json_encode(['FINAL' => '90']), '90.00000000', $converted['percentage_normalized'], $converted['seait_grade'], 'NUMERIC']
+                    );
+                });
 
-        $worker = $this->writeWorker('grade_submit', <<<'PHP'
+                $jobs[] = ['instructor' => $instructor, 'sectionId' => $sectionId];
+            }
+
+            $worker = $this->writeWorker('grade_submit', <<<'PHP'
 $instructor = App\Models\User::find((int) $argv[1]);
 $google2fa = app(PragmaRX\Google2FA\Google2FA::class);
 $service = app(App\Support\Ledger\GradeSubmissionService::class);
@@ -437,31 +448,120 @@ for ($attempt = 1; $attempt <= 12; $attempt++) {
     }
 }
 PHP
-        );
+            );
 
-        $commands = [];
-        foreach ($jobs as $job) {
-            $commands[] = [PHP_BINARY, $worker, (string) $job['instructor']->user_id, (string) $job['sectionId'], 'JBSWY3DPEHPK3PXP'];
+            $commands = [];
+            foreach ($jobs as $job) {
+                $commands[] = [PHP_BINARY, $worker, (string) $job['instructor']->user_id, (string) $job['sectionId'], 'JBSWY3DPEHPK3PXP'];
+            }
+
+            $results = $this->runParallel($commands, 180);
+
+            foreach ($results as $result) {
+                $decoded = json_decode(trim($result['output']), true);
+                $this->assertIsArray($decoded, 'Worker output must be JSON: '.$result['output'].' '.$result['error']);
+                $this->assertSame(0, $result['exit'], 'Submission worker failed: '.$result['error'].' '.json_encode($decoded));
+                $this->assertTrue($decoded['ok'] ?? false, json_encode($decoded));
+                $this->assertSame(1, $decoded['count']);
+            }
+
+            $this->assertSame(6 * $round, DB::table('grade_entries')->where('entry_state', 'SUBMITTED')->count());
+            $this->assertSame(6 * $round, DB::table('grade_ledger')->where('event_type', 'GRADE_SUBMITTED')->count());
+
+            $verifier = app(LedgerVerifier::class);
+            $chain = $verifier->verifyChain();
+            $this->assertTrue($chain['valid'], implode(' | ', $chain['errors']));
+            $this->assertSame(6 * $round, $chain['events_checked']);
+            $this->assertSame(6 * $round, $chain['head_sequence']);
+            $this->assertSame([], $verifier->reconcileCurrentGrades()['mismatches']);
+
+            // Every stored envelope must claim exactly the position it was appended at.
+            foreach (DB::table('grade_ledger')->orderBy('sequence_no')->get(['sequence_no', 'canonical_event_bytes']) as $row) {
+                $envelope = json_decode((string) $row->canonical_event_bytes, true);
+                $this->assertSame((int) $row->sequence_no, (int) ($envelope['sequence_no'] ?? -1));
+            }
+        }
+    }
+
+    public function test_append_ledger_event_rejects_envelope_claiming_stale_sequence_position(): void
+    {
+        $actor = $this->makeUser('INSTRUCTOR');
+        $crypto = app(LedgerCrypto::class);
+        $keyVersion = $crypto->activeKeyVersion();
+        $now = Carbon::now('UTC');
+
+        $buildEnvelope = function (int $claimedSequence, string $previousHash, int $aggregateId) use ($crypto, $keyVersion, $now, $actor): array {
+            $envelope = [
+                'schema_version' => LedgerCrypto::SCHEMA_VERSION,
+                'sequence_no' => $claimedSequence,
+                'event_id' => (string) Str::uuid(),
+                'event_type' => 'GRADE_SUBMITTED',
+                'aggregate_type' => 'grade_entry',
+                'aggregate_id' => $aggregateId,
+                'actor_user_id' => (int) $actor->user_id,
+                'recorded_at_utc' => $now->format('Y-m-d\TH:i:s.u\Z'),
+                'key_version' => $keyVersion,
+                'payload' => ['stale_envelope_probe' => $aggregateId],
+            ];
+            $bytes = CanonicalJson::encode($envelope);
+
+            return [
+                'event_id' => $envelope['event_id'],
+                'bytes' => $bytes,
+                'hash' => $crypto->entryHash($keyVersion, $previousHash, $bytes),
+            ];
+        };
+
+        $append = function (array $built, int $expectedPrevious) use ($keyVersion, $now, $actor): int {
+            $rows = DB::transaction(function () use ($built, $expectedPrevious, $keyVersion, $now, $actor): array {
+                return DB::select(
+                    'DECLARE @seq BIGINT;
+                     DECLARE @bytes VARBINARY(MAX) = CONVERT(VARBINARY(MAX), ?, 1);
+                     DECLARE @hash BINARY(32) = CONVERT(BINARY(32), ?, 1);
+                     EXEC dbo.usp_AppendLedgerEvent
+                        @event_id = ?, @event_type = ?, @aggregate_type = ?, @aggregate_id = ?, @actor_user_id = ?,
+                        @recorded_at_utc = ?, @canonical_event_bytes = @bytes, @entry_hash = @hash,
+                        @key_version = ?, @expected_previous_sequence = ?, @sequence_no = @seq OUTPUT;
+                     SELECT @seq AS sequence_no;',
+                    [
+                        '0x'.bin2hex($built['bytes']),
+                        '0x'.bin2hex($built['hash']),
+                        $built['event_id'],
+                        'GRADE_SUBMITTED',
+                        'grade_entry',
+                        $expectedPrevious === 0 ? 9101 : 9102,
+                        (int) $actor->user_id,
+                        $now->format('Y-m-d H:i:s.u'),
+                        $keyVersion,
+                        $expectedPrevious,
+                    ]
+                );
+            });
+
+            return (int) $rows[0]->sequence_no;
+        };
+
+        // Valid first append at position 1.
+        $first = $buildEnvelope(1, LedgerCrypto::ZERO_HASH, 9101);
+        $this->assertSame(1, $append($first, 0));
+
+        // Stale envelope: claims sequence_no 1 chained to genesis, but the head
+        // has already advanced to 1, so it would be appended at position 2.
+        // The appender must fail closed with the retryable concurrent error and
+        // append nothing, instead of corrupting the chain.
+        $stale = $buildEnvelope(1, LedgerCrypto::ZERO_HASH, 9102);
+
+        try {
+            $append($stale, 1);
+            $this->fail('Stale envelope claiming sequence 1 was appended at position 2.');
+        } catch (QueryException $e) {
+            $this->assertStringContainsString('Ledger head changed concurrently', $e->getMessage());
         }
 
-        $results = $this->runParallel($commands, 180);
+        $this->assertSame(1, DB::table('grade_ledger')->count());
 
-        foreach ($results as $result) {
-            $decoded = json_decode(trim($result['output']), true);
-            $this->assertIsArray($decoded, 'Worker output must be JSON: '.$result['output'].' '.$result['error']);
-            $this->assertSame(0, $result['exit'], 'Submission worker failed: '.$result['error'].' '.json_encode($decoded));
-            $this->assertTrue($decoded['ok'] ?? false, json_encode($decoded));
-            $this->assertSame(1, $decoded['count']);
-        }
-
-        $this->assertSame(4, DB::table('grade_entries')->where('entry_state', 'SUBMITTED')->count());
-        $this->assertSame(4, DB::table('grade_ledger')->where('event_type', 'GRADE_SUBMITTED')->count());
-
-        $verifier = app(LedgerVerifier::class);
-        $chain = $verifier->verifyChain();
+        $chain = app(LedgerVerifier::class)->verifyChain();
         $this->assertTrue($chain['valid'], implode(' | ', $chain['errors']));
-        $this->assertSame(4, $chain['events_checked']);
-        $this->assertSame(4, $chain['head_sequence']);
-        $this->assertSame([], $verifier->reconcileCurrentGrades()['mismatches']);
+        $this->assertSame(1, $chain['events_checked']);
     }
 }
