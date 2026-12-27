@@ -241,6 +241,10 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
             ->name('registrar.changes.approved');
         Route::post('/changes/{changeRequest}/apply', [ChangeApplicationController::class, 'apply'])
             ->whereNumber('changeRequest')->name('changes.apply');
+        Route::post('/changes/{changeRequest}/evidence/scan', [EvidenceController::class, 'scan'])
+            ->whereNumber('changeRequest')->name('changes.evidence.scan');
+        Route::post('/changes/{changeRequest}/evidence/override', [EvidenceController::class, 'override'])
+            ->whereNumber('changeRequest')->name('changes.evidence.override');
     });
 
     // Student portal (own records only; ownership enforced server-side).

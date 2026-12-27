@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Changes;
 use App\Http\Controllers\Controller;
 use App\Support\Audit\AuditLogger;
 use App\Support\Evidence\EvidenceScanner;
+use App\Support\Evidence\EvidenceScanState;
 use App\Support\Grades\FormulaEngine;
 use App\Support\Grades\GradeConverter;
 use App\Support\Ledger\CanonicalJson;
@@ -60,6 +61,7 @@ class GradeChangeRequestController extends Controller
         $evidenceReference = $validated['evidence_reference'] ?? null;
         $evidenceUpload = $request->file('evidence_file');
         $evidenceFileName = null;
+        $evidenceScanEvent = null;
 
         // Evidence rule (P1-06, safe default — no institutional policy supplied):
         // a correction request must carry either an uploaded evidence file or a
@@ -114,6 +116,21 @@ class GradeChangeRequestController extends Controller
             $evidenceFileName = ((string) Str::uuid()).'.'.$extension;
             $sha256 = hash_file('sha256', $evidenceUpload->getRealPath());
             $evidenceReference = 'ev1:'.$evidenceFileName.':'.$sha256;
+
+            // Never claim scanned when no scanner ran: disabled uploads are
+            // quarantined as UNSCANNED (visible on the review screen, download
+            // blocked until a clean scan or a reasoned Registrar override).
+            $evidenceScanEvent = $scanResult === EvidenceScanner::CLEAN
+                ? [
+                    'event_name' => 'EVIDENCE_SCAN_CLEAN',
+                    'result' => 'SUCCESS',
+                    'details' => ['scan_status' => EvidenceScanState::CLEAN],
+                ]
+                : [
+                    'event_name' => 'EVIDENCE_QUARANTINED',
+                    'result' => 'SUCCESS',
+                    'details' => ['scan_status' => EvidenceScanState::UNSCANNED, 'reason' => 'scanner_not_configured'],
+                ];
         }
 
         $markType = (string) $validated['mark_type'];
@@ -192,8 +209,8 @@ class GradeChangeRequestController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($request, $entry, $markType, $validated, $raw, $normalized, $grade, $evidenceReference, $proposedComponentScoresJson): void {
-                DB::select(
+            DB::transaction(function () use ($request, $entry, $markType, $validated, $raw, $normalized, $grade, $evidenceReference, $proposedComponentScoresJson, $evidenceScanEvent): void {
+                $rows = DB::select(
                     'DECLARE @id BIGINT;
                      EXEC dbo.usp_CreateGradeChangeRequest
                         @actor_user_id = ?, @grade_entry_id = ?, @proposed_mark_type = ?, @reason_code = ?, @reason_text = ?,
@@ -214,6 +231,20 @@ class GradeChangeRequestController extends Controller
                         $proposedComponentScoresJson,
                     ]
                 );
+
+                $changeRequestId = (int) ($rows[0]->change_request_id ?? 0);
+
+                if ($evidenceScanEvent !== null && $changeRequestId > 0) {
+                    $this->audit->log(
+                        (int) $request->user()->user_id,
+                        'EVIDENCE',
+                        $evidenceScanEvent['event_name'],
+                        'grade_change_requests',
+                        (string) $changeRequestId,
+                        $evidenceScanEvent['result'],
+                        $evidenceScanEvent['details'],
+                    );
+                }
             });
         } catch (QueryException $e) {
             if ($storedEvidencePath !== null) {

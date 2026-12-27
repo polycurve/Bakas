@@ -81,8 +81,57 @@
         @if ($evidenceReference)
             <p class="evidence-reference"><x-icon name="clipboard-check" :size="16" /><span>{{ $evidenceReference }}</span></p>
             @if (str_starts_with($evidenceReference, 'ev1:'))
-                <p><a class="btn-secondary" href="{{ route('changes.evidence.download', $changeRequest->change_request_id) }}"><x-icon name="download" :size="16" />Download uploaded evidence</a></p>
-                <p class="note">Downloads are private and restricted to the requester, assigned approvers, and the Registrar.</p>
+                @php($scanState = $evidenceState['scan_status'] ?? 'UNSCANNED')
+                @php($evidenceOverride = $evidenceState['override'] ?? null)
+                @php($downloadAllowed = (bool) ($evidenceState['download_allowed'] ?? false))
+                <p class="evidence-status" data-evidence-scan-state="{{ $scanState === 'CLEAN' ? 'clean' : 'unscanned' }}">
+                    @if ($scanState === 'CLEAN')
+                        <span class="badge badge--success"><x-icon name="shield-check" :size="16" />Scanned — clean</span>
+                    @else
+                        <span class="badge badge--warning"><x-icon name="shield-alert" :size="16" />Unscanned — quarantined</span>
+                    @endif
+                </p>
+
+                @if ($evidenceOverride !== null)
+                    <p class="note evidence-override" data-evidence-override>
+                        <x-icon name="key-round" :size="16" />
+                        Registrar override on record: {{ $evidenceOverride['reason'] }} ({{ $evidenceOverride['occurred_at_utc'] }} UTC)
+                    </p>
+                @endif
+
+                @if ($downloadAllowed)
+                    <p><a class="btn-secondary" href="{{ route('changes.evidence.download', $changeRequest->change_request_id) }}"><x-icon name="download" :size="16" />Download uploaded evidence</a></p>
+                    <p class="note">Downloads are private and restricted to the requester, assigned approvers, and the Registrar.</p>
+                @else
+                    <div class="locked-banner" data-evidence-download-blocked>
+                        <x-icon name="lock-keyhole" :size="20" />
+                        <div>
+                            <p class="empty-title">Download blocked until scanned or overridden</p>
+                            <p class="note">The uploaded evidence is quarantined as unscanned. A clean malware scan or a reasoned Registrar override is required before any download.</p>
+                        </div>
+                    </div>
+                    <p class="note">Downloads are private and restricted to the requester, assigned approvers, and the Registrar.</p>
+                @endif
+
+                @if (auth()->user()->role_code === 'REGISTRAR' && $scanState !== 'CLEAN')
+                    <div class="evidence-actions">
+                        <form method="POST" action="{{ route('changes.evidence.scan', $changeRequest->change_request_id) }}" data-evidence-scan-form>
+                            @csrf
+                            <button type="submit" class="btn-secondary"><x-icon name="shield-check" :size="16" />Scan evidence now</button>
+                        </form>
+
+                        @if (! is_string(config('bakas.evidence.scan_command')) || trim((string) config('bakas.evidence.scan_command')) === '')
+                            <p class="note" data-scanner-unconfigured>No malware scanner is configured on this host; uploads remain quarantined until a scanner is configured and a clean scan is recorded, or you record an override with a reason.</p>
+                        @endif
+
+                        <form method="POST" action="{{ route('changes.evidence.override', $changeRequest->change_request_id) }}" data-evidence-override-form data-confirm="Record a Registrar override for this unscanned evidence? The reason is audited.">
+                            @csrf
+                            <label for="evidence_override_reason_{{ $changeRequest->change_request_id }}">Registrar override reason</label>
+                            <textarea id="evidence_override_reason_{{ $changeRequest->change_request_id }}" name="reason" rows="2" required minlength="5" maxlength="1000" placeholder="Why is download allowed without a clean scan?">{{ old('reason') }}</textarea>
+                            <button type="submit" class="button-danger"><x-icon name="key-round" :size="16" />Record Registrar override</button>
+                        </form>
+                    </div>
+                @endif
             @endif
         @else
             <p class="note">No evidence reference was recorded for this request.</p>

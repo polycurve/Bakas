@@ -105,7 +105,25 @@ class EvidenceUploadTest extends TestCase
         $this->assertFileExists($path);
         $this->assertSame($expectedHash, hash_file('sha256', $path));
 
-        // Requester and Registrar can download; unrelated student is forbidden.
+        // Batch E-2: no scanner configured => upload is quarantined as unscanned and
+        // all downloads are blocked server-side until a clean scan or Registrar override.
+        $this->actingAs($ctx['instructor'])->withSession($this->activeSession())
+            ->get('/changes/'.$request->change_request_id.'/evidence')
+            ->assertStatus(423);
+        $this->actingAs($registrar)->withSession($this->activeSession())
+            ->get('/changes/'.$request->change_request_id.'/evidence')
+            ->assertStatus(423);
+        $this->actingAs($ctx['instructor'])->withSession($this->activeSession())
+            ->get('/changes/'.$request->change_request_id)
+            ->assertOk()
+            ->assertSee('data-evidence-scan-state="unscanned"', false);
+
+        $this->actingAs($registrar)->withSession($this->activeSession())
+            ->post('/changes/'.$request->change_request_id.'/evidence/override', [
+                'reason' => 'Synthetic registrar override for evidence upload test.',
+            ])->assertRedirect();
+
+        // After override: requester and Registrar can download; unrelated student is forbidden.
         $this->actingAs($ctx['instructor'])->withSession($this->activeSession())
             ->get('/changes/'.$request->change_request_id.'/evidence')
             ->assertOk();

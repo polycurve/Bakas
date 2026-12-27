@@ -194,6 +194,7 @@
 
                                                         <label for="evidence_file_{{ $enrollment->enrollment_id }}">Evidence file (optional: PDF, JPG, PNG; max 5 MB)</label>
                                                         <input id="evidence_file_{{ $enrollment->enrollment_id }}" name="evidence_file" type="file" accept=".pdf,.jpg,.jpeg,.png" @if ($errors->has('evidence_file')) aria-invalid="true" aria-describedby="form-errors" @endif>
+                                                        <p class="note" data-evidence-upload-note>Uploaded evidence is malware-scanned when a scanner is configured; otherwise it is quarantined as unscanned until scanned clean or the Registrar records a reasoned override. Downloads stay blocked while unscanned.</p>
 
                                                         <label for="correction_mark_type_{{ $enrollment->enrollment_id }}">Proposed mark type</label>
                                                         <select id="correction_mark_type_{{ $enrollment->enrollment_id }}" name="mark_type" required @if ($errors->has('mark_type')) aria-invalid="true" aria-describedby="form-errors" @endif>

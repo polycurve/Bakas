@@ -250,7 +250,21 @@ class EndToEndWorkflowTest extends TestCase
         $changeRequestId = (int) $changeRequest->change_request_id;
         $evidenceFileName = explode(':', (string) $changeRequest->evidence_reference)[1];
 
-        // Authorized evidence download works for the requester and the Registrar.
+        // Batch E-2: unscanned uploads are quarantined (download blocked 423)
+        // until the Registrar records a reasoned override.
+        $this->actingAs($instructor)->withSession($this->activeSession())
+            ->get('/changes/'.$changeRequestId.'/evidence')->assertStatus(423);
+        $this->assertSame(1, DB::table('audit_logs')
+            ->where('event_name', 'EVIDENCE_QUARANTINED')
+            ->where('target_id', (string) $changeRequestId)
+            ->count());
+
+        $this->actingAs($registrar)->withSession($this->activeSession())
+            ->post('/changes/'.$changeRequestId.'/evidence/override', [
+                'reason' => 'Synthetic end-to-end Registrar evidence override.',
+            ])->assertRedirect();
+
+        // Authorized evidence download works for the requester and the Registrar after override.
         $this->actingAs($instructor)->withSession($this->activeSession())
             ->get('/changes/'.$changeRequestId.'/evidence')->assertOk();
         $this->actingAs($registrar)->withSession($this->activeSession())

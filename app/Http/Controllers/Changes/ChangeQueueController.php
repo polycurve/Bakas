@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Changes;
 
 use App\Http\Controllers\Controller;
 use App\Support\Auth\TotpService;
+use App\Support\Evidence\EvidenceScanState;
 use App\Support\Ledger\CanonicalJson;
 use App\Support\Ledger\LedgerCrypto;
 use App\Support\Ui\StudentReference;
@@ -54,6 +55,7 @@ class ChangeQueueController extends Controller
     public function __construct(
         private readonly TotpService $totp,
         private readonly LedgerCrypto $crypto,
+        private readonly EvidenceScanState $evidenceStates,
     ) {}
 
     public function programHead(Request $request): View
@@ -242,6 +244,7 @@ class ChangeQueueController extends Controller
             'decisionRoute' => $decisionRoute,
             'decisions' => $decisions,
             'decisionBlockedReason' => $decisionBlockedReason,
+            'evidenceState' => $this->evidenceStates->forRequest($changeRequest, $row->evidence_reference ?? null),
         ]);
     }
 
