@@ -266,8 +266,15 @@ never as the sole boundary of an interactive control.
 - **Spacing rhythm:** 4px micro-gaps, 8–12px field rhythm, 16–24px card padding,
   24px section separation — whitespace separates before borders do.
 
-## 8. Work-Screen Interaction Patterns (Batch U-3)
+## 8. Work-Screen Interaction Patterns (Batch U-3, extended E-1)
 
+- **Formula editor (E-1):** per-component dynamic rows (add/remove/rename code, label,
+  maximum score, weight %) on U-1 tokens/icons; live weight total (`data-weight-total`,
+  `aria-invalid` on weights until exactly 100.00%, submit blocked with clear message);
+  component type display (“Weighted component”); passing threshold display (75.0% / SEAIT
+  3.0, existing converter bands); read-only advanced definition JSON preview in a
+  `<details>` (`data-formula-preview`), noscript JSON fallback; hidden `definition_json`
+  serialization unchanged so canonical JSON/hash stay identical.
 - **Gradebook grid:** spreadsheet-style table with sticky header and sticky student column,
   formula summary chip (name, version, component weights/max), completeness meter
   (`role="progressbar"` with submitted/total counts), autosave indicator
@@ -277,7 +284,10 @@ never as the sole boundary of an interactive control.
   `data-cell-error`), keyboard navigation (ArrowUp/Down across rows, ArrowLeft/Right at
   field edges, Enter next cell, Tab natural), unsaved-changes `beforeunload` guard.
   Autosave uses the existing PUT draft endpoint/form action (debounced `fetch` with
-  CSRF/session), no new routes; draft/submit semantics unchanged.
+  CSRF/session), no new routes; draft/submit semantics unchanged. After submission the
+  section is locked: the gradebook shows a submitted-and-locked banner
+  (`data-section-locked`), hides autosave/draft controls, and 422 autosave errors surface
+  the server message inline + in the autosave indicator/toast.
 - **Queue/review polish:** review screen has an Evidence panel (reference, guarded
   download link for `ev1:` uploads, privacy note), clearer decision guidance; Program
   Head masking and unassigned-approver labelling unchanged.

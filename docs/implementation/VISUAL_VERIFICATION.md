@@ -354,3 +354,30 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
 - Not in U-3: WebAuthn ceremony remains human-blocked (P0-02); manual screen-reader audit;
   load testing; `[OPEN]` policy gates untouched. Merge-readiness for `design/ui-ux-upgrade`
   (U-1+U-2+U-3) is reported separately; no merge/push performed.
+
+## Addendum 10 (2026-12-26) — E-Series Batch E-1 (Formula & Submission Integrity)
+
+- Branch `e-series` from `checkpoint/pre-e-series` at `f886e92`; local only, no merge/push;
+  dev `bakas` untouched. Presentation/functional integrity changes only; no routes, no
+  tables/columns added (18 tables / 27 procedures / 25 migrations applied in bakas_test).
+- Evidence directory: `C:\laragon\tmp\bakas-e-series-evidence\`. Before/after screenshots
+  at 1280×900 and 390×844 for changed pages in `e1-before/` and `e1-after/`: formula editor
+  (`/instructor/sections/2/formulas`, now locked after draft reference), submitted/locked
+  gradebook (`/instructor/sections/1/gradebook` with `data-section-locked` banner), draft
+  gradebook (`/instructor/sections/2/gradebook`). Before = merged main `f886e92`; after =
+  E-1.
+- Accessibility: `agent-browser 0.45.1` embedded axe-core 4.12.1 audited the three changed
+  pages at 1280 and 390 (**6 audit JSON files, all 0 violations / 0 incomplete**).
+- Interaction verification (`e1-interactions/interactions-log.txt`,
+  `formula-editor-1280.png`, `gradebook-locked-1280.png`): formula editor initial total
+  100.00% (ready), passing threshold + component type visible, read-only JSON preview
+  contains WEIGHTED_COMPONENTS; changing a weight to 20.00 updates total to 90.00%, sets
+  `data-valid=false` and weight `aria-invalid=true`, blocks submit (stayed on page);
+  restoring 30.00% + renaming label updates preview and hidden definition_json; add/remove
+  component yields 4→3 rows with unique IDs; locked gradebook shows banner, no autosave
+  indicator and no draft forms.
+- Tests: `FormulaEditorE1Test`, `FormulaActivationE1Test`, `FormulaSubmissionE1Test`
+  (6 tests / 67 assertions) written first (`e1-pre-fix-tests.txt`: 1 passed / 5 failed
+  pre-implementation); stale verifier fixture seait corrected from 1.5 to recomputed 1.8.
+  Not in E-1: evidence scanning/slips/notifications (E-2), load/coverage/docs/deploy (E-3);
+  P0-02 and `[OPEN]` gates remain open.

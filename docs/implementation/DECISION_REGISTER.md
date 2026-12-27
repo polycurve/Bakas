@@ -744,3 +744,22 @@ Nothing below is resolved by this document; implementation must keep gated items
     0; boundary Msg 229. No merge/push.
     - Deferred: P0-02 passkey ceremony human-blocked; manual screen-reader audit; load
       testing; [OPEN] policy gates untouched; final merge/push awaits approval.
+
+67. **[IN PROGRESS 2026-12-26] E-Series Batch E-1 Formula & Submission Integrity (branch
+    `e-series` from `checkpoint/pre-e-series` at `f886e92`).** Local only; dev `bakas`
+    untouched; 18-table cap preserved (no tables/columns added; 2 CREATE OR ALTER
+    migrations, total 25). Commits: `e356877` E-1.1 formula editor per-component UI
+    (type/threshold/badge/read-only JSON preview/live 100% validation; canonical JSON/hash
+    unchanged), `9cf1bb6` E-1.2 single active formula per section (atomic deactivation) +
+    locked_at_utc on draft reference + locked formulas UI, `57d4cac` E-1.3 submission
+    recomputation in usp_SubmitGradeSheet from component scores + formula definition
+    (fail closed), section lock on draft saves/autosave/new enrollments, locked gradebook
+    banner + 422 autosave error surfacing, correction flow preserved. Tests: 3 E-1 test
+    files 6 tests/67 assertions (pre-fix evidence 1 pass/5 fail); stale verifier fixture
+    seait corrected. Gate: build exit 0; full suite 336 passed / 5210 assertions exit 0
+    (baseline 330/5143; +6/+67); composer audit exit 0; npm audit 0; pint --test exit 0;
+    RouteInventoryTest 4/1511; bakas_test restored 18/27/26 appender 0 (migrations 25);
+    boundary Msg 229. Evidence: 6 axe audits all 0/0, before/after screenshots 3 pages
+    ×1280/390, interaction log in `C:\laragon\tmp\bakas-e-series-evidence\`. No merge/push.
+    - Deferred: E-2/E-3 not started; P0-02 human-blocked; manual screen-reader/UAT;
+      [OPEN] policy gates untouched; no dev bakas sync.
