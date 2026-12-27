@@ -151,7 +151,7 @@ class LedgerCanonicalizationVerifierIntegrityTest extends TestCase
         $entryId = DB::table('grade_entries')->insertGetId([
             'enrollment_id' => $enrollmentId, 'formula_version_id' => $formulaId,
             'component_scores_json' => json_encode(['FINAL' => '90.50']),
-            'percentage_raw' => '90.50000000', 'percentage_normalized' => '90.5', 'seait_grade' => '1.5',
+            'percentage_raw' => '90.50000000', 'percentage_normalized' => '90.5', 'seait_grade' => '1.8',
             'entry_state' => 'DRAFT', 'mark_type' => 'NUMERIC',
         ]);
 

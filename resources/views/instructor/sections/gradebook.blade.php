@@ -37,6 +37,15 @@
             </div>
         </div>
     @else
+        @if ($sectionLocked ?? false)
+            <div class="locked-banner" data-section-locked role="status">
+                <x-icon name="lock-keyhole" :size="20" />
+                <div>
+                    <p class="empty-title">This grade sheet has been submitted and locked.</p>
+                    <p class="note">Direct draft edits and autosave are disabled. Use the grade-change workflow to request a correction.</p>
+                </div>
+            </div>
+        @endif
         @if ($enrollments->isEmpty())
             <div class="empty-state">
                 <span class="empty-icon" aria-hidden="true"><x-icon name="graduation-cap" :size="24" /></span>
@@ -59,9 +68,11 @@
                     </div>
                 </div>
 
-                <p class="autosave-status" data-autosave-indicator data-state="idle" role="status" aria-live="polite">
-                    <x-icon name="save" :size="16" /><span data-autosave-text>Autosave ready — edits save after you pause</span>
-                </p>
+                @if (! ($sectionLocked ?? false))
+                    <p class="autosave-status" data-autosave-indicator data-state="idle" role="status" aria-live="polite">
+                        <x-icon name="save" :size="16" /><span data-autosave-text>Autosave ready — edits save after you pause</span>
+                    </p>
+                @endif
 
                 <div class="gradebook-wrap" tabindex="0" role="region" aria-label="Gradebook grid scroll area">
                     <table class="gradebook-table" data-gradebook-grid>
@@ -82,7 +93,7 @@
                         <tbody>
                             @foreach ($enrollments as $enrollment)
                                 @php
-                                    $editable = ($enrollment->entry_state === null || $enrollment->entry_state === 'DRAFT') && $activeFormula;
+                                    $editable = ! ($sectionLocked ?? false) && ($enrollment->entry_state === null || $enrollment->entry_state === 'DRAFT') && $activeFormula;
                                     $formId = 'draft-form-'.$enrollment->enrollment_id;
                                     $formAction = $enrollment->grade_entry_id
                                         ? route('instructor.grade-entries.update', $enrollment->grade_entry_id)

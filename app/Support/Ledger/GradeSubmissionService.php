@@ -175,6 +175,12 @@ class GradeSubmissionService
                 ]);
             }
 
+            if (str_contains($message, 'recomputation')) {
+                throw ValidationException::withMessages([
+                    'submit' => 'Grade values do not match the formula recomputation. Reload the gradebook and try again.',
+                ]);
+            }
+
             throw $e;
         }
 

@@ -300,9 +300,19 @@
                 }
                 if (response.status === 422) {
                     return response.json().then(function (body) {
-                        applyServerErrors(form, body && body.errors ? body.errors : {});
-                        setIndicator('error', 'Save failed — check highlighted cells');
-                        return { saved: false, errors: body && body.errors ? body.errors : {} };
+                        var errors = body && body.errors ? body.errors : {};
+                        applyServerErrors(form, errors);
+                        var firstMessage = null;
+                        Object.keys(errors).forEach(function (key) {
+                            if (firstMessage === null) {
+                                firstMessage = Array.isArray(errors[key]) ? errors[key][0] : String(errors[key]);
+                            }
+                        });
+                        setIndicator('error', 'Save failed — ' + (firstMessage || 'check highlighted cells'));
+                        if (typeof window.BakasToast === 'function') {
+                            window.BakasToast('Save failed — ' + (firstMessage || 'check highlighted cells'));
+                        }
+                        return { saved: false, errors: errors };
                     });
                 }
                 setIndicator('error', 'Save failed — try again');
