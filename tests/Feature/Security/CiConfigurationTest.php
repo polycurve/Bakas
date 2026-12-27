@@ -18,6 +18,10 @@ class CiConfigurationTest extends TestCase
             'msodbcsql18',
             'sqlsrv-5.14.0',
             'pdo_sqlsrv-5.14.0',
+            'coverage: pcov',
+            'vendor/bin/phpunit --coverage-text --coverage-clover=coverage.xml',
+            'actions/upload-artifact@v4',
+            'coverage.xml',
             'composer install --no-interaction',
             'npm ci',
             'npm run build',
@@ -28,10 +32,13 @@ class CiConfigurationTest extends TestCase
             'database/provisioning/02_configure_database.sql',
             'database/provisioning/03_grant_application_execute.sql',
             'php artisan migrate --env=migration --force',
-            'php artisan test --compact',
         ] as $command) {
             $this->assertStringContainsString($command, $workflow, "CI workflow is missing: {$command}");
         }
+
+        // Coverage is reported only: no minimum/coverage gate may be added silently.
+        $this->assertStringNotContainsString('--min-coverage', $workflow);
+        $this->assertStringNotContainsString('--min=', $workflow);
     }
 
     public function test_local_ci_script_discovers_sqlcmd_and_fails_when_missing(): void

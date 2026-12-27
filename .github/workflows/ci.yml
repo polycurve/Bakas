@@ -46,7 +46,7 @@ jobs:
         with:
           php-version: '8.4'
           extensions: sqlsrv-5.14.0, pdo_sqlsrv-5.14.0, mbstring, intl
-          coverage: none
+          coverage: pcov
           tools: composer:v2
 
       - name: Set up Node.js
@@ -137,5 +137,13 @@ jobs:
           sqlcmd -C -S 127.0.0.1,1433 -U sa -P "$BAKAS_SA_PASSWORD" -d bakas_test -b -i database/provisioning/02_configure_database.sql
           sqlcmd -C -S 127.0.0.1,1433 -U sa -P "$BAKAS_SA_PASSWORD" -d bakas_test -b -i database/provisioning/03_grant_application_execute.sql
 
-      - name: Full PHPUnit suite
-        run: php artisan test --compact
+      - name: Full PHPUnit suite with coverage (text + clover artifact, no threshold gate)
+        run: vendor/bin/phpunit --coverage-text --coverage-clover=coverage.xml
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: php-coverage
+          path: coverage.xml
+          if-no-files-found: warn
