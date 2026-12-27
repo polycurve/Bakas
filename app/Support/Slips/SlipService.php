@@ -14,16 +14,21 @@ use BaconQrCode\Writer;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Versioned term-level grade-slip snapshots (blueprint Stage 8 / §11.8):
  * - snapshot bytes are canonical JSON; snapshot_hash = sha256(bytes)
  * - signature = HMAC-SHA-256 with a slip-signing key (separate purpose from
  *   the ledger HMAC; versioned, kept outside SQL Server)
- * - verification token is 256-bit random and only its sha256 hash is stored
+ * - verification token is 256-bit random; only its sha256 hash is stored for
+ *   lookup, plus the token encrypted at rest (verification_token_ciphertext)
+ *   so authorized re-downloading can re-render the verify URL + QR without
+ *   ever storing the raw token in plaintext (Batch E-2)
  * - issue/revoke go through usp_IssueGradeSlip / usp_RevokeGradeSlip in one
  *   transaction and append SLIP_ISSUED / SLIP_REVOKED ledger events
  */
@@ -70,11 +75,12 @@ class SlipService
         $signingKeyVersion = $this->signingKeyVersion();
         $token = bin2hex(random_bytes(32));
         $tokenHash = hash('sha256', $token, true);
+        $tokenCiphertext = Crypt::encryptString($token);
 
         try {
             $result = DB::transaction(function () use (
                 $registrar, $student, $studentId, $termId, $envelopeTimestamp, $dbTimestamp,
-                $keyVersion, $signingKeyVersion, $token, $tokenHash
+                $keyVersion, $signingKeyVersion, $token, $tokenHash, $tokenCiphertext
             ): array {
                 // Race-free ID allocation from the slip sequence; the
                 // procedure inserts this explicit identity value.
@@ -94,7 +100,7 @@ class SlipService
                 // a render failure rolls everything back (nothing issued,
                 // safely retryable) instead of stranding a committed slip
                 // whose token was never delivered.
-                $pdf = $this->renderPdf($snapshot, route('slips.verify.show', ['token' => $token]));
+                $pdf = $this->renderPdf($snapshot, route('slips.verify.show', ['token' => $token]), $nextSlipId, 'VALID');
 
                 $head = DB::selectOne('SELECT last_sequence, last_hash FROM dbo.ledger_head WHERE head_id = 1');
                 $sequence = ((int) ($head->last_sequence ?? 0)) + 1;
@@ -133,7 +139,8 @@ class SlipService
                         @snapshot_bytes_hex = ?, @snapshot_hash_hex = ?, @signature_hex = ?, @signing_key_version = ?,
                         @verification_token_hash_hex = ?, @event_id = ?, @recorded_at_utc = ?,
                         @canonical_event_bytes_hex = ?, @entry_hash_hex = ?, @key_version = ?,
-                        @expected_previous_sequence = ?, @grade_slip_id = @id OUTPUT;
+                        @expected_previous_sequence = ?, @grade_slip_id = @id OUTPUT,
+                        @verification_token_ciphertext = ?;
                      SELECT @id AS grade_slip_id;',
                     [
                         $nextSlipId,
@@ -152,6 +159,7 @@ class SlipService
                         '0x'.bin2hex($eventHash),
                         $keyVersion,
                         $sequence - 1,
+                        $tokenCiphertext,
                     ]
                 );
 
@@ -428,9 +436,11 @@ class SlipService
     }
 
     /**
+     * Render a slip PDF with watermark, slip number and completeness statement.
+     *
      * @param  array<string, mixed>  $snapshot
      */
-    public function renderPdf(array $snapshot, ?string $verifyUrl): string
+    public function renderPdf(array $snapshot, ?string $verifyUrl, ?int $slipId = null, ?string $slipStatus = null): string
     {
         $qrImg = '';
 
@@ -450,6 +460,23 @@ class SlipService
 
         $bytes = CanonicalJson::encode($snapshot);
         $term = is_array($snapshot['term'] ?? null) ? $snapshot['term'] : [];
+        $grades = is_array($snapshot['grades'] ?? null) ? $snapshot['grades'] : [];
+
+        $status = strtoupper(trim((string) ($slipStatus ?? 'VALID')));
+
+        if (! in_array($status, ['VALID', 'SUPERSEDED', 'REVOKED'], true)) {
+            $status = 'VALID';
+        }
+
+        $slipNumberLabel = $slipId !== null && $slipId > 0 ? 'SLIP #'.$slipId : 'SLIP #pending';
+
+        $termParts = array_values(array_filter([
+            (string) ($term['term_code'] ?? ''),
+            (string) ($term['semester_name'] ?? ''),
+            (string) ($term['academic_year'] ?? ''),
+        ], static fn (string $part): bool => trim($part) !== ''));
+
+        $subjectCount = count($grades);
 
         $slipData = [
             'student_name' => (string) ($snapshot['student_name'] ?? ''),
@@ -459,7 +486,7 @@ class SlipService
             'semester_name' => (string) ($term['semester_name'] ?? ''),
             'version_no' => (int) ($snapshot['version_no'] ?? 1),
             'issued_at_utc' => (string) ($snapshot['issued_at_utc'] ?? ''),
-            'grades' => is_array($snapshot['grades'] ?? null) ? $snapshot['grades'] : [],
+            'grades' => $grades,
         ];
 
         return (string) Pdf::loadView('slips.pdf', [
@@ -469,7 +496,58 @@ class SlipService
                 : 'Verification link was provided once at issuance.',
             'qrImg' => $qrImg,
             'snapshotHashShort' => substr(hash('sha256', $bytes), 0, 16),
+            'slipId' => $slipId,
+            'slipNumberLabel' => $slipNumberLabel,
+            'slipStatus' => $status,
+            'watermarkText' => $status.' - '.$slipNumberLabel,
+            'subjectCount' => $subjectCount,
+            'subjectCountLabel' => $subjectCount === 1 ? '1 subject' : $subjectCount.' subjects',
+            'termLabel' => $termParts !== [] ? implode(' - ', $termParts) : 'the stated term',
         ])->output();
+    }
+
+    /**
+     * Render an authorized re-download PDF. The verify URL + QR are recovered
+     * from the encrypted token stored at issuance (never plaintext); legacy
+     * slips without ciphertext render with the issuance-time note instead.
+     * Callers must verify the snapshot (verifiedSnapshot) before calling.
+     *
+     * @param  array<string, mixed>  $snapshot
+     */
+    public function renderDownloadPdf(object $row, array $snapshot): string
+    {
+        return $this->renderPdf(
+            $snapshot,
+            $this->verifyUrlForRow($row),
+            (int) $row->grade_slip_id,
+            (string) $row->slip_status,
+        );
+    }
+
+    /**
+     * Recover the public verification URL for a slip row, or null when no
+     * usable encrypted token exists (legacy slip / key rotation / tamper).
+     * The decrypted token must re-hash to the stored verification hash.
+     */
+    public function verifyUrlForRow(object $row): ?string
+    {
+        $ciphertext = $row->verification_token_ciphertext ?? null;
+
+        if (! is_string($ciphertext) || trim($ciphertext) === '') {
+            return null;
+        }
+
+        try {
+            $token = Crypt::decryptString($ciphertext);
+        } catch (Throwable) {
+            return null;
+        }
+
+        if (! hash_equals(hash('sha256', $token, true), (string) ($row->verification_token_hash ?? ''))) {
+            return null;
+        }
+
+        return route('slips.verify.show', ['token' => $token]);
     }
 
     /**

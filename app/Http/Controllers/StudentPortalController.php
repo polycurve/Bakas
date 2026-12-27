@@ -146,12 +146,13 @@ class StudentPortalController extends Controller
         abort_unless((int) $row->student_user_id === (int) $request->user()->user_id, 403);
 
         // Verify snapshot hash/signature (and ledger status) before rendering;
-        // a tampered snapshot is never rendered as a PDF.
+        // a tampered snapshot is never rendered as a PDF. Re-downloads include
+        // the verify URL + QR recovered from the encrypted token (E-2.2).
         $snapshot = $slips->verifiedSnapshot($row);
 
         abort_if($snapshot === null, 403);
 
-        $pdf = $slips->renderPdf($snapshot, null);
+        $pdf = $slips->renderDownloadPdf($row, $snapshot);
 
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',

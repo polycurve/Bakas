@@ -118,8 +118,14 @@ class SlipController extends Controller
 
         abort_if($row === null, 404);
 
-        $snapshot = json_decode((string) $row->snapshot_bytes, true);
-        $pdf = $this->slips->renderPdf(is_array($snapshot) ? $snapshot : [], null);
+        // Verify snapshot hash/signature (and ledger status) before rendering;
+        // a tampered snapshot is never rendered, even for the Registrar.
+        // Re-downloads include verify URL + QR from the encrypted token (E-2.2).
+        $snapshot = $this->slips->verifiedSnapshot($row);
+
+        abort_if($snapshot === null, 403);
+
+        $pdf = $this->slips->renderDownloadPdf($row, $snapshot);
 
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
