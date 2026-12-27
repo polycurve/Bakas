@@ -3,9 +3,11 @@
 namespace Tests\Feature\Security;
 
 use App\Models\User;
+use App\Support\Grades\GradeConverter;
 use App\Support\Ledger\LedgerVerifier;
 use App\Support\Slips\SlipService;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\Process\Process;
@@ -325,5 +327,141 @@ PHP
         $this->assertTrue($chain['valid'], implode(' | ', $chain['errors']));
         $this->assertSame(1, $chain['events_checked']);
         $this->assertTrue($chain['head_consistent']);
+    }
+
+    public function test_parallel_grade_sheet_submissions_keep_the_ledger_chain_valid(): void
+    {
+        $suffix = substr(uniqid(), -7);
+        $registrar = $this->makeUser('REGISTRAR');
+        $departmentId = (int) DB::table('academic_departments')->insertGetId([
+            'department_code' => 'D'.$suffix,
+            'department_name' => 'Submission Concurrency Department',
+            'college_name' => 'Concurrency College',
+            'is_active' => 1,
+        ]);
+        $termId = (int) DB::table('academic_terms')->insertGetId([
+            'term_code' => 'T'.$suffix,
+            'academic_year' => '2026-2027',
+            'semester_name' => 'First Semester',
+            'starts_on' => '2026-08-17',
+            'ends_on' => '2026-12-18',
+            'term_status' => 'ACTIVE',
+            'created_by' => $registrar->user_id,
+        ]);
+        $subjectId = (int) DB::table('subjects')->insertGetId([
+            'department_id' => $departmentId,
+            'subject_code' => 'S'.$suffix,
+            'subject_title' => 'Submission Concurrency Subject',
+            'units' => 3.00,
+            'is_academic' => 1,
+            'includes_in_gwa' => 1,
+            'is_active' => 1,
+        ]);
+
+        $definition = [
+            'formula_type' => 'WEIGHTED_COMPONENTS', 'version' => 1, 'calculation_precision' => 'DECIMAL_FIXED_SCALE_8',
+            'components' => [['code' => 'FINAL', 'label' => 'Final Grade', 'maximum_score' => '100', 'weight_percent' => '100']],
+        ];
+        $converted = app(GradeConverter::class)->convert('90');
+
+        $jobs = [];
+
+        foreach ([1, 2, 3, 4] as $index) {
+            $instructor = $this->makeUser('INSTRUCTOR');
+            $instructor->forceFill([
+                'two_factor_secret' => Crypt::encryptString('JBSWY3DPEHPK3PXP'),
+                'two_factor_confirmed_at' => now(),
+                'two_factor_recovery_codes' => Crypt::encryptString((string) json_encode(['AAAA-BBBB'])),
+            ])->save();
+            $instructor = User::find($instructor->user_id);
+
+            $student = $this->makeUser('STUDENT', ['student_number' => 'SUBC-'.$suffix.'-'.$index]);
+
+            $sectionId = (int) DB::table('class_sections')->insertGetId([
+                'term_id' => $termId,
+                'subject_id' => $subjectId,
+                'department_id' => $departmentId,
+                'section_code' => 'SEC'.$index.'-'.$suffix,
+                'instructor_user_id' => $instructor->user_id,
+                'grade_submission_deadline_utc' => now('UTC')->addDays(30)->format('Y-m-d H:i:s'),
+                'late_change_cutoff_utc' => now('UTC')->addDays(44)->format('Y-m-d H:i:s'),
+                'section_status' => 'OPEN',
+                'created_by' => $registrar->user_id,
+            ]);
+            $enrollmentId = (int) DB::table('enrollments')->insertGetId([
+                'section_id' => $sectionId,
+                'student_user_id' => $student->user_id,
+                'enrollment_status' => 'ENROLLED',
+                'created_by' => $registrar->user_id,
+            ]);
+            DB::statement(
+                'INSERT INTO dbo.grade_formula_versions
+                    (section_id, version_no, formula_name, definition_json, definition_hash, created_by, effective_at_utc, is_active)
+                 VALUES (?, ?, ?, ?, CONVERT(BINARY(32), ?, 1), ?, ?, ?)',
+                [$sectionId, 1, 'Single final component', json_encode($definition), '0x'.str_repeat('88', 32), $instructor->user_id, '2026-08-17 00:00:00', 1]
+            );
+            $formulaId = (int) DB::table('grade_formula_versions')->where('section_id', $sectionId)->value('formula_version_id');
+
+            DB::transaction(function () use ($instructor, $enrollmentId, $formulaId, $converted): void {
+                DB::statement(
+                    'EXEC dbo.usp_SaveGradeDraft @actor_user_id = ?, @enrollment_id = ?, @formula_version_id = ?, @component_scores_json = ?, @percentage_raw = ?, @percentage_normalized = ?, @seait_grade = ?, @mark_type = ?',
+                    [$instructor->user_id, $enrollmentId, $formulaId, json_encode(['FINAL' => '90']), '90.00000000', $converted['percentage_normalized'], $converted['seait_grade'], 'NUMERIC']
+                );
+            });
+
+            $jobs[] = ['instructor' => $instructor, 'sectionId' => $sectionId];
+        }
+
+        $worker = $this->writeWorker('grade_submit', <<<'PHP'
+$instructor = App\Models\User::find((int) $argv[1]);
+$google2fa = app(PragmaRX\Google2FA\Google2FA::class);
+$service = app(App\Support\Ledger\GradeSubmissionService::class);
+
+for ($attempt = 1; $attempt <= 12; $attempt++) {
+    $code = (string) $google2fa->oathTotp($argv[3], (int) $google2fa->getTimestamp());
+    try {
+        $count = $service->submit($instructor, (int) $argv[2], 'Synthetic concurrent submission attestation.', $code);
+        echo json_encode(['ok' => true, 'count' => $count, 'attempts' => $attempt]);
+        exit(0);
+    } catch (Illuminate\Validation\ValidationException $e) {
+        $errors = json_encode($e->errors());
+        if (str_contains($errors, 'concurrently') && $attempt < 12) {
+            usleep(200000 * $attempt);
+            continue;
+        }
+        echo json_encode(['ok' => false, 'errors' => $e->errors(), 'attempts' => $attempt]);
+        exit(3);
+    } catch (Throwable $e) {
+        echo json_encode(['ok' => false, 'exception' => get_class($e).': '.$e->getMessage(), 'attempts' => $attempt]);
+        exit(3);
+    }
+}
+PHP
+        );
+
+        $commands = [];
+        foreach ($jobs as $job) {
+            $commands[] = [PHP_BINARY, $worker, (string) $job['instructor']->user_id, (string) $job['sectionId'], 'JBSWY3DPEHPK3PXP'];
+        }
+
+        $results = $this->runParallel($commands, 180);
+
+        foreach ($results as $result) {
+            $decoded = json_decode(trim($result['output']), true);
+            $this->assertIsArray($decoded, 'Worker output must be JSON: '.$result['output'].' '.$result['error']);
+            $this->assertSame(0, $result['exit'], 'Submission worker failed: '.$result['error'].' '.json_encode($decoded));
+            $this->assertTrue($decoded['ok'] ?? false, json_encode($decoded));
+            $this->assertSame(1, $decoded['count']);
+        }
+
+        $this->assertSame(4, DB::table('grade_entries')->where('entry_state', 'SUBMITTED')->count());
+        $this->assertSame(4, DB::table('grade_ledger')->where('event_type', 'GRADE_SUBMITTED')->count());
+
+        $verifier = app(LedgerVerifier::class);
+        $chain = $verifier->verifyChain();
+        $this->assertTrue($chain['valid'], implode(' | ', $chain['errors']));
+        $this->assertSame(4, $chain['events_checked']);
+        $this->assertSame(4, $chain['head_sequence']);
+        $this->assertSame([], $verifier->reconcileCurrentGrades()['mismatches']);
     }
 }
