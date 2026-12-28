@@ -439,3 +439,42 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
   352/5701; +10/+230); composer audit 0; npm audit 0; pint --test 0; RouteInventoryTest
   4/1575; bakas_test restored 18/28/27 appender 0 (migrations 28); boundary Msg 229.
   Not in V-1: V-2 and V-3 batches; P0-02/UAT/[OPEN] gates remain open.
+
+## Addendum 14 (2026-12-28) — Design Polish V-2 (tables, dates, numbers, row menus/modals, recovery codes)
+
+- Branch `design/polish-v` continues from `f8a5c62`; code+tests commit `d41be9c`;
+  presentation/interaction only (no route/schema/procedure/auth/scope/masking/audit
+  changes); local only, no merge/push/dev sync. Evidence:
+  `C:\laragon\tmp\bakas-polish-v\`.
+- Before: 65-screen capture of the V-1 state (`v2-before\screenshots`; the 66th
+  main-baseline screen is unchanged by V-2) plus 1280px table measurements on 29
+  pages (`v2-before\metrics.txt`): document overflow on registrar sections
+  (1316>1280) and admin users (1589>1280), actions clipped on instructor dashboard
+  (table right 1294 vs panel 1223) and gradebook, inline-form row heights up to
+  548px (subjects) / 267px (concerns).
+- After: changed screens in `v2-after\screenshots\` and interactive states in
+  `v2-after\states\` — password checklist partial/all-met (reset, first-login,
+  account security; "3 of 5" then "5 of 5 password tips met", only the 15-char tip
+  labelled required), student Open-concern dialog, registrar Edit-department and
+  Revoke-slip dialogs, gradebook Request-correction dialog, contextual passkey
+  step-up dialog (auto-opened from the real pending revoke flow; no empty progress
+  artifact), recovery codes after a real Registrar rotation (nowrap codes with
+  Copy / Download .txt / Print). Re-measurements (`v2-after\metrics.txt`): no
+  document overflow on any of the 29 pages; sticky Actions cells sit at the panel
+  edge on every actions table; edited rows are uniform (61px registrar lists,
+  61px gradebook submitted rows, 126px slip rows).
+- Accessibility: axe-core 4.12.1 audited 17 pages/states at 1280x900 and 390x844
+  (**34 audit JSON files, all 0 violations / 0 incomplete** in `v2-after\axe\`).
+  First pass had 3 color-contrast "incomplete" results solely because axe could
+  not determine the native dialog background over the page; giving `.app-modal`
+  itself the surface background resolved all three to 0/0 on re-audit.
+- Tests: `DesignPolishV2Test` 12 (pre-fix 0 passed / 11 failed / 1 error); stale
+  revoke `data-confirm` assertion in `StatusPresentationTest` updated to the
+  modal/passkey hooks. Gate: build 0; full suite **374 passed / 6221 assertions**
+  exit 0 (baseline 362/5931; first run 372/374 — one parallel view-compile rename
+  flake + the stale assertion, both rerun green, full suite then rerun clean);
+  composer audit exit 1 only from the newly published league/commonmark advisory
+  PKSA-xfng-ksst-nh51 (installed 2.11.2; no dependencies changed in V-2); npm audit
+  0; pint --test 0; RouteInventoryTest 4/1575; bakas_test restored 18/28/27
+  appender 0 (migrations 28); boundary Msg 229. Not in V-2: V-3 batch; P0-02 and
+  `[OPEN]` gates remain open.

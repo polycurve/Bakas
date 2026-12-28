@@ -112,7 +112,9 @@ never as the sole boundary of an interactive control.
 - **Numbers:** tables, stat values, recovery-code lists and code blocks use
   tabular numerals (`font-variant-numeric: tabular-nums`); a grade is always
   paired with its label or status text (never a bare number whose meaning depends
-  on color).
+  on color). Display decimals are fixed per column type (`NumberFormat`):
+  Raw % max 2 decimals, Normalized % 1 decimal, SEAIT grade 1 decimal, weights
+  2 decimals — stored precision is untouched.
 - Avoid long uppercase labels and dense all-caps navigation. Uppercase is limited
   to the small landing eyebrow chip. Field labels are 14px semibold; helper text
   and captions are 12–14px muted.
@@ -191,6 +193,14 @@ never as the sole boundary of an interactive control.
   row dividers, subtle zebra and Brand 50 hover rows, tabular numerals, top-aligned
   cells, wraps inside a horizontally scrollable panel on mobile. Status always
   communicated in words (Submitted, Past deadline, Late submissions recorded…).
+  Column priorities (Design Polish V-2): term/section codes nowrap (`.col-nowrap`),
+  subject titles truncate with a `title` tooltip (`.col-title`), numeric columns
+  right-aligned tabular (`.col-num`), deadline columns wrap the relative hint under
+  the date (`.col-date`); the Actions column is sticky-right (`.actions-col` /
+  `.actions-cell`) inside a `.table-wrap` scroll region so it is never clipped at
+  1280px — wide tables scroll horizontally beneath it. Row actions live in a
+  `⋯ Actions` row menu; inline row edit/revoke/concern/correction forms moved into
+  native `<dialog>` modals (`x-app-modal`) so row heights stay uniform.
 - **Pagination:** 44px touch targets, 8px radius, Current page in Brand 700 with
   white text and `aria-current="page"`, chevron icons on Previous/Next, accessible
   summary line.
@@ -309,21 +319,30 @@ never as the sole boundary of an interactive control.
 - **Queue/review polish:** review screen has an Evidence panel (reference, guarded
   download link for `ev1:` uploads, privacy note), clearer decision guidance; Program
   Head masking and unassigned-approver labelling unchanged.
-- **Registrar/admin lists:** `table[data-table-enhance]` with a `.table-tools` toolbar
-  (client-side filter over visible rows, sortable column buttons with `aria-sort`,
-  compact-density toggle, current-page row count/page-size selection, live row count)
+- **Registrar/admin lists:** `table[data-table-enhance]` with a compact `.table-tools` toolbar
+  (client-side filter over visible rows, sortable headers as header text + sort-arrow
+  icon with `aria-sort` preserved, compact-density toggle, current-page row
+  count/page-size selection, live row count)
   and mobile card layout under 768px using `data-label` per cell; no new endpoints.
 - **Confirmation modal:** destructive forms keep `data-confirm` plus a `data-confirm-record`
   naming the record; the browser confirm is replaced by an accessible `alertdialog`
   (`aria-modal`, Cancel/Confirm, Escape/backdrop cancel, focus restore). Passkey-resumed
   forms still bypass the prompt.
-- **Passkey step-up sheet:** progress step list (`data-passkey-steps`, `aria-current="step"`),
-  progress states (`data-passkey-progress-state`: idle/waiting/verifying/complete/error),
-  skeleton while waiting/verifying, status live region; WebAuthn ceremony remains
-  human-pending (P0-02) and is never faked.
-- **TOTP enrollment + password strength:** three-step indicator on staff enrollment and
-  recovery-code acknowledgement; advisory password strength meter on new-password fields
-  (minimum 15 characters + variety hints; server rules unchanged).
+- **Passkey step-up dialog:** the step-up panel is a contextual native `<dialog>`
+  (`x-app-modal passkey-modal`) shown only once a protected action is pending
+  (`data-passkey-auto-open`) or opened from its trigger; progress step list
+  (`data-passkey-steps`, `aria-current="step"`), progress states
+  (`data-passkey-progress-state`: idle/waiting/verifying/complete/error), skeleton
+  while waiting/verifying, status live region hidden until it has text (no empty
+  progress-bar artifact); WebAuthn ceremony remains human-pending (P0-02) and
+  is never faked.
+- **TOTP enrollment + password strength/checklist:** three-step indicator on staff
+  enrollment and recovery-code acknowledgement; advisory strength meter plus a live
+  checklist on every new-password field — "At least 15 characters (required)" is the
+  only enforced tip; uppercase/lowercase/number/symbol are labelled
+  "Recommendations for a stronger password" and never block submission; check icons
+  flip live with an `aria-live` summary ("N of 5 password tips met") and no layout
+  shift (server rules unchanged).
 - **Feedback:** flash success renders in a bottom-right toast region (`role="status"`,
   `aria-live="polite"`, icon + plain words; JS toasts clone success/error templates with
   `circle-check` / `circle-alert` icons), errors remain inline `role="alert"` panels.
@@ -340,6 +359,15 @@ never as the sole boundary of an interactive control.
   "Saving… / Saved HH:MM / Couldn't save — retry" and error toasts; passkey buttons show
   "Verifying passkey…" / "Adding passkey…" while busy. Indeterminate indicators only —
   no fake percentages; motion disabled under `prefers-reduced-motion`.
+- **Dates, numbers & recovery codes (Design Polish V-2):** every displayed timestamp
+  renders through `x-human-date` in Philippine Time (Asia/Manila, UTC+8) —
+  "Jan 11, 2027, 10:58 AM" with an exact Manila+UTC `title`, ISO `datetime`, and a
+  relative hint ("in 3 days", "2 hours ago") where helpful; each affected page carries
+  one `data-timezone-note` stating times are shown in Philippine Time while BAKAS
+  stores UTC (stored values and `datetime-local` UTC inputs unchanged; term start/end
+  dates render date-only). Recovery codes never wrap mid-code (`white-space: nowrap`)
+  and offer Copy codes / Download .txt / Print codes with print styles that hide the
+  shell chrome.
 - **Public copy:** landing adds “What each slip status means” plain-language guide; public
   verification adds a matching status meaning line. No `[OPEN]` policy rules (GWA, honors,
   rounding, deadlines) are invented.

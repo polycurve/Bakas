@@ -832,3 +832,41 @@ Nothing below is resolved by this document; implementation must keep gated items
     - Deferred: V-2 (tables/grids/dates/numbers/sticky actions/contextual passkey sheet)
       and V-3 (forms/spacing/consistency sweep + all-66 after diff) not started; admin
       create has no password input (nothing to convert); P0-02/UAT/[OPEN] remain open.
+
+71. **[IN PROGRESS 2026-12-28] Design Polish V-Series Batch V-2 Tables, Grids, Dates,
+    Numbers (+ pre-batch password checklist) (branch `design/polish-v` from `f8a5c62`).**
+    Local only; no merge/push/dev sync; presentation/interaction only - no
+    route/schema/procedure/auth/scope/masking/audit changes; stored timestamps/numbers
+    untouched. Commit `d41be9c`: password checklist on every new-password field
+    (required 15-char tip vs guidance tips, live check icons + "N of 5 password tips
+    met" aria-live summary, never blocking); HumanDate/NumberFormat support +
+    `x-human-date` (Asia/Manila display, exact title, relative hints, date-only terms,
+    one timezone note per page) across dashboards, queues, slips, deadlines, concerns,
+    notifications, admin, profile, auditor and gradebook views; per-column decimals
+    (Raw 2, Normalized 1, grade 1, weights 2); table-wrap scroll regions with
+    sticky-right Actions, column priorities (nowrap codes, truncate+tooltip titles,
+    right-aligned tabular numbers, wrapping deadline hints), text+arrow sortable
+    headers with aria-sort, compact table-tools; row menus + native dialog modals for
+    slip Revoke, registrar Departments/Terms/Subjects/Sections/Roster edits, student
+    Open concern and gradebook Request correction (uniform row heights); passkey
+    step-up as a contextual dialog auto-opening only when pending, empty status
+    artifact hidden; recovery codes nowrap with Copy/Download .txt/Print + print
+    styles. Tests: `DesignPolishV2Test` 12 tests / 283 assertions written first
+    (pre-fix 0 passed / 11 failed / 1 error); stale revoke-confirmation assertion in
+    `StatusPresentationTest` updated to modal/passkey hooks. Gate: build exit 0; full
+    suite 374 passed / 6221 assertions exit 0 (baseline 362/5931; +12/+290; first run
+    372/374 - one view-compile rename flake in a parallel concurrency worker and the
+    stale assertion above, both rerun green, then full suite rerun clean); composer
+    audit exit 1 ONLY from a newly published league/commonmark advisory
+    (PKSA-xfng-ksst-nh51, installed 2.11.2 < 2.12.0, reported 2026-12-28 - no
+    dependencies changed in V-2; dependency bump needs separate approval); npm audit
+    0; pint --test 0; RouteInventoryTest 4/1575; bakas_test restored 18/28/27
+    appender 0 (migrations 28); boundary Msg 229. Evidence: before 65-screen main
+    capture + 29-page table measurements in `C:\laragon\tmp\bakas-polish-v\v2-before\`;
+    after changed screens, dialog/checklist/recovery states and re-measurements in
+    `v2-after\`; 34 axe JSONs all 0 violations / 0 incomplete (17 pages x 1280/390).
+    - Deferred: V-3 (forms/spacing/consistency sweep + all-66 after diff) not started;
+      wide tables scroll horizontally beneath the sticky Actions column at 1280px
+      (actions never clipped; counts columns reachable by scrolling the table region);
+      P0-02/UAT/[OPEN] remain open; league/commonmark advisory awaits an approved
+      dependency patch.
