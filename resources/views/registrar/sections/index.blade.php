@@ -82,6 +82,15 @@
         <button type="submit" data-loading-label="Adding section…">Add section</button>
     </form>
 
+    @if ($sections->isEmpty())
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="layers" :size="24" /></span>
+            <div>
+                <p class="empty-title">No class sections yet.</p>
+                <p class="note">Add the first section using the form above.</p>
+            </div>
+        </div>
+    @else
     @include('partials.table-tools')
     @include('partials.timezone-note')
     <div class="table-wrap">
@@ -119,6 +128,8 @@
         </tbody>
     </table>
     </div>
+
+    @endif
 
     @foreach ($sections as $section)
         <x-app-modal id="edit-section-{{ $section->section_id }}" :title="'Edit section — '.$section->section_code">

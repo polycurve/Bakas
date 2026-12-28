@@ -3,9 +3,12 @@
 @section('title', 'Account security · BAKAS')
 
 @section('content')
-    <h1>Account security</h1>
-
-    <p>Signed in as {{ $user->display_name }} ({{ $user->email }}) — role <x-status-badge kind="role" :value="$user->role_code" />.</p>
+    <div class="page-head">
+        <div>
+            <h1>Account security</h1>
+            <p class="page-subtitle">Signed in as {{ $user->display_name }} ({{ $user->email }}) — role <x-status-badge kind="role" :value="$user->role_code" />.</p>
+        </div>
+    </div>
 
     <section class="panel" aria-labelledby="change-password-heading">
         <h2 id="change-password-heading">Change password</h2>

@@ -3,10 +3,13 @@
 @section('title', 'Deadlines and INC register · BAKAS')
 
 @section('content')
-    <h1>{{ $title }}</h1>
-
-    <p class="note">{{ $scopeNote }} Alert-only view: late markers are derived from recorded
-    timestamps; this page never converts marks or changes grades.</p>
+    <div class="page-head">
+        <div>
+            <h1>{{ $title }}</h1>
+            <p class="page-subtitle">{{ $scopeNote }} Alert-only view: late markers are derived from recorded
+            timestamps; this page never converts marks or changes grades.</p>
+        </div>
+    </div>
 
     <section class="panel" aria-labelledby="section-deadlines-heading">
         <h2 id="section-deadlines-heading">Section deadlines</h2>

@@ -3,11 +3,15 @@
 @section('title', 'Gradebook · BAKAS')
 
 @section('content')
-    <h1>Gradebook — {{ $section->subject_code }} {{ $section->section_code }} ({{ $section->term_code }})</h1>
+    <div class="page-head">
+        <div>
+            <h1>Gradebook — {{ $section->subject_code }} {{ $section->section_code }} ({{ $section->term_code }})</h1>
+            <p class="page-subtitle">Draft grading only. Submitted grades are locked and require the grade-change workflow.</p>
+        </div>
+    </div>
 
     <div class="gradebook-head">
         <div>
-            <p class="note">Draft grading only. Submitted grades are locked and require the grade-change workflow.</p>
             <p class="gradebook-links">
                 <a href="{{ route('instructor.sections.formulas.index', $section->section_id) }}"><x-icon name="list-checks" :size="16" />Formula versions</a>
                 @if ($activeFormula)

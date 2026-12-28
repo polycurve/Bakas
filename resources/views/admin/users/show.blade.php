@@ -3,7 +3,12 @@
 @section('title', 'User account · BAKAS')
 
 @section('content')
-    <h1>{{ $user->display_name }}</h1>
+    <div class="page-head">
+        <div>
+            <h1>{{ $user->display_name }}</h1>
+            <p class="page-subtitle">Account details, update and MFA reset for this user.</p>
+        </div>
+    </div>
 
     @include('partials.timezone-note')
 

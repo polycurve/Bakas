@@ -3,7 +3,12 @@
 @section('title', 'Grade history')
 
 @section('content')
-    <h1>Grade history — {{ $subjectCode }}</h1>
+    <div class="page-head">
+        <div>
+            <h1>Grade history — {{ $subjectCode }}</h1>
+            <p class="page-subtitle">Ledger events for this grade entry, in sequence order.</p>
+        </div>
+    </div>
 
     @if ($events->isEmpty())
         <div class="empty-state">

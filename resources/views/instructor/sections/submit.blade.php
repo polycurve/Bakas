@@ -3,12 +3,15 @@
 @section('title', 'Review and attest grade sheet · BAKAS')
 
 @section('content')
-    <h1>Review and attest grade sheet</h1>
-
-    <p class="note">
-        {{ $section->subject_code }} {{ $section->section_code }} ({{ $section->term_code }}) —
-        section status <x-status-badge kind="section_status" :value="$section->section_status" />
-    </p>
+    <div class="page-head">
+        <div>
+            <h1>Review and attest grade sheet</h1>
+            <p class="page-subtitle">
+                {{ $section->subject_code }} {{ $section->section_code }} ({{ $section->term_code }}) —
+                section status <x-status-badge kind="section_status" :value="$section->section_status" />
+            </p>
+        </div>
+    </div>
 
     @if ($activeFormula === null)
         <section class="panel">
@@ -84,8 +87,8 @@
                                     @endif
                                 </td>
                                 <td>@if ($row->mark_type) <x-status-badge kind="mark_type" :value="$row->mark_type" /> @else — @endif</td>
-                                <td>{{ $row->percentage_normalized ?? '—' }}</td>
-                                <td>{{ $row->seait_grade ?? '—' }}</td>
+                                <td class="col-num">{{ \App\Support\Ui\NumberFormat::normalizedPercent($row->percentage_normalized) }}</td>
+                                <td class="col-num">{{ \App\Support\Ui\NumberFormat::grade($row->seait_grade) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

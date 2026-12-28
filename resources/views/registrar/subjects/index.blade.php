@@ -51,6 +51,15 @@
         <button type="submit" data-loading-label="Adding subject…">Add subject</button>
     </form>
 
+    @if ($subjects->isEmpty())
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="book-open" :size="24" /></span>
+            <div>
+                <p class="empty-title">No subjects yet.</p>
+                <p class="note">Add the first subject using the form above.</p>
+            </div>
+        </div>
+    @else
     @include('partials.table-tools')
     <div class="table-wrap">
     <table data-table-enhance>
@@ -86,6 +95,8 @@
         </tbody>
     </table>
     </div>
+
+    @endif
 
     @foreach ($subjects as $subject)
         <x-app-modal id="edit-subject-{{ $subject->subject_id }}" :title="'Edit subject — '.$subject->subject_code">

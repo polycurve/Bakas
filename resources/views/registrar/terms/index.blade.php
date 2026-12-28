@@ -38,6 +38,15 @@
         <button type="submit" data-loading-label="Adding term…">Add term</button>
     </form>
 
+    @if ($terms->isEmpty())
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="calendar-days" :size="24" /></span>
+            <div>
+                <p class="empty-title">No academic terms yet.</p>
+                <p class="note">Add the first term using the form above.</p>
+            </div>
+        </div>
+    @else
     @include('partials.table-tools')
     @include('partials.timezone-note')
     <div class="table-wrap">
@@ -72,6 +81,8 @@
         </tbody>
     </table>
     </div>
+
+    @endif
 
     @foreach ($terms as $term)
         <x-app-modal id="edit-term-{{ $term->term_id }}" :title="'Edit term — '.$term->term_code">

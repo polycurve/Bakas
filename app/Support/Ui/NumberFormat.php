@@ -35,6 +35,10 @@ final class NumberFormat
 
     public static function weight(mixed $value): string
     {
+        if ($value === null || $value === '') {
+            return '—';
+        }
+
         return self::decimal($value, 2).'%';
     }
 }

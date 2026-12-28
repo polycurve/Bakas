@@ -3,10 +3,13 @@
 @section('title', 'My deadlines and incomplete marks · BAKAS')
 
 @section('content')
-    <h1>My deadlines and incomplete marks</h1>
-
-    <p class="note">Your own enrollments only. INC/DR are academic mark types; BAKAS records no
-    INC completion deadline and applies no automatic conversion.</p>
+    <div class="page-head">
+        <div>
+            <h1>My deadlines and incomplete marks</h1>
+            <p class="page-subtitle">Your own enrollments only. INC/DR are academic mark types; BAKAS records no
+            INC completion deadline and applies no automatic conversion.</p>
+        </div>
+    </div>
 
     <section class="panel" aria-labelledby="my-deadlines-heading">
         <h2 id="my-deadlines-heading">My section deadlines</h2>

@@ -218,6 +218,13 @@ class WorkScreensUxTest extends TestCase
             'section_status' => 'OPEN', 'created_by' => $registrar->user_id,
         ]);
 
+        // One enrollment so the roster table (and its tools) renders; the
+        // zero-row empty-state is covered by DesignPolishAuditFixTest.
+        DB::table('enrollments')->insert([
+            'section_id' => $sectionId, 'student_user_id' => $tableStudent->user_id,
+            'enrollment_status' => 'ENROLLED', 'created_by' => $registrar->user_id,
+        ]);
+
         DB::select(
             "INSERT INTO dbo.grade_slips
                 (student_user_id, term_id, version_no, snapshot_bytes, snapshot_hash, signature, signing_key_version,

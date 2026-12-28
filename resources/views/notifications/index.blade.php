@@ -3,7 +3,12 @@
 @section('title', 'Notifications')
 
 @section('content')
-    <h1>Notifications</h1>
+    <div class="page-head">
+        <div>
+            <h1>Notifications</h1>
+            <p class="page-subtitle">Decisions, submissions, slip changes and concern updates for your role.</p>
+        </div>
+    </div>
 
     @include('partials.timezone-note')
 

@@ -39,6 +39,15 @@
         <button type="submit" data-loading-label="Adding department…">Add department</button>
     </form>
 
+    @if ($departments->isEmpty())
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="building-2" :size="24" /></span>
+            <div>
+                <p class="empty-title">No departments yet.</p>
+                <p class="note">Add the first department using the form above.</p>
+            </div>
+        </div>
+    @else
     @include('partials.table-tools')
     <div class="table-wrap">
     <table data-table-enhance>
@@ -68,6 +77,8 @@
         </tbody>
     </table>
     </div>
+
+    @endif
 
     @foreach ($departments as $department)
         <x-app-modal id="edit-department-{{ $department->department_id }}" :title="'Edit department — '.$department->department_code">

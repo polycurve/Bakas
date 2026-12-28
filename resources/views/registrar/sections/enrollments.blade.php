@@ -3,9 +3,12 @@
 @section('title', 'Section roster — BAKAS')
 
 @section('content')
-    <h1>Roster — {{ $section->section_code }}</h1>
-
-    <p>Subject: {{ $section->subject_code }} — Term: {{ $section->term_code }}</p>
+    <div class="page-head">
+        <div>
+            <h1>Roster — {{ $section->section_code }}</h1>
+            <p class="page-subtitle">Subject: {{ $section->subject_code }} — Term: {{ $section->term_code }}</p>
+        </div>
+    </div>
 
     @if (!empty($section->instructor_name))
         <p>Instructor: {{ $section->instructor_name }}</p>
@@ -33,6 +36,15 @@
         <button type="submit" data-loading-label="Adding to roster…">Add to roster</button>
     </form>
 
+    @if ($enrollments->isEmpty())
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="users" :size="24" /></span>
+            <div>
+                <p class="empty-title">No students on the roster yet.</p>
+                <p class="note">Add a student using the form above.</p>
+            </div>
+        </div>
+    @else
     @include('partials.table-tools')
     @include('partials.timezone-note')
     <div class="table-wrap">
@@ -63,6 +75,8 @@
         </tbody>
     </table>
     </div>
+
+    @endif
 
     @foreach ($enrollments as $enrollment)
         <x-app-modal id="edit-enrollment-{{ $enrollment->enrollment_id }}" :title="'Change status — '.$enrollment->display_name">

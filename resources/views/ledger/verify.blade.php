@@ -3,13 +3,16 @@
 @section('title', 'Ledger verification · BAKAS')
 
 @section('content')
-    <h1>Ledger verification</h1>
-
-    <p class="note">
-        Ledger-chain verification and current-grade reconciliation are reported separately.
-        A valid chain alone does not prove the current grade row was never changed.
-        This page never repairs data; mismatches are evidence for an authorized investigation.
-    </p>
+    <div class="page-head">
+        <div>
+            <h1>Ledger verification</h1>
+            <p class="page-subtitle">
+                Ledger-chain verification and current-grade reconciliation are reported separately.
+                A valid chain alone does not prove the current grade row was never changed.
+                This page never repairs data; mismatches are evidence for an authorized investigation.
+            </p>
+        </div>
+    </div>
 
     <section class="panel">
         <h2>Ledger chain</h2>
