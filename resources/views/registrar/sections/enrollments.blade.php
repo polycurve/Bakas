@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Section roster · BAKAS')
+@section('title', 'Section roster — BAKAS')
 
 @section('content')
     <h1>Roster — {{ $section->section_code }}</h1>
@@ -11,7 +11,7 @@
         <p>Instructor: {{ $section->instructor_name }}</p>
     @endif
 
-    <form method="POST" action="{{ route('registrar.sections.enrollments.store', $section->section_id) }}">
+    <form method="POST" action="{{ route('registrar.sections.enrollments.store', $section->section_id) }}" data-loading-message="Adding the student to the roster — please wait.">
         @csrf
 
         <label for="student_user_id">Student</label>
@@ -34,43 +34,54 @@
     </form>
 
     @include('partials.table-tools')
+    @include('partials.timezone-note')
+    <div class="table-wrap">
     <table data-table-enhance>
         <thead>
             <tr>
                 <th scope="col">Student</th>
                 <th scope="col">Student number</th>
                 <th scope="col">Status</th>
-                <th scope="col">Enrolled (UTC)</th>
-                <th scope="col">Actions</th>
+                <th scope="col">Enrolled</th>
+                <th scope="col" class="actions-col">Actions</th>
             </tr>
         </thead>
         <tbody>
             @foreach ($enrollments as $enrollment)
                 <tr>
                     <td>{{ $enrollment->display_name }}</td>
-                    <td>{{ $enrollment->student_number ?? '—' }}</td>
+                    <td class="col-nowrap">{{ $enrollment->student_number ?? '—' }}</td>
                     <td><x-status-badge kind="enrollment_status" :value="$enrollment->enrollment_status" /></td>
-                    <td>{{ $enrollment->enrolled_at_utc !== null ? str_replace(' ', 'T', substr((string) $enrollment->enrolled_at_utc, 0, 16)) : '—' }}</td>
-                    <td>
-                        <form method="POST" action="{{ route('registrar.sections.enrollments.update', [$section->section_id, $enrollment->enrollment_id]) }}">
-                            @method('PATCH')
-                            @csrf
-
-                            <label for="enrollment_status_{{ $enrollment->enrollment_id }}">Status</label>
-                            <select id="enrollment_status_{{ $enrollment->enrollment_id }}" name="enrollment_status" required @if ($errors->has('enrollment_status')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                                <option value="ENROLLED" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'ENROLLED')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'ENROLLED') }}</option>
-                                <option value="DROPPED" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'DROPPED')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'DROPPED') }}</option>
-                                <option value="WITHDRAWN" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'WITHDRAWN')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'WITHDRAWN') }}</option>
-                                <option value="COMPLETED" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'COMPLETED')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'COMPLETED') }}</option>
-                            </select>
-
-                            <button type="submit" data-loading-label="Updating enrollment…">Update</button>
-                        </form>
+                    <td class="col-nowrap"><x-human-date :value="$enrollment->enrolled_at_utc" :relative="true" /></td>
+                    <td class="actions-cell">
+                        <x-row-actions>
+                            <button type="button" class="row-menu-item" data-modal-open="edit-enrollment-{{ $enrollment->enrollment_id }}"><x-icon name="pencil" :size="16" />Change status</button>
+                        </x-row-actions>
                     </td>
                 </tr>
             @endforeach
         </tbody>
     </table>
+    </div>
+
+    @foreach ($enrollments as $enrollment)
+        <x-app-modal id="edit-enrollment-{{ $enrollment->enrollment_id }}" :title="'Change status — '.$enrollment->display_name">
+            <form method="POST" action="{{ route('registrar.sections.enrollments.update', [$section->section_id, $enrollment->enrollment_id]) }}" data-loading-message="Updating the enrollment — please wait.">
+                @method('PATCH')
+                @csrf
+
+                <label for="enrollment_status_{{ $enrollment->enrollment_id }}">Status</label>
+                <select id="enrollment_status_{{ $enrollment->enrollment_id }}" name="enrollment_status" required @if ($errors->has('enrollment_status')) aria-invalid="true" aria-describedby="form-errors" @endif>
+                    <option value="ENROLLED" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'ENROLLED')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'ENROLLED') }}</option>
+                    <option value="DROPPED" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'DROPPED')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'DROPPED') }}</option>
+                    <option value="WITHDRAWN" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'WITHDRAWN')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'WITHDRAWN') }}</option>
+                    <option value="COMPLETED" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'COMPLETED')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'COMPLETED') }}</option>
+                </select>
+
+                <button type="submit" data-loading-label="Updating enrollment…">Update</button>
+            </form>
+        </x-app-modal>
+    @endforeach
 
     <p><a href="{{ route('registrar.sections.index') }}">Back to sections</a></p>
 @endsection

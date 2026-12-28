@@ -5,6 +5,8 @@
 @section('content')
     <h1>Notifications</h1>
 
+    @include('partials.timezone-note')
+
     <p class="note" data-notifications-summary>
         @if ($unreadCount > 0)
             {{ $unreadCount }} unread notification{{ $unreadCount === 1 ? '' : 's' }}.
@@ -12,7 +14,7 @@
             No unread notifications.
         @endif
         @if ($lastSeenAtUtc)
-            Last marked read: {{ $lastSeenAtUtc }} UTC.
+            Last marked read: <x-human-date :value="$lastSeenAtUtc" :relative="true" />
         @endif
     </p>
 
@@ -45,7 +47,7 @@
                             @endif
                         </p>
                         <p class="note">{{ $item['detail'] }}</p>
-                        <p class="note">{{ $item['occurred_at_utc'] }} UTC</p>
+                        <p class="note"><x-human-date :value="$item['occurred_at_utc']" :relative="true" /></p>
                     </div>
                     <p class="notification-action"><a href="{{ $item['url'] }}">Open</a></p>
                 </li>

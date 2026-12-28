@@ -26,6 +26,8 @@
             <a class="btn-primary" data-primary-action href="{{ route($queueRoute) }}"><x-icon name="list-checks" :size="16" />{{ $queueLinkLabel }}</a>
         </div>
 
+        @include('partials.timezone-note')
+        <div class="table-wrap">
         <table>
             <thead>
                 <tr>
@@ -34,20 +36,20 @@
                     <th scope="col">Subject</th>
                     <th scope="col">Section</th>
                     <th scope="col">Term</th>
-                    <th scope="col">Requested (UTC)</th>
-                    <th scope="col">Review</th>
+                    <th scope="col">Requested</th>
+                    <th scope="col" class="actions-col">Review</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($requests as $changeRequest)
                     <tr>
-                        <td>#{{ $changeRequest->change_request_id }}</td>
+                        <td class="col-nowrap">#{{ $changeRequest->change_request_id }}</td>
                         <td>{{ $changeRequest->student_name }} ({{ $changeRequest->student_number ?? '—' }})</td>
-                        <td>{{ $changeRequest->subject_code }}</td>
-                        <td>{{ $changeRequest->section_code }}</td>
-                        <td>{{ $changeRequest->term_code }}</td>
-                        <td>{{ $changeRequest->requested_at_utc }}</td>
-                        <td>
+                        <td class="col-nowrap">{{ $changeRequest->subject_code }}</td>
+                        <td class="col-nowrap">{{ $changeRequest->section_code }}</td>
+                        <td class="col-nowrap">{{ $changeRequest->term_code }}</td>
+                        <td class="col-nowrap"><x-human-date :value="$changeRequest->requested_at_utc" :relative="true" /></td>
+                        <td class="actions-cell">
                             @if ($changeRequest->unassigned_approver ?? false)
                                 <x-status-badge kind="approver_assignment" value="UNASSIGNED" />
                                 <span class="note">The Registrar (Sections) or an Administrator must assign a {{ $changeRequest->approver_role_label ?? 'approver' }}.</span>
@@ -59,6 +61,7 @@
                 @endforeach
             </tbody>
         </table>
+        </div>
 
         @if ($pendingCount > count($requests))
             <p class="note">Showing the {{ count($requests) }} oldest pending requests.</p>

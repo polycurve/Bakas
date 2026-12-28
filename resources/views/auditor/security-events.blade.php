@@ -12,22 +12,24 @@
     @if ($events->isEmpty())
         <p>No security events recorded.</p>
     @else
+        @include('partials.timezone-note')
+        <div class="table-wrap">
         <table>
             <thead>
                 <tr>
-                    <th scope="col">Occurred (UTC)</th>
+                    <th scope="col">Occurred</th>
                     <th scope="col">Category</th>
                     <th scope="col">Event</th>
                     <th scope="col">Target</th>
                     <th scope="col">Result</th>
-                    <th scope="col">Actor user id</th>
+                    <th scope="col" class="col-num">Actor user id</th>
                     <th scope="col">IP (masked)</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($events as $event)
                     <tr>
-                        <td>{{ $event->occurred_at_utc }}</td>
+                        <td class="col-nowrap"><x-human-date :value="$event->occurred_at_utc" :relative="true" /></td>
                         <td><x-status-badge kind="audit_category" :value="$event->event_category" /></td>
                         <td>{{ \App\Support\Ui\StatusCatalog::label('audit_event', $event->event_name) }}</td>
                         <td>
@@ -41,12 +43,13 @@
                             @endif
                         </td>
                         <td><x-status-badge kind="audit_result" :value="$event->result" /></td>
-                        <td>{{ $event->actor_user_id ?? '—' }}</td>
+                        <td class="col-num">{{ $event->actor_user_id ?? '—' }}</td>
                         <td>{{ $event->ip_address ?? '—' }}</td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
+        </div>
 
         {{ $events->links() }}
     @endif

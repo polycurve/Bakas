@@ -232,7 +232,7 @@
             });
 
             if (rawCell) {
-                rawCell.textContent = result.valid && result.raw !== null ? result.raw.toFixed(4) : '—';
+                rawCell.textContent = result.valid && result.raw !== null ? result.raw.toFixed(2) : '—';
             }
             if (normalizedCell) {
                 normalizedCell.textContent = result.valid && result.normalized !== null ? result.normalized.toFixed(1) : '—';

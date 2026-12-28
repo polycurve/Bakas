@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Terms · BAKAS')
+@section('title', 'Terms — BAKAS')
 
 @section('content')
     <h1>Academic terms</h1>
 
-    <form method="POST" action="{{ route('registrar.terms.store') }}">
+    <form method="POST" action="{{ route('registrar.terms.store') }}" data-loading-message="Adding the term — please wait.">
         @csrf
 
         <label for="term_code">Term code</label>
@@ -34,6 +34,8 @@
     </form>
 
     @include('partials.table-tools')
+    @include('partials.timezone-note')
+    <div class="table-wrap">
     <table data-table-enhance>
         <thead>
             <tr>
@@ -43,47 +45,57 @@
                 <th scope="col">Starts</th>
                 <th scope="col">Ends</th>
                 <th scope="col">Status</th>
+                <th scope="col" class="actions-col">Actions</th>
             </tr>
         </thead>
         <tbody>
             @foreach ($terms as $term)
                 <tr>
-                    <td>{{ $term->term_code }}</td>
-                    <td>{{ $term->academic_year }}</td>
+                    <td class="col-nowrap">{{ $term->term_code }}</td>
+                    <td class="col-nowrap">{{ $term->academic_year }}</td>
                     <td>{{ $term->semester_name }}</td>
-                    <td>{{ date('Y-m-d', strtotime($term->starts_on)) }}</td>
-                    <td>{{ date('Y-m-d', strtotime($term->ends_on)) }}</td>
-                    <td>
-                        <p><x-status-badge kind="term_status" :value="$term->term_status" /></p>
-
-                        <form method="POST" action="{{ route('registrar.terms.update', $term->term_id) }}">
-                            @method('PATCH')
-                            @csrf
-
-                            <input type="hidden" name="term_code" value="{{ old('term_code', $term->term_code) }}">
-                            <input type="hidden" name="academic_year" value="{{ old('academic_year', $term->academic_year) }}">
-                            <input type="hidden" name="semester_name" value="{{ old('semester_name', $term->semester_name) }}">
-
-                            <label for="starts_on_{{ $term->term_id }}">Starts</label>
-                            <input type="date" id="starts_on_{{ $term->term_id }}" name="starts_on"
-                                   value="{{ old('starts_on', date('Y-m-d', strtotime($term->starts_on))) }}" @if ($errors->has('starts_on')) aria-invalid="true" aria-describedby="form-errors" @endif>
-
-                            <label for="ends_on_{{ $term->term_id }}">Ends</label>
-                            <input type="date" id="ends_on_{{ $term->term_id }}" name="ends_on"
-                                   value="{{ old('ends_on', date('Y-m-d', strtotime($term->ends_on))) }}" @if ($errors->has('ends_on')) aria-invalid="true" aria-describedby="form-errors" @endif>
-
-                            <label for="term_status_{{ $term->term_id }}">Status</label>
-                            <select id="term_status_{{ $term->term_id }}" name="term_status" required @if ($errors->has('term_status')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                                <option value="DRAFT" @selected(old('term_status', $term->term_status) === 'DRAFT')>{{ \App\Support\Ui\StatusCatalog::label('term_status', 'DRAFT') }}</option>
-                                <option value="ACTIVE" @selected(old('term_status', $term->term_status) === 'ACTIVE')>{{ \App\Support\Ui\StatusCatalog::label('term_status', 'ACTIVE') }}</option>
-                                <option value="CLOSED" @selected(old('term_status', $term->term_status) === 'CLOSED')>{{ \App\Support\Ui\StatusCatalog::label('term_status', 'CLOSED') }}</option>
-                            </select>
-
-                            <button type="submit" data-loading-label="Saving term…">Save</button>
-                        </form>
+                    <td class="col-nowrap"><x-human-date :value="$term->starts_on" :date-only="true" /></td>
+                    <td class="col-nowrap"><x-human-date :value="$term->ends_on" :date-only="true" /></td>
+                    <td><x-status-badge kind="term_status" :value="$term->term_status" /></td>
+                    <td class="actions-cell">
+                        <x-row-actions>
+                            <button type="button" class="row-menu-item" data-modal-open="edit-term-{{ $term->term_id }}"><x-icon name="pencil" :size="16" />Edit term</button>
+                        </x-row-actions>
                     </td>
                 </tr>
             @endforeach
         </tbody>
     </table>
+    </div>
+
+    @foreach ($terms as $term)
+        <x-app-modal id="edit-term-{{ $term->term_id }}" :title="'Edit term — '.$term->term_code">
+            <form method="POST" action="{{ route('registrar.terms.update', $term->term_id) }}" data-loading-message="Saving the term — please wait.">
+                @method('PATCH')
+                @csrf
+
+                <input type="hidden" name="term_code" value="{{ old('term_code', $term->term_code) }}">
+                <input type="hidden" name="academic_year" value="{{ old('academic_year', $term->academic_year) }}">
+                <input type="hidden" name="semester_name" value="{{ old('semester_name', $term->semester_name) }}">
+                <p class="note">{{ $term->academic_year }} — {{ $term->semester_name }}</p>
+
+                <label for="starts_on_{{ $term->term_id }}">Starts</label>
+                <input type="date" id="starts_on_{{ $term->term_id }}" name="starts_on"
+                       value="{{ old('starts_on', date('Y-m-d', strtotime($term->starts_on))) }}" @if ($errors->has('starts_on')) aria-invalid="true" aria-describedby="form-errors" @endif>
+
+                <label for="ends_on_{{ $term->term_id }}">Ends</label>
+                <input type="date" id="ends_on_{{ $term->term_id }}" name="ends_on"
+                       value="{{ old('ends_on', date('Y-m-d', strtotime($term->ends_on))) }}" @if ($errors->has('ends_on')) aria-invalid="true" aria-describedby="form-errors" @endif>
+
+                <label for="term_status_{{ $term->term_id }}">Status</label>
+                <select id="term_status_{{ $term->term_id }}" name="term_status" required @if ($errors->has('term_status')) aria-invalid="true" aria-describedby="form-errors" @endif>
+                    <option value="DRAFT" @selected(old('term_status', $term->term_status) === 'DRAFT')>{{ \App\Support\Ui\StatusCatalog::label('term_status', 'DRAFT') }}</option>
+                    <option value="ACTIVE" @selected(old('term_status', $term->term_status) === 'ACTIVE')>{{ \App\Support\Ui\StatusCatalog::label('term_status', 'ACTIVE') }}</option>
+                    <option value="CLOSED" @selected(old('term_status', $term->term_status) === 'CLOSED')>{{ \App\Support\Ui\StatusCatalog::label('term_status', 'CLOSED') }}</option>
+                </select>
+
+                <button type="submit" data-loading-label="Saving term…">Save</button>
+            </form>
+        </x-app-modal>
+    @endforeach
 @endsection

@@ -5,6 +5,8 @@
 @section('content')
     <h1>{{ $user->display_name }}</h1>
 
+    @include('partials.timezone-note')
+
     @if (! empty($temporaryPassword))
         <div role="status">
             <p>Temporary password (shown once):</p>
@@ -29,8 +31,8 @@
             <dd><x-status-badge kind="password_change" :value="$user->must_change_password ? 'REQUIRED' : 'NOT_REQUIRED'" /></dd>
             <dt>Student number</dt>
             <dd>{{ $user->student_number ?? '—' }}</dd>
-            <dt>Last login (UTC)</dt>
-            <dd>{{ $user->last_login_at_utc ?? '—' }}</dd>
+            <dt>Last login</dt>
+            <dd><x-human-date :value="$user->last_login_at_utc" :relative="true" /></dd>
         </dl>
     </section>
 

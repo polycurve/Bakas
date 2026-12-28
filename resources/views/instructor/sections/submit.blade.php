@@ -21,11 +21,13 @@
             <dl class="meta">
                 <dt>Formula version</dt>
                 <dd>{{ $activeFormula->formula_name }} (version {{ $activeFormula->version_no }})</dd>
-                <dt>Submission deadline (UTC)</dt>
-                <dd>{{ str_replace(' ', 'T', substr((string) $section->grade_submission_deadline_utc, 0, 16)) }}</dd>
-                <dt>Late-change cutoff (UTC)</dt>
-                <dd>{{ str_replace(' ', 'T', substr((string) $section->late_change_cutoff_utc, 0, 16)) }}</dd>
+                <dt>Submission deadline</dt>
+                <dd><x-human-date :value="$section->grade_submission_deadline_utc" :relative="true" /></dd>
+                <dt>Late-change cutoff</dt>
+                <dd><x-human-date :value="$section->late_change_cutoff_utc" :relative="true" /></dd>
             </dl>
+
+            @include('partials.timezone-note')
 
             <ul class="stat-grid">
                 <li class="stat-card">

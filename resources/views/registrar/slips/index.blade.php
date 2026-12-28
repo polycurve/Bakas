@@ -45,57 +45,72 @@
         <p>No grade slips issued yet.</p>
     @else
         @include('partials.table-tools')
+        @include('partials.timezone-note')
+        <div class="table-wrap">
         <table data-table-enhance>
             <thead>
                 <tr>
                     <th scope="col">Student</th>
                     <th scope="col">Term</th>
-                    <th scope="col">Version</th>
+                    <th scope="col" class="col-num">Version</th>
                     <th scope="col">Status</th>
-                    <th scope="col">Issued (UTC)</th>
-                    <th scope="col">Revoked (UTC)</th>
-                    <th scope="col">Actions</th>
+                    <th scope="col">Issued</th>
+                    <th scope="col">Revoked</th>
+                    <th scope="col" class="actions-col">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($slips as $slip)
                     <tr>
                         <td>{{ $slip->student_name }} ({{ $slip->student_number ?? '—' }})</td>
-                        <td>{{ $slip->term_code }}</td>
-                        <td>{{ $slip->version_no }}</td>
+                        <td class="col-nowrap">{{ $slip->term_code }}</td>
+                        <td class="col-num">{{ $slip->version_no }}</td>
                         <td><x-status-badge kind="slip_status" :value="$slip->slip_status" /></td>
-                        <td>{{ $slip->issued_at_utc }}</td>
-                        <td>
-                            {{ $slip->revoked_at_utc ?? '—' }}
+                        <td class="col-nowrap"><x-human-date :value="$slip->issued_at_utc" :relative="true" /></td>
+                        <td class="col-nowrap">
+                            <x-human-date :value="$slip->revoked_at_utc" :relative="true" />
                             @if ($slip->revocation_reason)
                                 <br><span class="note">{{ $slip->revocation_reason }}</span>
                             @endif
                         </td>
-                        <td>
-                            <p><a href="{{ route('registrar.slips.pdf', $slip->grade_slip_id) }}" data-no-loading>PDF</a></p>
-
-                            @if ($slip->slip_status === 'VALID')
-                                <form method="POST" action="{{ route('registrar.slips.revoke', $slip->grade_slip_id) }}"
-                                      data-confirm="Revoke this grade slip? Its public verification link will no longer show it as valid."
-                                      data-confirm-record="Grade slip #{{ $slip->grade_slip_id }} for {{ $slip->student_name }} ({{ $slip->term_code }} v{{ $slip->version_no }})"
-                                      data-passkey-protected-form
-                                      data-passkey-action="{{ \App\Support\Auth\PasskeyStepUp::ACTION_REGISTRAR_REVOKE_SLIP }}"
-                                      data-passkey-target="{{ $slip->grade_slip_id }}">
-                                    @csrf
-
-                                    <label for="reason_{{ $slip->grade_slip_id }}">Revocation reason</label>
-                                    <input id="reason_{{ $slip->grade_slip_id }}" name="reason" type="text" required maxlength="1000" placeholder="Revocation reason" value="{{ old('reason') }}" @if ($errors->has('reason')) aria-invalid="true" aria-describedby="form-errors" @endif>
-
-                                    <p class="note">Requires passkey step-up</p>
-
-                                    <button type="submit" class="button-danger" data-loading-label="Revoking slip…">Revoke</button>
-                                </form>
-                            @endif
+                        <td class="actions-cell">
+                            <x-row-actions>
+                                <a class="row-menu-item" href="{{ route('registrar.slips.pdf', $slip->grade_slip_id) }}" data-no-loading><x-icon name="download" :size="16" />Download PDF</a>
+                                @if ($slip->slip_status === 'VALID')
+                                    <button type="button" class="row-menu-item row-menu-item--danger" data-modal-open="revoke-slip-{{ $slip->grade_slip_id }}"><x-icon name="ban" :size="16" />Revoke slip</button>
+                                @endif
+                            </x-row-actions>
                         </td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
+        </div>
+
+        @foreach ($slips as $slip)
+            @if ($slip->slip_status === 'VALID')
+                <x-app-modal id="revoke-slip-{{ $slip->grade_slip_id }}" :title="'Revoke grade slip #'.$slip->grade_slip_id">
+                    <p class="note">
+                        {{ $slip->student_name }} ({{ $slip->student_number ?? '—' }}) — {{ $slip->term_code }} v{{ $slip->version_no }}.
+                        Its public verification link will no longer show this slip as valid.
+                    </p>
+                    <form method="POST" action="{{ route('registrar.slips.revoke', $slip->grade_slip_id) }}"
+                          data-passkey-protected-form
+                          data-passkey-action="{{ \App\Support\Auth\PasskeyStepUp::ACTION_REGISTRAR_REVOKE_SLIP }}"
+                          data-passkey-target="{{ $slip->grade_slip_id }}"
+                          data-loading-message="Starting the slip revocation — please wait.">
+                        @csrf
+
+                        <label for="reason_{{ $slip->grade_slip_id }}">Revocation reason</label>
+                        <input id="reason_{{ $slip->grade_slip_id }}" name="reason" type="text" required maxlength="1000" placeholder="Revocation reason" value="{{ old('reason') }}" @if ($errors->has('reason')) aria-invalid="true" aria-describedby="form-errors" @endif>
+
+                        <p class="note">Requires passkey step-up — you will verify your passkey to finish.</p>
+
+                        <button type="submit" class="button-danger" data-loading-label="Revoking slip…">Revoke slip</button>
+                    </form>
+                </x-app-modal>
+            @endif
+        @endforeach
     @endif
 
     @include('partials.passkey-stepup')

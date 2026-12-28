@@ -12,27 +12,30 @@
     @if ($slips->isEmpty())
         <p>No grade slips issued yet.</p>
     @else
+        @include('partials.timezone-note')
+        <div class="table-wrap">
         <table>
             <thead>
                 <tr>
                     <th scope="col">Term</th>
-                    <th scope="col">Version</th>
+                    <th scope="col" class="col-num">Version</th>
                     <th scope="col">Status</th>
-                    <th scope="col">Issued (UTC)</th>
-                    <th scope="col">Actions</th>
+                    <th scope="col">Issued</th>
+                    <th scope="col" class="actions-col">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($slips as $slip)
                     <tr>
-                        <td>{{ $slip->term_code }}</td>
-                        <td>{{ $slip->version_no }}</td>
+                        <td class="col-nowrap">{{ $slip->term_code }}</td>
+                        <td class="col-num">{{ $slip->version_no }}</td>
                         <td><x-status-badge kind="slip_status" :value="$slip->slip_status" /></td>
-                        <td>{{ $slip->issued_at_utc }}</td>
-                        <td><a href="{{ route('student.slips.pdf', $slip->grade_slip_id) }}" data-no-loading>Download PDF</a></td>
+                        <td class="col-nowrap"><x-human-date :value="$slip->issued_at_utc" :relative="true" /></td>
+                        <td class="actions-cell"><a href="{{ route('student.slips.pdf', $slip->grade_slip_id) }}" data-no-loading>Download PDF</a></td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
+        </div>
     @endif
 @endsection

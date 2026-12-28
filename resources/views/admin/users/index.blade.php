@@ -17,32 +17,34 @@
         <p>No accounts found.</p>
     @else
         @include('partials.table-tools')
+        <div class="table-wrap">
         <table data-table-enhance>
             <thead>
                 <tr>
-                    <th scope="col"><button type="button" class="sort-button" data-sort-key="display_name">Display name<x-icon name="arrow-up-down" :size="12" /></button></th>
-                    <th scope="col"><button type="button" class="sort-button" data-sort-key="email">Email<x-icon name="arrow-up-down" :size="12" /></button></th>
-                    <th scope="col"><button type="button" class="sort-button" data-sort-key="role">Role<x-icon name="arrow-up-down" :size="12" /></button></th>
-                    <th scope="col"><button type="button" class="sort-button" data-sort-key="active">Active<x-icon name="arrow-up-down" :size="12" /></button></th>
-                    <th scope="col"><button type="button" class="sort-button" data-sort-key="password_change">Must change password<x-icon name="arrow-up-down" :size="12" /></button></th>
-                    <th scope="col"><button type="button" class="sort-button" data-sort-key="student_number">Student number<x-icon name="arrow-up-down" :size="12" /></button></th>
-                    <th scope="col">Action</th>
+                    <th scope="col"><button type="button" class="sort-button" data-sort-key="display_name"><span class="sort-label">Display name</span><span class="sort-arrow" aria-hidden="true"><x-icon name="arrow-up-down" :size="16" /></span></button></th>
+                    <th scope="col"><button type="button" class="sort-button" data-sort-key="email"><span class="sort-label">Email</span><span class="sort-arrow" aria-hidden="true"><x-icon name="arrow-up-down" :size="16" /></span></button></th>
+                    <th scope="col"><button type="button" class="sort-button" data-sort-key="role"><span class="sort-label">Role</span><span class="sort-arrow" aria-hidden="true"><x-icon name="arrow-up-down" :size="16" /></span></button></th>
+                    <th scope="col"><button type="button" class="sort-button" data-sort-key="active"><span class="sort-label">Active</span><span class="sort-arrow" aria-hidden="true"><x-icon name="arrow-up-down" :size="16" /></span></button></th>
+                    <th scope="col"><button type="button" class="sort-button" data-sort-key="password_change"><span class="sort-label">Must change password</span><span class="sort-arrow" aria-hidden="true"><x-icon name="arrow-up-down" :size="16" /></span></button></th>
+                    <th scope="col"><button type="button" class="sort-button" data-sort-key="student_number"><span class="sort-label">Student number</span><span class="sort-arrow" aria-hidden="true"><x-icon name="arrow-up-down" :size="16" /></span></button></th>
+                    <th scope="col" class="actions-col">Action</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($users as $user)
                     <tr>
                         <td>{{ $user->display_name }}</td>
-                        <td>{{ $user->email }}</td>
+                        <td class="col-title" title="{{ $user->email }}">{{ $user->email }}</td>
                         <td><x-status-badge kind="role" :value="$user->role_code" /></td>
                         <td><x-status-badge kind="active" :value="$user->is_active ? 'ACTIVE' : 'INACTIVE'" /></td>
                         <td><x-status-badge kind="password_change" :value="$user->must_change_password ? 'REQUIRED' : 'NOT_REQUIRED'" /></td>
-                        <td>{{ $user->student_number ?? '—' }}</td>
-                        <td><a href="{{ route('admin.users.show', $user) }}">View</a></td>
+                        <td class="col-nowrap">{{ $user->student_number ?? '—' }}</td>
+                        <td class="actions-cell"><a href="{{ route('admin.users.show', $user) }}">View</a></td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
+        </div>
 
         {{ $users->links() }}
     @endif

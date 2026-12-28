@@ -104,6 +104,7 @@
             || document.querySelector('[data-passkey-status]');
         if (target) {
             target.textContent = message;
+            target.hidden = message === '';
         }
         var sheet = document.querySelector('[data-passkey-step-up-container]')
             || (container && container.closest ? container.closest('[data-passkey-step-up-container]') : null);

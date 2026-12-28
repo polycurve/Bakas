@@ -420,7 +420,8 @@
             }
             var bar = meter.querySelector('[data-password-strength-bar]');
             var text = meter.querySelector('[data-password-strength-text]');
-            var lengthRule = meter.querySelector('[data-rule="length"]');
+            var summary = meter.querySelector('[data-password-strength-summary]');
+            var tipNodes = Array.prototype.slice.call(meter.querySelectorAll('[data-password-tip]'));
 
             function update() {
                 var value = input.value || '';
@@ -430,6 +431,27 @@
                 if (/[A-Z]/.test(value)) { variety++; }
                 if (/[0-9]/.test(value)) { variety++; }
                 if (/[^A-Za-z0-9]/.test(value)) { variety++; }
+
+                var tips = {
+                    length: lengthOk,
+                    uppercase: /[A-Z]/.test(value),
+                    lowercase: /[a-z]/.test(value),
+                    number: /[0-9]/.test(value),
+                    symbol: /[^A-Za-z0-9]/.test(value),
+                };
+                var metCount = 0;
+                tipNodes.forEach(function (node) {
+                    var key = node.getAttribute('data-password-tip');
+                    var met = tips[key] === true;
+                    node.setAttribute('data-met', met ? 'true' : 'false');
+                    if (met) {
+                        metCount++;
+                    }
+                });
+                if (summary) {
+                    summary.textContent = metCount + ' of 5 password tips met';
+                }
+
                 var score = 0;
                 if (lengthOk) { score += 1; }
                 if (value.length >= 20) { score += 1; }
@@ -454,9 +476,6 @@
                     text.textContent = lengthOk
                         ? label + ' — at least 15 characters met.'
                         : label + ' — At least 15 characters required.';
-                }
-                if (lengthRule) {
-                    lengthRule.setAttribute('data-met', lengthOk ? 'true' : 'false');
                 }
                 if (bar) {
                     var width = Math.min(100, Math.round((score / 4) * 100));
@@ -509,7 +528,15 @@
                     labelNode.type = 'button';
                     labelNode.className = 'sort-button';
                     labelNode.setAttribute('data-sort-key', 'col-' + index);
-                    labelNode.textContent = label;
+                    var labelText = document.createElement('span');
+                    labelText.className = 'sort-label';
+                    labelText.textContent = label;
+                    var arrow = document.createElement('span');
+                    arrow.className = 'sort-arrow';
+                    arrow.setAttribute('aria-hidden', 'true');
+                    arrow.innerHTML = '<svg class="icon icon-16" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></svg>';
+                    labelNode.appendChild(labelText);
+                    labelNode.appendChild(arrow);
                     th.textContent = '';
                     th.appendChild(labelNode);
                 }
@@ -989,6 +1016,138 @@
         });
     }
 
+    function initModals() {
+        document.addEventListener('click', function (event) {
+            var opener = event.target && event.target.closest ? event.target.closest('[data-modal-open]') : null;
+            if (opener) {
+                event.preventDefault();
+                var dialog = document.getElementById(opener.getAttribute('data-modal-open'));
+                var menu = opener.closest('details[data-row-menu]');
+                if (menu) {
+                    menu.open = false;
+                }
+                if (dialog) {
+                    if (typeof dialog.showModal === 'function') {
+                        if (!dialog.open) {
+                            dialog.showModal();
+                        }
+                    } else {
+                        dialog.setAttribute('open', '');
+                    }
+                }
+                return;
+            }
+            var closer = event.target && event.target.closest ? event.target.closest('[data-modal-close]') : null;
+            if (closer) {
+                var host = closer.closest('dialog');
+                if (host) {
+                    if (typeof host.close === 'function') {
+                        host.close();
+                    } else {
+                        host.removeAttribute('open');
+                    }
+                }
+                return;
+            }
+            if (event.target && event.target.matches && event.target.matches('[data-app-modal]')) {
+                if (typeof event.target.close === 'function') {
+                    event.target.close();
+                }
+            }
+            document.querySelectorAll('details[data-row-menu][open]').forEach(function (openMenu) {
+                if (!openMenu.contains(event.target)) {
+                    openMenu.open = false;
+                }
+            });
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                document.querySelectorAll('details[data-row-menu][open]').forEach(function (openMenu) {
+                    openMenu.open = false;
+                });
+            }
+        });
+
+        document.querySelectorAll('dialog[data-passkey-auto-open]').forEach(function (dialog) {
+            if (typeof dialog.showModal === 'function') {
+                if (!dialog.open) {
+                    dialog.showModal();
+                }
+            } else {
+                dialog.setAttribute('open', '');
+            }
+        });
+    }
+
+    function initRecoveryCodes() {
+        var containers = document.querySelectorAll('[data-recovery-codes]');
+        containers.forEach(function (container) {
+            var list = container.querySelector('[data-recovery-codes-list]');
+            var copy = container.querySelector('[data-copy-codes]');
+            var download = container.querySelector('[data-download-codes]');
+            var print = container.querySelector('[data-print-codes]');
+            var status = container.querySelector('[data-copy-status]');
+
+            function codes() {
+                if (!list) {
+                    return [];
+                }
+                return Array.prototype.map.call(list.querySelectorAll('li code'), function (node) {
+                    return node.textContent.trim();
+                });
+            }
+
+            function announce(message) {
+                if (!status) {
+                    return;
+                }
+                status.textContent = message;
+                status.hidden = message === '';
+            }
+
+            if (copy) {
+                copy.addEventListener('click', function () {
+                    var values = codes();
+                    var text = values.join('\n');
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(text).then(function () {
+                            announce('Copied ' + values.length + ' codes.');
+                        }, function () {
+                            announce('Copy failed — select and copy the codes manually.');
+                        });
+                    } else {
+                        announce('Copy failed — select and copy the codes manually.');
+                    }
+                });
+            }
+
+            if (download) {
+                download.addEventListener('click', function () {
+                    var filename = download.getAttribute('data-filename') || 'bakas-recovery-codes.txt';
+                    var blob = new Blob([codes().join('\r\n') + '\r\n'], { type: 'text/plain;charset=utf-8' });
+                    var url = URL.createObjectURL(blob);
+                    var link = document.createElement('a');
+                    link.href = url;
+                    link.download = filename;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    window.setTimeout(function () {
+                        URL.revokeObjectURL(url);
+                    }, 1000);
+                    announce('Downloaded ' + filename + '.');
+                });
+            }
+
+            if (print) {
+                print.addEventListener('click', function () {
+                    window.print();
+                });
+            }
+        });
+    }
+
     function init() {
         initConfirmPrompts();
         initPasswordToggles();
@@ -999,6 +1158,8 @@
         initSidebar();
         initCommandPalette();
         initScrollableRegions();
+        initModals();
+        initRecoveryCodes();
     }
 
     if (document.readyState === 'loading') {

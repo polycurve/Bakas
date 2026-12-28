@@ -24,12 +24,14 @@
         <dt>Staff response</dt>
         <dd>{{ $ticket->staff_response ?? '—' }}</dd>
 
-        <dt>Opened (UTC)</dt>
-        <dd>{{ $ticket->opened_at_utc }}</dd>
+        <dt>Opened</dt>
+        <dd><x-human-date :value="$ticket->opened_at_utc" :relative="true" /></dd>
 
-        <dt>Resolved (UTC)</dt>
-        <dd>{{ $ticket->resolved_at_utc ?? '—' }}</dd>
+        <dt>Resolved</dt>
+        <dd><x-human-date :value="$ticket->resolved_at_utc" :relative="true" /></dd>
     </dl>
+
+    @include('partials.timezone-note')
 
     @if ($canRespond)
         <section class="panel" aria-labelledby="respond-heading">

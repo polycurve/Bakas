@@ -322,7 +322,9 @@ class StatusPresentationTest extends TestCase
         $slips->assertSee('>Revoked</span>', false);
         $slips->assertDontSeeText('VALID');
         $slips->assertDontSeeText('REVOKED');
-        $slips->assertSee('data-confirm="Revoke this grade slip?', false);
+        $slips->assertSee('data-modal-open="revoke-slip-', false);
+        $slips->assertSee('data-passkey-protected-form', false);
+        $slips->assertSee('row-menu-item--danger', false);
         $slips->assertSee('class="button-danger"', false);
         $slips->assertSeeText('Revoke');
 

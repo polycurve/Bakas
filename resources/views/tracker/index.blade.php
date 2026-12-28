@@ -14,6 +14,8 @@
         @if ($sections->isEmpty())
             <p>No sections in scope.</p>
         @else
+            @include('partials.timezone-note')
+            <div class="table-wrap">
             <table>
                 <caption class="note">Official grade-submission deadlines with enrollment and grade-entry counts.</caption>
                 <thead>
@@ -21,25 +23,25 @@
                         <th scope="col">Section</th>
                         <th scope="col">Subject / Term</th>
                         <th scope="col">Instructor</th>
-                        <th scope="col">Submission deadline (UTC)</th>
-                        <th scope="col">Late-change cutoff (UTC)</th>
+                        <th scope="col">Submission deadline</th>
+                        <th scope="col">Late-change cutoff</th>
                         <th scope="col">Status</th>
-                        <th scope="col">Enrolled / Draft / Submitted</th>
-                        <th scope="col">INC / DR</th>
+                        <th scope="col" class="col-num">Enrolled / Draft / Submitted</th>
+                        <th scope="col" class="col-num">INC / DR</th>
                         <th scope="col">Alert</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($sections as $section)
                         <tr>
-                            <td>{{ $section->section_code }} <x-status-badge kind="section_status" :value="$section->section_status" /></td>
-                            <td>{{ $section->subject_code }} / {{ $section->term_code }}</td>
-                            <td>{{ $section->instructor_name }}</td>
-                            <td>{{ $section->grade_submission_deadline_utc }}</td>
-                            <td>{{ $section->late_change_cutoff_utc }}</td>
+                            <td class="col-nowrap">{{ $section->section_code }} <x-status-badge kind="section_status" :value="$section->section_status" /></td>
+                            <td class="col-nowrap">{{ $section->subject_code }} / {{ $section->term_code }}</td>
+                            <td class="col-title" title="{{ $section->instructor_name }}">{{ $section->instructor_name }}</td>
+                            <td class="col-nowrap"><x-human-date :value="$section->grade_submission_deadline_utc" :relative="true" /></td>
+                            <td class="col-nowrap"><x-human-date :value="$section->late_change_cutoff_utc" :relative="true" /></td>
                             <td><x-status-badge kind="deadline_status" :value="$section->deadline_status" /></td>
-                            <td>{{ $section->enrolled_count }} / {{ $section->draft_count }} / {{ $section->submitted_count }}</td>
-                            <td>{{ $section->inc_count }} / {{ $section->dr_count }}</td>
+                            <td class="col-num">{{ $section->enrolled_count }} / {{ $section->draft_count }} / {{ $section->submitted_count }}</td>
+                            <td class="col-num">{{ $section->inc_count }} / {{ $section->dr_count }}</td>
                             <td>
                                 @if ($section->late_submitted_count > 0)
                                     Late submissions recorded ({{ $section->late_submitted_count }})
@@ -55,6 +57,7 @@
                     @endforeach
                 </tbody>
             </table>
+            </div>
         @endif
     </section>
 
@@ -70,6 +73,7 @@
         @if ($incEntries->isEmpty())
             <p>No INC entries in scope.</p>
         @else
+            <div class="table-wrap">
             <table>
                 <caption class="note">Grade entries currently marked INC.</caption>
                 <thead>
@@ -77,22 +81,23 @@
                         <th scope="col">Student</th>
                         <th scope="col">Subject / Section / Term</th>
                         <th scope="col">Entry state</th>
-                        <th scope="col">Submitted (UTC)</th>
-                        <th scope="col">Section deadline (UTC)</th>
+                        <th scope="col">Submitted</th>
+                        <th scope="col">Section deadline</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($incEntries as $entry)
                         <tr>
                             <td>{{ $entry->student_name }} ({{ $entry->student_number ?? '—' }})</td>
-                            <td>{{ $entry->subject_code }} / {{ $entry->section_code }} / {{ $entry->term_code }}</td>
+                            <td class="col-nowrap">{{ $entry->subject_code }} / {{ $entry->section_code }} / {{ $entry->term_code }}</td>
                             <td><x-status-badge kind="entry_state" :value="$entry->entry_state" /></td>
-                            <td>{{ $entry->submitted_at_utc ?? '—' }}</td>
-                            <td>{{ $entry->grade_submission_deadline_utc }}</td>
+                            <td class="col-nowrap"><x-human-date :value="$entry->submitted_at_utc" :relative="true" /></td>
+                            <td class="col-nowrap"><x-human-date :value="$entry->grade_submission_deadline_utc" :relative="true" /></td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
+            </div>
 
             {{ $incEntries->links() }}
         @endif

@@ -21,8 +21,8 @@
         <dt>Status</dt>
         <dd><x-status-badge kind="change_status" :value="$changeRequest->request_status" /></dd>
 
-        <dt>Requested at (UTC)</dt>
-        <dd>{{ $changeRequest->requested_at_utc }}</dd>
+        <dt>Requested</dt>
+        <dd><x-human-date :value="$changeRequest->requested_at_utc" :relative="true" /></dd>
 
         <dt>Reason code</dt>
         <dd><x-status-badge kind="reason_code" :value="$changeRequest->reason_code" /></dd>
@@ -34,14 +34,16 @@
         <dd>{{ $changeRequest->evidence_reference ?? '—' }}</dd>
 
         <dt>Old mark</dt>
-        <dd><x-status-badge kind="mark_type" :value="$changeRequest->old_mark_type" /> {{ $changeRequest->old_percentage_normalized ?? '—' }} / grade {{ $changeRequest->old_grade ?? '—' }}</dd>
+        <dd><x-status-badge kind="mark_type" :value="$changeRequest->old_mark_type" /> {{ \App\Support\Ui\NumberFormat::normalizedPercent($changeRequest->old_percentage_normalized) }} / grade {{ \App\Support\Ui\NumberFormat::grade($changeRequest->old_grade) }}</dd>
 
         <dt>Proposed mark</dt>
-        <dd><x-status-badge kind="mark_type" :value="$changeRequest->proposed_mark_type" /> {{ $changeRequest->proposed_percentage_normalized ?? '—' }} / grade {{ $changeRequest->proposed_grade ?? '—' }}</dd>
+        <dd><x-status-badge kind="mark_type" :value="$changeRequest->proposed_mark_type" /> {{ \App\Support\Ui\NumberFormat::normalizedPercent($changeRequest->proposed_percentage_normalized) }} / grade {{ \App\Support\Ui\NumberFormat::grade($changeRequest->proposed_grade) }}</dd>
 
-        <dt>Applied at (UTC)</dt>
-        <dd>{{ $changeRequest->applied_at_utc ?? '—' }}</dd>
+        <dt>Applied</dt>
+        <dd><x-human-date :value="$changeRequest->applied_at_utc" :relative="true" /></dd>
     </dl>
+
+    @include('partials.timezone-note')
 
     @php($evidenceReference = $changeRequest->evidence_reference ?? null)
 
@@ -50,6 +52,7 @@
     @if ($approvals->isEmpty())
         <p>No decisions recorded yet.</p>
     @else
+        <div class="table-wrap">
         <table>
             <thead>
                 <tr>
@@ -58,7 +61,7 @@
                     <th scope="col">Decision</th>
                     <th scope="col">Decided by</th>
                     <th scope="col">Reason</th>
-                    <th scope="col">Decided at (UTC)</th>
+                    <th scope="col">Decided</th>
                 </tr>
             </thead>
             <tbody>
@@ -69,11 +72,12 @@
                         <td><x-status-badge kind="decision" :value="$approval->decision" /></td>
                         <td>{{ $approval->decided_by_name }}</td>
                         <td>{{ $approval->decision_reason }}</td>
-                        <td>{{ $approval->decided_at_utc }}</td>
+                        <td class="col-nowrap"><x-human-date :value="$approval->decided_at_utc" :relative="true" /></td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
+        </div>
     @endif
 
     <section class="panel evidence-panel" data-evidence-panel aria-labelledby="evidence-heading">
@@ -95,7 +99,7 @@
                 @if ($evidenceOverride !== null)
                     <p class="note evidence-override" data-evidence-override>
                         <x-icon name="key-round" :size="16" />
-                        Registrar override on record: {{ $evidenceOverride['reason'] }} ({{ $evidenceOverride['occurred_at_utc'] }} UTC)
+                        Registrar override on record: {{ $evidenceOverride['reason'] }} (<x-human-date :value="$evidenceOverride['occurred_at_utc']" :relative="true" />)
                     </p>
                 @endif
 

@@ -14,29 +14,31 @@
         @if ($ownSections->isEmpty())
             <p>You are not enrolled in any sections.</p>
         @else
+            @include('partials.timezone-note')
+            <div class="table-wrap">
             <table>
                 <caption class="note">Submission deadlines for your enrolled sections and your current mark in each.</caption>
                 <thead>
                     <tr>
                         <th scope="col">Subject / Section / Term</th>
-                        <th scope="col">Submission deadline (UTC)</th>
-                        <th scope="col">Late-change cutoff (UTC)</th>
+                        <th scope="col">Submission deadline</th>
+                        <th scope="col">Late-change cutoff</th>
                         <th scope="col">Deadline status</th>
-                        <th scope="col">My mark</th>
+                        <th scope="col" class="col-num">My mark</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($ownSections as $row)
                         <tr>
-                            <td>{{ $row->subject_code }} / {{ $row->section_code }} / {{ $row->term_code }}</td>
-                            <td>{{ $row->grade_submission_deadline_utc }}</td>
-                            <td>{{ $row->late_change_cutoff_utc }}</td>
+                            <td class="col-nowrap">{{ $row->subject_code }} / {{ $row->section_code }} / {{ $row->term_code }}</td>
+                            <td class="col-nowrap"><x-human-date :value="$row->grade_submission_deadline_utc" :relative="true" /></td>
+                            <td class="col-nowrap"><x-human-date :value="$row->late_change_cutoff_utc" :relative="true" /></td>
                             <td><x-status-badge kind="deadline_status" :value="$row->deadline_status" /></td>
-                            <td>
+                            <td class="col-num">
                                 @if ($row->mark_type === null)
                                     No grade recorded yet
                                 @elseif ($row->mark_type === 'NUMERIC')
-                                    {{ $row->seait_grade ?? '—' }} <x-status-badge kind="entry_state" :value="$row->entry_state" />
+                                    {{ \App\Support\Ui\NumberFormat::grade($row->seait_grade) }} <x-status-badge kind="entry_state" :value="$row->entry_state" />
                                 @else
                                     <x-status-badge kind="mark_type" :value="$row->mark_type" /> <x-status-badge kind="entry_state" :value="$row->entry_state" />
                                 @endif
@@ -45,6 +47,7 @@
                     @endforeach
                 </tbody>
             </table>
+            </div>
         @endif
     </section>
 
@@ -54,6 +57,7 @@
         @if ($ownIncomplete->isEmpty())
             <p>You have no INC or DR marks.</p>
         @else
+            <div class="table-wrap">
             <table>
                 <caption class="note">Your grade entries with INC or DR mark type.</caption>
                 <thead>
@@ -61,22 +65,23 @@
                         <th scope="col">Subject / Section</th>
                         <th scope="col">Mark type</th>
                         <th scope="col">Entry state</th>
-                        <th scope="col">Submitted (UTC)</th>
-                        <th scope="col">Section deadline (UTC)</th>
+                        <th scope="col">Submitted</th>
+                        <th scope="col">Section deadline</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($ownIncomplete as $entry)
                         <tr>
-                            <td>{{ $entry->subject_code }} / {{ $entry->section_code }}</td>
+                            <td class="col-nowrap">{{ $entry->subject_code }} / {{ $entry->section_code }}</td>
                             <td><x-status-badge kind="mark_type" :value="$entry->mark_type" /></td>
                             <td><x-status-badge kind="entry_state" :value="$entry->entry_state" /></td>
-                            <td>{{ $entry->submitted_at_utc ?? '—' }}</td>
-                            <td>{{ $entry->grade_submission_deadline_utc }}</td>
+                            <td class="col-nowrap"><x-human-date :value="$entry->submitted_at_utc" :relative="true" /></td>
+                            <td class="col-nowrap"><x-human-date :value="$entry->grade_submission_deadline_utc" :relative="true" /></td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
+            </div>
         @endif
     </section>
 @endsection

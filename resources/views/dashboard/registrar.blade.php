@@ -59,13 +59,14 @@
         </div>
     @elseif (count($data['recent_slips']) > 0)
         <h3 class="recent-heading">Recent grade slips</h3>
+        @include('partials.timezone-note')
         <ul class="recent-list">
             @foreach ($data['recent_slips'] as $slip)
                 <li>
                     <x-icon name="scroll-text" :size="16" />
                     <span><strong>{{ $slip->student_name }}</strong> — {{ $slip->term_code }} v{{ $slip->version_no }}</span>
                     <x-status-badge kind="slip_status" :value="$slip->slip_status" />
-                    <span class="recent-time">{{ $slip->issued_at_utc }}</span>
+                    <span class="recent-time"><x-human-date :value="$slip->issued_at_utc" :relative="true" /></span>
                 </li>
             @endforeach
         </ul>

@@ -21,7 +21,7 @@
                 <span class="formula-summary-title"><x-icon name="list-checks" :size="16" />{{ $activeFormula->formula_name }} <span class="formula-version">v{{ $activeFormula->version_no }}</span></span>
                 <span class="formula-chips">
                     @foreach ($activeFormula->components as $component)
-                        <span class="formula-chip">{{ $component['label'] }} {{ $component['weight_percent'] }}% <span class="formula-chip-max">max {{ $component['maximum_score'] }}</span></span>
+                        <span class="formula-chip">{{ $component['label'] }} {{ \App\Support\Ui\NumberFormat::weight($component['weight_percent']) }} <span class="formula-chip-max">max {{ \App\Support\Ui\NumberFormat::decimal($component['maximum_score'], 2) }}</span></span>
                     @endforeach
                 </span>
             </div>
@@ -82,12 +82,12 @@
                                 <th scope="col">State</th>
                                 <th scope="col">Mark</th>
                                 @foreach ($activeFormula->components as $component)
-                                    <th scope="col">{{ $component['label'] }} <span class="th-sub">{{ $component['weight_percent'] }}% · max {{ $component['maximum_score'] }}</span></th>
+                                    <th scope="col">{{ $component['label'] }} <span class="th-sub">{{ \App\Support\Ui\NumberFormat::weight($component['weight_percent']) }} · max {{ \App\Support\Ui\NumberFormat::decimal($component['maximum_score'], 2) }}</span></th>
                                 @endforeach
-                                <th scope="col">Raw %</th>
-                                <th scope="col">Normalized %</th>
-                                <th scope="col">SEAIT Grade</th>
-                                <th scope="col">Actions</th>
+                                <th scope="col" class="col-num">Raw %</th>
+                                <th scope="col" class="col-num">Normalized %</th>
+                                <th scope="col" class="col-num">SEAIT Grade</th>
+                                <th scope="col" class="actions-col">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -157,9 +157,9 @@
                                             @endif
                                         </td>
                                     @endforeach
-                                    <td data-label="Raw %" data-preview-raw>{{ $enrollment->percentage_raw ?? '—' }}</td>
-                                    <td data-label="Normalized %" data-preview-normalized>{{ $enrollment->percentage_normalized ?? '—' }}</td>
-                                    <td data-label="SEAIT Grade" data-preview-grade>{{ $enrollment->seait_grade ?? '—' }}</td>
+                                    <td data-label="Raw %" class="col-num" data-preview-raw>{{ \App\Support\Ui\NumberFormat::rawPercent($enrollment->percentage_raw) }}</td>
+                                    <td data-label="Normalized %" class="col-num" data-preview-normalized>{{ \App\Support\Ui\NumberFormat::normalizedPercent($enrollment->percentage_normalized) }}</td>
+                                    <td data-label="SEAIT Grade" class="col-num" data-preview-grade>{{ \App\Support\Ui\NumberFormat::grade($enrollment->seait_grade) }}</td>
                                     <td data-label="Actions" class="actions-cell">
                                         @if ($editable)
                                             <form id="{{ $formId }}" method="POST" action="{{ $formAction }}" class="draft-form" data-gradebook-form>
@@ -172,51 +172,9 @@
                                             <span class="locked-label">Locked <x-status-badge kind="entry_state" :value="$enrollment->entry_state" /></span>
 
                                             @if (in_array($enrollment->entry_state, ['SUBMITTED', 'FINAL'], true) && $enrollment->grade_entry_id)
-                                                <details>
-                                                    <summary>Request correction</summary>
-
-                                                    <form method="POST" enctype="multipart/form-data" action="{{ route('instructor.change-requests.store', $enrollment->grade_entry_id) }}" data-loading-message="Submitting the correction request — please wait.">
-                                                        @csrf
-
-                                                        <label for="reason_code_{{ $enrollment->enrollment_id }}">Reason code</label>
-                                                        <select id="reason_code_{{ $enrollment->enrollment_id }}" name="reason_code" required @if ($errors->has('reason_code')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                                                            <option value="COMPUTATION_ERROR" {{ old('reason_code') === 'COMPUTATION_ERROR' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'COMPUTATION_ERROR') }}</option>
-                                                            <option value="MISSING_COMPONENT" {{ old('reason_code') === 'MISSING_COMPONENT' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'MISSING_COMPONENT') }}</option>
-                                                            <option value="CLERICAL_ERROR" {{ old('reason_code') === 'CLERICAL_ERROR' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'CLERICAL_ERROR') }}</option>
-                                                            <option value="OTHER" {{ old('reason_code') === 'OTHER' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'OTHER') }}</option>
-                                                        </select>
-
-                                                        <label for="reason_text_{{ $enrollment->enrollment_id }}">Reason</label>
-                                                        <textarea id="reason_text_{{ $enrollment->enrollment_id }}" name="reason_text" required maxlength="2000" @if ($errors->has('reason_text')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('reason_text') }}</textarea>
-
-                                                        <label for="evidence_reference_{{ $enrollment->enrollment_id }}">Evidence reference (optional)</label>
-                                                        <input id="evidence_reference_{{ $enrollment->enrollment_id }}" name="evidence_reference" type="text" maxlength="500" value="{{ old('evidence_reference') }}" @if ($errors->has('evidence_reference')) aria-invalid="true" aria-describedby="form-errors" @endif>
-
-                                                        <label for="evidence_file_{{ $enrollment->enrollment_id }}">Evidence file (optional: PDF, JPG, PNG; max 5 MB)</label>
-                                                        <input id="evidence_file_{{ $enrollment->enrollment_id }}" name="evidence_file" type="file" accept=".pdf,.jpg,.jpeg,.png" @if ($errors->has('evidence_file')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                                                        <p class="note" data-evidence-upload-note>Uploaded evidence is malware-scanned when a scanner is configured; otherwise it is quarantined as unscanned until scanned clean or the Registrar records a reasoned override. Downloads stay blocked while unscanned.</p>
-
-                                                        <label for="correction_mark_type_{{ $enrollment->enrollment_id }}">Proposed mark type</label>
-                                                        <select id="correction_mark_type_{{ $enrollment->enrollment_id }}" name="mark_type" required @if ($errors->has('mark_type')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                                                            <option value="NUMERIC" {{ old('mark_type', 'NUMERIC') === 'NUMERIC' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'NUMERIC') }}</option>
-                                                            <option value="INC" {{ old('mark_type') === 'INC' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'INC') }}</option>
-                                                            <option value="DR" {{ old('mark_type') === 'DR' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'DR') }}</option>
-                                                        </select>
-
-                                                        @foreach ($activeFormula->components as $component)
-                                                            <label for="correction_scores_{{ $enrollment->enrollment_id }}_{{ $component['code'] }}">{{ $component['label'] }} (max {{ $component['maximum_score'] }})</label>
-                                                            <input id="correction_scores_{{ $enrollment->enrollment_id }}_{{ $component['code'] }}"
-                                                                   name="scores[{{ $component['code'] }}]"
-                                                                   type="number" step="0.00000001" min="0"
-                                                                   max="{{ $component['maximum_score'] }}"
-                                                                   value="{{ old('scores.'.$component['code']) }}" @if ($errors->has('scores')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                                                        @endforeach
-
-                                                        <p class="note">INC/DR transitions are held pending Registrar policy confirmation. Downgrades of a passing grade are blocked. The request route (pre-deadline vs post-deadline) is chosen from the server timestamp against the section window.</p>
-
-                                                        <button type="submit" data-loading-label="Submitting request…">Submit correction request</button>
-                                                    </form>
-                                                </details>
+                                                <x-row-actions>
+                                                    <button type="button" class="row-menu-item" data-modal-open="correction-dialog-{{ $enrollment->enrollment_id }}"><x-icon name="pencil" :size="16" />Request correction</button>
+                                                </x-row-actions>
                                             @endif
                                         @else
                                             <span>Create a formula to encode grades.</span>
@@ -227,6 +185,54 @@
                         </tbody>
                     </table>
                 </div>
+
+                @foreach ($enrollments as $enrollment)
+                    @if (in_array($enrollment->entry_state, ['SUBMITTED', 'FINAL'], true) && $enrollment->grade_entry_id)
+                        <x-app-modal id="correction-dialog-{{ $enrollment->enrollment_id }}" :title="'Request correction — '.$enrollment->display_name">
+                    <form method="POST" enctype="multipart/form-data" action="{{ route('instructor.change-requests.store', $enrollment->grade_entry_id) }}" data-loading-message="Submitting the correction request — please wait.">
+                                                                            @csrf
+                    
+                                                                            <label for="reason_code_{{ $enrollment->enrollment_id }}">Reason code</label>
+                                                                            <select id="reason_code_{{ $enrollment->enrollment_id }}" name="reason_code" required @if ($errors->has('reason_code')) aria-invalid="true" aria-describedby="form-errors" @endif>
+                                                                                <option value="COMPUTATION_ERROR" {{ old('reason_code') === 'COMPUTATION_ERROR' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'COMPUTATION_ERROR') }}</option>
+                                                                                <option value="MISSING_COMPONENT" {{ old('reason_code') === 'MISSING_COMPONENT' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'MISSING_COMPONENT') }}</option>
+                                                                                <option value="CLERICAL_ERROR" {{ old('reason_code') === 'CLERICAL_ERROR' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'CLERICAL_ERROR') }}</option>
+                                                                                <option value="OTHER" {{ old('reason_code') === 'OTHER' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'OTHER') }}</option>
+                                                                            </select>
+                    
+                                                                            <label for="reason_text_{{ $enrollment->enrollment_id }}">Reason</label>
+                                                                            <textarea id="reason_text_{{ $enrollment->enrollment_id }}" name="reason_text" required maxlength="2000" @if ($errors->has('reason_text')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('reason_text') }}</textarea>
+                    
+                                                                            <label for="evidence_reference_{{ $enrollment->enrollment_id }}">Evidence reference (optional)</label>
+                                                                            <input id="evidence_reference_{{ $enrollment->enrollment_id }}" name="evidence_reference" type="text" maxlength="500" value="{{ old('evidence_reference') }}" @if ($errors->has('evidence_reference')) aria-invalid="true" aria-describedby="form-errors" @endif>
+                    
+                                                                            <label for="evidence_file_{{ $enrollment->enrollment_id }}">Evidence file (optional: PDF, JPG, PNG; max 5 MB)</label>
+                                                                            <input id="evidence_file_{{ $enrollment->enrollment_id }}" name="evidence_file" type="file" accept=".pdf,.jpg,.jpeg,.png" @if ($errors->has('evidence_file')) aria-invalid="true" aria-describedby="form-errors" @endif>
+                                                                            <p class="note" data-evidence-upload-note>Uploaded evidence is malware-scanned when a scanner is configured; otherwise it is quarantined as unscanned until scanned clean or the Registrar records a reasoned override. Downloads stay blocked while unscanned.</p>
+                    
+                                                                            <label for="correction_mark_type_{{ $enrollment->enrollment_id }}">Proposed mark type</label>
+                                                                            <select id="correction_mark_type_{{ $enrollment->enrollment_id }}" name="mark_type" required @if ($errors->has('mark_type')) aria-invalid="true" aria-describedby="form-errors" @endif>
+                                                                                <option value="NUMERIC" {{ old('mark_type', 'NUMERIC') === 'NUMERIC' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'NUMERIC') }}</option>
+                                                                                <option value="INC" {{ old('mark_type') === 'INC' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'INC') }}</option>
+                                                                                <option value="DR" {{ old('mark_type') === 'DR' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'DR') }}</option>
+                                                                            </select>
+                    
+                                                                            @foreach ($activeFormula->components as $component)
+                                                                                <label for="correction_scores_{{ $enrollment->enrollment_id }}_{{ $component['code'] }}">{{ $component['label'] }} (max {{ $component['maximum_score'] }})</label>
+                                                                                <input id="correction_scores_{{ $enrollment->enrollment_id }}_{{ $component['code'] }}"
+                                                                                       name="scores[{{ $component['code'] }}]"
+                                                                                       type="number" step="0.00000001" min="0"
+                                                                                       max="{{ $component['maximum_score'] }}"
+                                                                                       value="{{ old('scores.'.$component['code']) }}" @if ($errors->has('scores')) aria-invalid="true" aria-describedby="form-errors" @endif>
+                                                                            @endforeach
+                    
+                                                                            <p class="note">INC/DR transitions are held pending Registrar policy confirmation. Downgrades of a passing grade are blocked. The request route (pre-deadline vs post-deadline) is chosen from the server timestamp against the section window.</p>
+                    
+                                                                            <button type="submit" data-loading-label="Submitting request…">Submit correction request</button>
+                                                                        </form>
+                        </x-app-modal>
+                    @endif
+                @endforeach
 
                 <script type="application/json" id="gradebook-config" data-gradebook-config>{!! json_encode([
                     'components' => array_map(static fn (array $component): array => [

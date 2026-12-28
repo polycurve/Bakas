@@ -11,39 +11,50 @@
         @if ($enrollments->isEmpty())
             <p>You have no enrollments.</p>
         @else
+            <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
                         <th scope="col">Subject/Section/Term</th>
-                        <th scope="col">Open concern</th>
+                        <th scope="col" class="actions-col">Action</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($enrollments as $enrollment)
                         <tr>
                             <td>{{ $enrollment->subject_code }} {{ $enrollment->section_code }} — {{ $enrollment->term_code }}</td>
-                            <td>
-                                <form method="POST" action="{{ route('student.concerns.store', $enrollment->enrollment_id) }}">
-                                    @csrf
-
-                                    <label for="category_{{ $enrollment->enrollment_id }}">Category</label>
-                                    <select id="category_{{ $enrollment->enrollment_id }}" name="category" required @if ($errors->has('category')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                                        <option value="GRADE_QUERY" {{ old('category') === 'GRADE_QUERY' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('concern_category', 'GRADE_QUERY') }}</option>
-                                        <option value="COMPUTATION_QUERY" {{ old('category') === 'COMPUTATION_QUERY' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('concern_category', 'COMPUTATION_QUERY') }}</option>
-                                        <option value="MISSING_GRADE" {{ old('category') === 'MISSING_GRADE' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('concern_category', 'MISSING_GRADE') }}</option>
-                                        <option value="OTHER" {{ old('category') === 'OTHER' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('concern_category', 'OTHER') }}</option>
-                                    </select>
-
-                                    <label for="message_{{ $enrollment->enrollment_id }}">Message</label>
-                                    <textarea id="message_{{ $enrollment->enrollment_id }}" name="message" required maxlength="3000" @if ($errors->has('message')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('message') }}</textarea>
-
-                                    <button type="submit" data-loading-label="Opening concern…">Open concern</button>
-                                </form>
+                            <td class="actions-cell">
+                                <x-row-actions>
+                                    <button type="button" class="row-menu-item" data-modal-open="open-concern-{{ $enrollment->enrollment_id }}"><x-icon name="message-square" :size="16" />Open concern</button>
+                                </x-row-actions>
                             </td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
+            </div>
+
+            @foreach ($enrollments as $enrollment)
+                <x-app-modal id="open-concern-{{ $enrollment->enrollment_id }}" :title="'Open a concern — '.$enrollment->subject_code.' '.$enrollment->section_code">
+                    <p class="note">{{ $enrollment->term_code }}. Responses cannot change grades; corrections use the grade-change workflow.</p>
+                    <form method="POST" action="{{ route('student.concerns.store', $enrollment->enrollment_id) }}" data-loading-message="Opening the concern — please wait.">
+                        @csrf
+
+                        <label for="category_{{ $enrollment->enrollment_id }}">Category</label>
+                        <select id="category_{{ $enrollment->enrollment_id }}" name="category" required @if ($errors->has('category')) aria-invalid="true" aria-describedby="form-errors" @endif>
+                            <option value="GRADE_QUERY" {{ old('category') === 'GRADE_QUERY' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('concern_category', 'GRADE_QUERY') }}</option>
+                            <option value="COMPUTATION_QUERY" {{ old('category') === 'COMPUTATION_QUERY' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('concern_category', 'COMPUTATION_QUERY') }}</option>
+                            <option value="MISSING_GRADE" {{ old('category') === 'MISSING_GRADE' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('concern_category', 'MISSING_GRADE') }}</option>
+                            <option value="OTHER" {{ old('category') === 'OTHER' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('concern_category', 'OTHER') }}</option>
+                        </select>
+
+                        <label for="message_{{ $enrollment->enrollment_id }}">Message</label>
+                        <textarea id="message_{{ $enrollment->enrollment_id }}" name="message" required maxlength="3000" @if ($errors->has('message')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('message') }}</textarea>
+
+                        <button type="submit" data-loading-label="Opening concern…">Open concern</button>
+                    </form>
+                </x-app-modal>
+            @endforeach
         @endif
     </section>
 
@@ -53,30 +64,33 @@
         @if ($tickets->isEmpty())
             <p>No concerns opened.</p>
         @else
+            @include('partials.timezone-note')
+            <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
                         <th scope="col">Subject/Section</th>
                         <th scope="col">Category</th>
                         <th scope="col">Status</th>
-                        <th scope="col">Opened (UTC)</th>
+                        <th scope="col">Opened</th>
                         <th scope="col">Response</th>
-                        <th scope="col">Actions</th>
+                        <th scope="col" class="actions-col">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($tickets as $ticket)
                         <tr>
-                            <td>{{ $ticket->subject_code }} {{ $ticket->section_code }}</td>
+                            <td class="col-nowrap">{{ $ticket->subject_code }} {{ $ticket->section_code }}</td>
                             <td><x-status-badge kind="concern_category" :value="$ticket->category" /></td>
                             <td><x-status-badge kind="ticket_status" :value="$ticket->ticket_status" /></td>
-                            <td>{{ $ticket->opened_at_utc }}</td>
+                            <td class="col-nowrap"><x-human-date :value="$ticket->opened_at_utc" :relative="true" /></td>
                             <td>{{ $ticket->staff_response ?? '—' }}</td>
-                            <td><a href="{{ route('concerns.show', $ticket->ticket_id) }}">View</a></td>
+                            <td class="actions-cell"><a href="{{ route('concerns.show', $ticket->ticket_id) }}">View</a></td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
+            </div>
         @endif
     </section>
 @endsection

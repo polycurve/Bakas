@@ -49,6 +49,7 @@
 
     @if (count($data['recent_events']) > 0)
         <h3 class="recent-heading">Recent audit activity</h3>
+        @include('partials.timezone-note')
         <ul class="recent-list">
             @foreach ($data['recent_events'] as $event)
                 <li>
@@ -56,7 +57,7 @@
                     <span><strong>{{ $event->event_name }}</strong></span>
                     <x-status-badge kind="audit_category" :value="$event->event_category" />
                     <x-status-badge kind="audit_result" :value="$event->result" />
-                    <span class="recent-time">{{ $event->occurred_at_utc }}</span>
+                    <span class="recent-time"><x-human-date :value="$event->occurred_at_utc" :relative="true" /></span>
                 </li>
             @endforeach
         </ul>

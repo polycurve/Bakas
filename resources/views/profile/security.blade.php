@@ -32,11 +32,7 @@
 
         @if (session('recovery_codes'))
             <p><strong>These codes are shown once and will not be displayed again.</strong></p>
-            <ul class="codes">
-                @foreach (session('recovery_codes') as $code)
-                    <li><code>{{ $code }}</code></li>
-                @endforeach
-            </ul>
+            @include('partials.recovery-codes', ['codes' => session('recovery_codes')])
         @endif
 
         <form method="POST" action="{{ route('profile.security.recovery-codes.rotate') }}" data-confirm="Rotate recovery codes? All existing recovery codes will stop working immediately." data-confirm-record="Recovery codes for {{ $user->email }}" data-loading-message="Rotating your recovery codes — please wait.">
@@ -116,21 +112,23 @@
             @if ($passkeys->isEmpty())
                 <p>No passkeys registered.</p>
             @else
+                @include('partials.timezone-note')
+                <div class="table-wrap">
                 <table>
                     <caption class="note">Registered passkeys for step-up verification.</caption>
                     <thead>
                         <tr>
                             <th scope="col">Name</th>
                             <th scope="col">Created</th>
-                            <th scope="col">Action</th>
+                            <th scope="col" class="actions-col">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($passkeys as $passkey)
                             <tr>
                                 <td>{{ $passkey->name }}</td>
-                                <td>{{ $passkey->created_at }}</td>
-                                <td>
+                                <td><x-human-date :value="$passkey->created_at" :relative="true" /></td>
+                                <td class="actions-cell">
                                     <form method="POST" action="{{ route('profile.security.passkeys.destroy', $passkey->id) }}" data-confirm="Remove this passkey? Protected actions will require another registered passkey." data-confirm-record="Passkey {{ $passkey->name }}" data-loading-message="Removing the passkey — please wait.">
                                         @csrf
                                         @method('DELETE')
@@ -141,6 +139,7 @@
                         @endforeach
                     </tbody>
                 </table>
+                </div>
             @endif
 
             <form method="POST" action="{{ route('profile.security.passkeys.store') }}"
@@ -153,7 +152,7 @@
                 <input id="passkey_name" name="name" type="text" maxlength="255" required @if ($errors->has('name')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
                 <button type="submit" data-loading-label="Adding passkey…">Add passkey</button>
-                <p role="status" data-passkey-status></p>
+                <p role="status" data-passkey-status hidden></p>
                 <p class="note">
                     Registration runs the WebAuthn ceremony in this browser
                     (<code>navigator.credentials.create</code>). It requires a secure context
