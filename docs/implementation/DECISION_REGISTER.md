@@ -900,3 +900,28 @@ Nothing below is resolved by this document; implementation must keep gated items
     commonmark) with no merge/push/sync performed.
     - Deferred: P0-02/UAT/[OPEN] remain open; no dev bakas sync (no schema change in
       the V-Series, so sync remains migrations/provisioning-only when approved).
+
+73. **[IN PROGRESS 2026-12-28] V-Series Re-Audit Fixes F1-F5 (branch `fix/v-audit-fixes`
+    from `main` at `13c169b`, checkpoint `checkpoint/pre-v-audit-fix`).** Local only;
+    no merge/push/dev sync; presentation only. Code commit `343e675`: F1 submit-review
+    roster Normalized %/SEAIT grade through NumberFormat; F2 notification email
+    Occurred line humanized (Philippine Time, UTC+8); F3 .page-head completed on
+    gradebook, submit review, ledger verify, notifications, both trackers, roster,
+    grade history, admin user detail and account security (existing notes moved into
+    subtitles; no invented header actions); F4 zero-row registrar Departments/Terms/
+    Subjects/Sections/Roster render .empty-state cards with next-action copy (ledger
+    confirmations and "No decisions recorded yet" left as-is per audit); F5
+    NumberFormat::weight(null) returns an em dash. Accepted trade-offs stand (inline
+    validation alerts instead of failure toasts, multi-panel primaries on account
+    security, sticky-actions horizontal scrolling, passkey auto-open timing).
+    Tests: `DesignPolishAuditFixTest` 4 tests / 69 assertions written first (pre-fix
+    0 passed); WorkScreensUxTest roster fixture now enrolls a student so its
+    table-tools assertion keeps covering the non-empty roster. Gate: build exit 0;
+    full suite 384 passed / 6387 assertions exit 0 (baseline 380/6318; +4/+69);
+    composer audit exit 0 (clean; no standing advisory rule carried over - any new
+    advisory would have stopped the batch); npm audit 0; pint --test 0;
+    RouteInventoryTest 4/1575; bakas_test restored 18/28/27 appender 0 (migrations
+    28); boundary Msg 229. Evidence: 10 changed-page screenshots + 20 axe JSONs all
+    0/0 in `C:\laragon\tmp\bakas-polish-v\auditfix-after\`. Merge-readiness reported
+    for fix/v-audit-fixes; no merge/push/sync performed.
+    - Deferred: P0-02/UAT/[OPEN] remain open.

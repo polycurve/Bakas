@@ -504,3 +504,23 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
   composer audit 0 (clean after the approved commonmark bump); npm audit 0; pint
   --test 0; RouteInventoryTest 4/1575; bakas_test restored 18/28/27 appender 0
   (migrations 28); boundary Msg 229. P0-02/UAT/[OPEN] gates remain open.
+
+## Addendum 16 (2026-12-28) — V-Series Re-Audit Fixes (F1–F5)
+
+- Branch `fix/v-audit-fixes` from `main` at `13c169b`; code commit `343e675`;
+  presentation only; local only, no merge/push/dev sync. Evidence:
+  `C:\laragon\tmp\bakas-polish-v\auditfix-after\`.
+- Changed-page screenshots (10, 1280x900 full-page from a fresh synthetic fixture):
+  gradebook draft (page-head subtitle, no duplicated note), submit review (page-head
+  + right-aligned formatted roster numbers e.g. 80.0 / 2.6), ledger verification,
+  notifications, registrar deadlines, section roster, account security, student
+  deadlines, grade history, admin user detail.
+- Accessibility: axe-core 4.12.1 audited those 10 pages at 1280x900 and 390x844
+  (**20 audit JSON files, all 0 violations / 0 incomplete**).
+- Tests: `DesignPolishAuditFixTest` 4 (pre-fix 0 passed); WorkScreensUxTest roster
+  fixture enrolls a student so its table-tools assertions keep covering the
+  non-empty roster (zero-row card covered by the audit-fix tests). Gate: build 0;
+  full suite **384 passed / 6387 assertions** exit 0 (baseline 380/6318; +4/+69);
+  composer audit 0; npm audit 0; pint --test 0; RouteInventoryTest 4/1575;
+  bakas_test restored 18/28/27 appender 0 (migrations 28); boundary Msg 229.
+  P0-02/UAT/[OPEN] gates remain open.

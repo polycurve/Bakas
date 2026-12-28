@@ -380,7 +380,10 @@ never as the sole boundary of an interactive control.
   component-type note once (page guidance), spaces the Version history heading, and
   keeps the total-weight bar sticky while editing. The public slip-verify page
   carries the BAKAS brand header; the slip PDF footer prints the human
-  Philippine-Time issuance date.
+  Philippine-Time issuance date. Re-audit follow-ups (F1–F5) completed the
+  page-head pattern on the remaining screens, added zero-row registrar empty
+  states, formatted the submit-review roster numbers, humanized the notification
+  email timestamp, and guarded `NumberFormat::weight(null)`.
 - **Public copy:** landing adds “What each slip status means” plain-language guide; public
   verification adds a matching status meaning line. No `[OPEN]` policy rules (GWA, honors,
   rounding, deadlines) are invented.

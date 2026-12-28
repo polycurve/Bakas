@@ -423,6 +423,19 @@ Continues `design/polish-v` from `71caf32`; dependency commit `29eecab` (separat
 - **Merge-readiness for `design/polish-v` (report only; no merge/push performed):** branch tip = this docs commit, on top of `checkpoint/pre-polish-v @ e0c80c1` (= main/origin/main): V-1 `214be7f` + V-1 docs `f8a5c62` + V-2 `d41be9c` + V-2 docs `71caf32` + commonmark `29eecab` + V-3 `d6fb237` + this docs commit. No schema/procedure/route changes anywhere in the series, so a future approved merge needs **no migrations or re-provisioning** (only the lockfile bump rides along); the standard gate above is green at the settled state. Dev `bakas` needs no sync for correctness (code-only + lockfile), but per contract any dev sync still follows backup → (no migrations pending) → provisioning 02+03 unchanged → /health + ledger smoke once approved.
 - **Deferred/not claimed:** P0-02 passkey ceremony, manual screen-reader/UAT, and `[OPEN]` SEAIT policy gates remain open; wide tables still scroll beneath sticky actions at 1280px by design (V-2).
 
+## V-Series Re-Audit Fixes (F1-F5) (2026-12-28, branch `fix/v-audit-fixes`)
+
+Follows the full V-Series re-audit on merged `main` (`13c169b`); code commit `343e675`; local only, no merge/push/dev sync; presentation only.
+
+- **F1:** submit-review roster Normalized % / SEAIT Grade render through `NumberFormat` (right-aligned tabular), closing the last unformatted-number echo.
+- **F2:** notification email `Occurred` line uses `HumanDate::format` + "(Philippine Time, UTC+8)" instead of the raw UTC string.
+- **F3:** `.page-head` (title + `.page-subtitle`, header action only where a genuine one already exists — none invented) completed on gradebook, submit review, ledger verification, notifications, both deadline trackers, section roster, grade history, admin user detail and account security; existing explanatory notes moved into subtitles without duplication.
+- **F4:** zero-row registrar Departments/Terms/Subjects/Sections/Roster pages render `.empty-state` cards with next-action copy instead of empty toolbars/tables; ledger-verify positive confirmations and the inline "No decisions recorded yet" intentionally unchanged.
+- **F5:** `NumberFormat::weight(null)` returns "—" (was "—%").
+- **Tests first:** `DesignPolishAuditFixTest` 4 tests / 69 assertions (pre-fix 0 passed); `WorkScreensUxTest` roster fixture enrolls a student so its table-tools assertions continue to cover the non-empty roster. Accepted audit trade-offs stand (inline validation alert panels, multi-panel primaries on account security, sticky-actions horizontal scrolling, passkey auto-open timing).
+- **Evidence/gate:** 10 changed-page screenshots + **20 axe audits all 0/0** (`C:\laragon\tmp\bakas-polish-v\auditfix-after\`); build exit 0; full suite **384 passed / 6387 assertions** (baseline 380/6318; +4/+69); `composer audit` exit 0 (clean — no standing advisory rule carried over; a new advisory would have stopped the batch); `npm audit` 0; `pint --test` 0; `RouteInventoryTest` 4/1575; `bakas_test` restored 18/28/27 appender 0 (migrations 28); boundary Msg 229.
+- **Merge-readiness (report only):** `fix/v-audit-fixes` = `343e675` + this docs commit on top of `main @ 13c169b` (which already contains V-1+V-2+V-3 and the four lockfile security patches, pushed and CI-green at run 52375029313). Presentation-only diff (18 files code/tests + docs), no schema/route/procedure changes, so an approved merge needs no migrations/provisioning and dev `bakas` needs no sync for correctness.
+
 Next tasks (remaining, not yet executed):
 - Human UAT with SEAIT reviewers using the checklist in UAT_MATRIX.md (auth, real authenticator TOTP, real passkey ceremony over HTTPS/localhost, phone QR scan, compare)
 - Manual screen-reader audit at 360px + desktop (axe + keyboard + screenshots done; screen reader itself not exercised); automated browser-rendering suite in CI
