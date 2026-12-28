@@ -7,6 +7,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="page-auth">
+    @include('partials.loading-assurance')
     <div class="auth-shell">
         <aside class="auth-brand" aria-label="About BAKAS">
             <a class="brand-lockup" href="{{ route('login') }}">

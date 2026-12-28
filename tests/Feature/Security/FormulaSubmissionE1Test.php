@@ -90,7 +90,7 @@ class FormulaSubmissionE1Test extends E1TestCase
         $gradebook->assertSee('data-section-locked', false);
         $gradebook->assertSeeText('submitted and locked');
         $this->assertStringContainsString('errors', (string) file_get_contents(resource_path('js/gradebook.js')));
-        $this->assertStringContainsString('Save failed', (string) file_get_contents(resource_path('js/gradebook.js')));
+        $this->assertStringContainsString("Couldn't save", (string) file_get_contents(resource_path('js/gradebook.js')));
 
         // Correction workflow still accepts a request on the locked SUBMITTED entry.
         $correction = $this->actingAs($ctx['instructor'])->withSession($this->activeSession())

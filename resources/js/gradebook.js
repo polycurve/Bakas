@@ -7,7 +7,8 @@
  * - inline per-cell validation and advisory live preview using the same
  *   weighted-component formula and conversion bands sent by the server;
  * - autosave using the EXISTING PUT draft endpoint/form action (debounced
- *   fetch, no new routes) with Saving… / Saved HH:MM indicator states;
+ *   fetch, no new routes) with Saving… / Saved HH:MM / Couldn't save — retry
+ *   indicator states aligned with the V-1 loading system;
  * - unsaved-changes beforeunload guard.
  * The server remains authoritative for every saved value.
  */
@@ -273,7 +274,7 @@
         function saveDraft(form, row) {
             var result = updateRow(row);
             if (!result.valid) {
-                setIndicator('error', 'Save failed — check highlighted cells');
+                setIndicator('error', "Couldn't save — check highlighted cells");
                 return;
             }
 
@@ -308,17 +309,17 @@
                                 firstMessage = Array.isArray(errors[key]) ? errors[key][0] : String(errors[key]);
                             }
                         });
-                        setIndicator('error', 'Save failed — ' + (firstMessage || 'check highlighted cells'));
+                        setIndicator('error', "Couldn't save — " + (firstMessage || 'check highlighted cells'));
                         if (typeof window.BakasToast === 'function') {
-                            window.BakasToast('Save failed — ' + (firstMessage || 'check highlighted cells'));
+                            window.BakasToast("Couldn't save — " + (firstMessage || 'check highlighted cells'), { type: 'error' });
                         }
                         return { saved: false, errors: errors };
                     });
                 }
-                setIndicator('error', 'Save failed — try again');
+                setIndicator('error', "Couldn't save — retry");
                 return { saved: false, status: response.status };
             }).catch(function () {
-                setIndicator('error', 'Save failed — try again');
+                setIndicator('error', "Couldn't save — retry");
                 return { saved: false };
             }).then(function (outcome) {
                 inFlight.delete(form);

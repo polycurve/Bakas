@@ -100,7 +100,7 @@
                 @endif
 
                 @if ($downloadAllowed)
-                    <p><a class="btn-secondary" href="{{ route('changes.evidence.download', $changeRequest->change_request_id) }}"><x-icon name="download" :size="16" />Download uploaded evidence</a></p>
+                    <p><a class="btn-secondary" href="{{ route('changes.evidence.download', $changeRequest->change_request_id) }}" data-no-loading><x-icon name="download" :size="16" />Download uploaded evidence</a></p>
                     <p class="note">Downloads are private and restricted to the requester, assigned approvers, and the Registrar.</p>
                 @else
                     <div class="locked-banner" data-evidence-download-blocked>
@@ -115,20 +115,20 @@
 
                 @if (auth()->user()->role_code === 'REGISTRAR' && $scanState !== 'CLEAN')
                     <div class="evidence-actions">
-                        <form method="POST" action="{{ route('changes.evidence.scan', $changeRequest->change_request_id) }}" data-evidence-scan-form>
+                        <form method="POST" action="{{ route('changes.evidence.scan', $changeRequest->change_request_id) }}" data-evidence-scan-form data-loading-message="Scanning the uploaded evidence — please wait.">
                             @csrf
-                            <button type="submit" class="btn-secondary"><x-icon name="shield-check" :size="16" />Scan evidence now</button>
+                            <button type="submit" class="btn-secondary" data-loading-label="Scanning evidence…"><x-icon name="shield-check" :size="16" />Scan evidence now</button>
                         </form>
 
                         @if (! is_string(config('bakas.evidence.scan_command')) || trim((string) config('bakas.evidence.scan_command')) === '')
                             <p class="note" data-scanner-unconfigured>No malware scanner is configured on this host; uploads remain quarantined until a scanner is configured and a clean scan is recorded, or you record an override with a reason.</p>
                         @endif
 
-                        <form method="POST" action="{{ route('changes.evidence.override', $changeRequest->change_request_id) }}" data-evidence-override-form data-confirm="Record a Registrar override for this unscanned evidence? The reason is audited.">
+                        <form method="POST" action="{{ route('changes.evidence.override', $changeRequest->change_request_id) }}" data-evidence-override-form data-confirm="Record a Registrar override for this unscanned evidence? The reason is audited." data-loading-message="Recording the Registrar override — please wait.">
                             @csrf
                             <label for="evidence_override_reason_{{ $changeRequest->change_request_id }}">Registrar override reason</label>
                             <textarea id="evidence_override_reason_{{ $changeRequest->change_request_id }}" name="reason" rows="2" required minlength="5" maxlength="1000" placeholder="Why is download allowed without a clean scan?">{{ old('reason') }}</textarea>
-                            <button type="submit" class="button-danger"><x-icon name="key-round" :size="16" />Record Registrar override</button>
+                            <button type="submit" class="button-danger" data-loading-label="Recording override…"><x-icon name="key-round" :size="16" />Record Registrar override</button>
                         </form>
                     </div>
                 @endif
@@ -149,7 +149,7 @@
                 The form below appears only when this stage is yours to decide.
             </p>
 
-            <form method="POST" action="{{ route($decisionRoute, $changeRequest->change_request_id) }}">
+            <form method="POST" action="{{ route($decisionRoute, $changeRequest->change_request_id) }}" data-loading-message="Recording your decision securely — please wait.">
                 @csrf
 
                 <label for="decision">Decision</label>
@@ -165,7 +165,7 @@
                 <label for="totp_code">Fresh TOTP code</label>
                 <input id="totp_code" name="totp_code" type="text" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="one-time-code" @if ($errors->has('totp_code')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
-                <button type="submit">Record decision</button>
+                <button type="submit" data-loading-label="Recording decision…">Record decision</button>
             </form>
         </section>
     @elseif ($decisionBlockedReason !== null)

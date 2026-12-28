@@ -14,7 +14,7 @@
             student's previous valid slip for the term.
         </p>
 
-        <form method="POST" action="{{ route('registrar.slips.store') }}" target="_blank">
+        <form method="POST" action="{{ route('registrar.slips.store') }}" target="_blank" data-loading-download data-loading-message="Issuing the grade slip and preparing the PDF — please wait.">
             @csrf
 
             <label for="issue_student_user_id">Student</label>
@@ -37,7 +37,7 @@
                 @endforeach
             </select>
 
-            <button type="submit">Issue grade slip</button>
+            <button type="submit" data-loading-label="Issuing slip…">Issue grade slip</button>
         </form>
     </section>
 
@@ -72,7 +72,7 @@
                             @endif
                         </td>
                         <td>
-                            <p><a href="{{ route('registrar.slips.pdf', $slip->grade_slip_id) }}">PDF</a></p>
+                            <p><a href="{{ route('registrar.slips.pdf', $slip->grade_slip_id) }}" data-no-loading>PDF</a></p>
 
                             @if ($slip->slip_status === 'VALID')
                                 <form method="POST" action="{{ route('registrar.slips.revoke', $slip->grade_slip_id) }}"
@@ -88,7 +88,7 @@
 
                                     <p class="note">Requires passkey step-up</p>
 
-                                    <button type="submit" class="button-danger">Revoke</button>
+                                    <button type="submit" class="button-danger" data-loading-label="Revoking slip…">Revoke</button>
                                 </form>
                             @endif
                         </td>

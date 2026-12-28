@@ -165,7 +165,7 @@
                                             <form id="{{ $formId }}" method="POST" action="{{ $formAction }}" class="draft-form" data-gradebook-form>
                                                 @method('PUT')
                                                 @csrf
-                                                <button type="submit" data-save-draft><x-icon name="save" :size="16" />Save draft</button>
+                                                <button type="submit" data-save-draft data-loading-label="Saving draft…"><x-icon name="save" :size="16" />Save draft</button>
                                                 <span class="autosave-note">Autosaves after edits</span>
                                             </form>
                                         @elseif ($enrollment->entry_state !== null)
@@ -175,7 +175,7 @@
                                                 <details>
                                                     <summary>Request correction</summary>
 
-                                                    <form method="POST" enctype="multipart/form-data" action="{{ route('instructor.change-requests.store', $enrollment->grade_entry_id) }}">
+                                                    <form method="POST" enctype="multipart/form-data" action="{{ route('instructor.change-requests.store', $enrollment->grade_entry_id) }}" data-loading-message="Submitting the correction request — please wait.">
                                                         @csrf
 
                                                         <label for="reason_code_{{ $enrollment->enrollment_id }}">Reason code</label>
@@ -214,7 +214,7 @@
 
                                                         <p class="note">INC/DR transitions are held pending Registrar policy confirmation. Downgrades of a passing grade are blocked. The request route (pre-deadline vs post-deadline) is chosen from the server timestamp against the section window.</p>
 
-                                                        <button type="submit">Submit correction request</button>
+                                                        <button type="submit" data-loading-label="Submitting request…">Submit correction request</button>
                                                     </form>
                                                 </details>
                                             @endif

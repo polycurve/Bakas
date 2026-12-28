@@ -96,7 +96,7 @@
                 changes require the grade-change workflow.
             </p>
 
-            <form method="POST" action="{{ route('instructor.sections.submit', $section->section_id) }}">
+            <form method="POST" action="{{ route('instructor.sections.submit', $section->section_id) }}" data-loading-message="Submitting and locking the grade sheet — please wait.">
                 @csrf
 
                 <label for="attestation">Attestation</label>
@@ -105,7 +105,7 @@
                 <label for="totp_code">Authentication code (fresh 6-digit TOTP)</label>
                 <input id="totp_code" name="totp_code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required @if ($errors->has('totp_code')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
-                <button type="submit">Submit and lock grades</button>
+                <button type="submit" data-loading-label="Submitting grade sheet…">Submit and lock grades</button>
             </form>
         </section>
     @endif

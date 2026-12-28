@@ -20,7 +20,7 @@
         <form method="POST" action="{{ route('notifications.read') }}" data-notifications-read-form>
             @csrf
             <input type="hidden" name="notifications_read" value="1">
-            <button type="submit" class="btn-secondary"><x-icon name="check-check" :size="16" />Mark all as read</button>
+            <button type="submit" class="btn-secondary" data-loading-label="Marking as read…"><x-icon name="check-check" :size="16" />Mark all as read</button>
         </form>
     @endif
 

@@ -1,8 +1,16 @@
 <section class="search-results panel" data-search-results aria-labelledby="search-results-heading">
     <div class="search-results-head">
         <h2 id="search-results-heading">Search results</h2>
-        <a class="search-clear" href="{{ route('dashboard') }}"><x-icon name="x" :size="16" />Clear search</a>
+        <a class="search-clear" href="{{ route('dashboard') }}" data-no-loading><x-icon name="x" :size="16" />Clear search</a>
     </div>
+
+    <p class="note search-count" data-search-result-count role="status" aria-live="polite">
+        @if ($search['total'] === 0)
+            0 results found.
+        @else
+            {{ $search['total'] }} {{ $search['total'] === 1 ? 'result' : 'results' }} found.
+        @endif
+    </p>
 
     @if ($search['total'] === 0)
         <div class="empty-state">

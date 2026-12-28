@@ -29,7 +29,7 @@
                         <td>{{ $slip->version_no }}</td>
                         <td><x-status-badge kind="slip_status" :value="$slip->slip_status" /></td>
                         <td>{{ $slip->issued_at_utc }}</td>
-                        <td><a href="{{ route('student.slips.pdf', $slip->grade_slip_id) }}">Download PDF</a></td>
+                        <td><a href="{{ route('student.slips.pdf', $slip->grade_slip_id) }}" data-no-loading>Download PDF</a></td>
                     </tr>
                 @endforeach
             </tbody>

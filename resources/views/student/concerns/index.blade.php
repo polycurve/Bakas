@@ -37,7 +37,7 @@
                                     <label for="message_{{ $enrollment->enrollment_id }}">Message</label>
                                     <textarea id="message_{{ $enrollment->enrollment_id }}" name="message" required maxlength="3000" @if ($errors->has('message')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('message') }}</textarea>
 
-                                    <button type="submit">Open concern</button>
+                                    <button type="submit" data-loading-label="Opening concern…">Open concern</button>
                                 </form>
                             </td>
                         </tr>

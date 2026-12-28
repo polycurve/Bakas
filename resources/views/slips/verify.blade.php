@@ -30,7 +30,7 @@
         <p class="note">Optional comparison checks printed subject codes and grades without showing or storing them here.</p>
 
         @if ($token !== null && $canCompare)
-            <form method="POST" action="{{ route('slips.verify.compare', ['token' => $token]) }}">
+            <form method="POST" action="{{ route('slips.verify.compare', ['token' => $token]) }}" data-loading-message="Comparing with the issued slip — please wait.">
                 @csrf
 
                 <label for="printed">Printed slip contents</label>
@@ -40,7 +40,7 @@
                     <p role="status">{{ session('compare_result') }}</p>
                 @endif
 
-                <button type="submit">Compare</button>
+                <button type="submit" data-loading-label="Comparing…">Compare</button>
             </form>
         @endif
     </main>

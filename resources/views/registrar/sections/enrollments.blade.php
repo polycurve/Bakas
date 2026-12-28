@@ -30,7 +30,7 @@
             <option value="COMPLETED" @selected(old('enrollment_status') === 'COMPLETED')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'COMPLETED') }}</option>
         </select>
 
-        <button type="submit">Add to roster</button>
+        <button type="submit" data-loading-label="Adding to roster…">Add to roster</button>
     </form>
 
     @include('partials.table-tools')
@@ -64,7 +64,7 @@
                                 <option value="COMPLETED" @selected(old('enrollment_status', $enrollment->enrollment_status) === 'COMPLETED')>{{ \App\Support\Ui\StatusCatalog::label('enrollment_status', 'COMPLETED') }}</option>
                             </select>
 
-                            <button type="submit">Update</button>
+                            <button type="submit" data-loading-label="Updating enrollment…">Update</button>
                         </form>
                     </td>
                 </tr>

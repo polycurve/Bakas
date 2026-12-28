@@ -5,7 +5,7 @@
 @section('content')
     <h1>Sign in to BAKAS</h1>
 
-    <form method="POST" action="{{ route('login.store') }}">
+    <form method="POST" action="{{ route('login.store') }}" data-loading-message="Signing you in securely — please wait.">
         @csrf
 
         <label for="email">Email address</label>
@@ -13,13 +13,9 @@
                inputmode="email" value="{{ old('email') }}" placeholder="you@school.edu" @if ($errors->has('email')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
         <label for="password">Password</label>
-        <div class="password-field">
-            <input id="password" name="password" type="password" required autocomplete="current-password" @if ($errors->has('password')) aria-invalid="true" aria-describedby="form-errors" @endif>
-            <button type="button" class="toggle-button" data-password-toggle
-                    aria-controls="password" aria-pressed="false" aria-label="Show password">Show</button>
-        </div>
+        <x-password-field id="password" name="password" autocomplete="current-password" required />
 
-        <button type="submit"><x-icon name="log-in" :size="20" />Sign in</button>
+        <button type="submit" data-loading-label="Signing in…"><x-icon name="log-in" :size="20" />Sign in</button>
     </form>
 
     <div class="auth-links">

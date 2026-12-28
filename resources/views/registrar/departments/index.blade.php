@@ -31,7 +31,7 @@
             <option value="0" {{ old('is_active') === '0' ? 'selected' : '' }}>Inactive</option>
         </select>
 
-        <button type="submit">Add department</button>
+        <button type="submit" data-loading-label="Adding department…">Add department</button>
     </form>
 
     @include('partials.table-tools')
@@ -67,7 +67,7 @@
                                 <option value="0" {{ old('is_active') === '0' || (old('is_active') === null && $department->is_active == 0) ? 'selected' : '' }}>Inactive</option>
                             </select>
 
-                            <button type="submit">Save</button>
+                            <button type="submit" data-loading-label="Saving department…">Save</button>
                         </form>
                     </td>
                 </tr>

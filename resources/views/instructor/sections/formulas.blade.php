@@ -50,7 +50,7 @@
                 <textarea id="definition_json" name="definition_json" required rows="10" @if ($errors->has('definition_json')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('definition_json', $defaultDefinition) }}</textarea>
             </noscript>
 
-            <button type="submit">Create formula version</button>
+            <button type="submit" data-loading-label="Creating version…">Create formula version</button>
         </form>
     @endif
 
@@ -100,7 +100,7 @@
                                   required rows="8" @if ($errors->has('definition_json')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('definition_json', $version->definition_json) }}</textarea>
                     </noscript>
 
-                    <button type="submit">Save version</button>
+                    <button type="submit" data-loading-label="Saving version…">Save version</button>
                 </form>
             @endif
         @endforeach

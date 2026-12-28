@@ -68,13 +68,13 @@
             <input id="update_reason" name="reason" type="text" value="{{ old('reason') }}" @if ($errors->has('reason')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
             <label for="update_current_password">Your current password</label>
-            <input id="update_current_password" name="current_password" type="password" autocomplete="current-password" @if ($errors->has('current_password')) aria-invalid="true" aria-describedby="form-errors" @endif>
+            <x-password-field id="update_current_password" name="current_password" autocomplete="current-password" />
             <p class="note">Required for sensitive changes (email, student number, role or active status), together with a reason above and your current authenticator code below.</p>
 
             <label for="update_totp_code">Authenticator code</label>
             <input id="update_totp_code" name="totp_code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" @if ($errors->has('totp_code')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
-            <button type="submit">Save changes</button>
+            <button type="submit" data-loading-label="Saving changes…">Save changes</button>
         </form>
     </section>
 
@@ -97,7 +97,7 @@
             <label for="mfa_reset_reason">Reason for MFA reset</label>
             <input id="mfa_reset_reason" name="reason" type="text" required value="{{ old('reason') }}" @if ($errors->has('reason')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
-            <button type="submit" class="button-danger">Reset user MFA</button>
+            <button type="submit" class="button-danger" data-loading-label="Resetting user MFA…">Reset user MFA</button>
         </form>
     </section>
 

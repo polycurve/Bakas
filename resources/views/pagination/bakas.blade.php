@@ -1,6 +1,6 @@
 @if ($paginator->hasPages())
     <nav role="navigation" aria-label="Pagination" class="pagination">
-        <p class="pagination-summary">
+        <p class="pagination-summary" role="status" aria-live="polite">
             Showing {{ $paginator->firstItem() ?? $paginator->count() }} to {{ $paginator->lastItem() ?? $paginator->count() }} of {{ $paginator->total() }} results
         </p>
 

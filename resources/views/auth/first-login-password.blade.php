@@ -5,17 +5,16 @@
 @section('content')
     <h1>Change your temporary password</h1>
 
-    <form method="POST" action="{{ route('security.first-login-password.update') }}">
+    <form method="POST" action="{{ route('security.first-login-password.update') }}" data-loading-message="Changing your password — please wait.">
         @csrf
 
         <label for="password">New password</label>
-        <input id="password" name="password" type="password" required autocomplete="new-password" minlength="15" data-password-strength-input @if ($errors->has('password')) aria-invalid="true" aria-describedby="form-errors" @endif>
-        @include('partials.password-strength', ['strengthFieldId' => 'password'])
+        <x-password-field id="password" name="password" autocomplete="new-password" minlength="15" required :strength="true" />
 
         <label for="password_confirmation">Confirm password</label>
-        <input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password" @if ($errors->has('password_confirmation')) aria-invalid="true" aria-describedby="form-errors" @endif>
+        <x-password-field id="password_confirmation" name="password_confirmation" autocomplete="new-password" required />
 
-        <button type="submit">Change password</button>
+        <button type="submit" data-loading-label="Changing password…">Change password</button>
         <p class="note">After changing your password you will sign in again.</p>
     </form>
 @endsection

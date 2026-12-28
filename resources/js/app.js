@@ -4,11 +4,15 @@
  * 1. Confirmation prompt for destructive forms marked with data-confirm.
  *    A form resumed by the passkey step-up flow (data-passkey-resume) skips
  *    the prompt because the user already confirmed the action.
- * 2. Password visibility toggle for [data-password-toggle] buttons.
+ * 2. Password visibility toggle for in-field [data-password-toggle] eye buttons.
  * 3. Shell sidebar: desktop collapse persisted in localStorage; mobile drawer
  *    with overlay, focus trap, Escape close and focus restoration.
  * 4. Command palette: Ctrl/Cmd+K toggle, Escape close, arrow navigation,
  *    Enter activation, type-to-filter and focus trap.
+ * 5. Loading & assurance system (Design Polish V-1): top progress bar on
+ *    navigation/form submit, present-tense button loading labels with spinner
+ *    and double-submit guard, page-transition overlay after ~600 ms, skeleton
+ *    placeholders for stat cards/tables/notification lists, and toast icons.
  */
 (function () {
     'use strict';
@@ -130,8 +134,200 @@
         }
     }
 
-    function initButtonLoading() {
+    var OVERLAY_DELAY_MS = 600;
+    var SKELETON_DELAY_MS = 250;
+    var DOWNLOAD_RESET_MS = 6000;
+
+    function initLoadingAssurance() {
+        var progress = document.querySelector('[data-top-progress]');
+        var overlay = document.querySelector('[data-page-loading-overlay]');
+        var overlayMessage = document.querySelector('[data-page-loading-message]');
         var loadingForms = new WeakSet();
+        var buttonOriginals = new WeakMap();
+        var active = false;
+        var timersArmed = false;
+        var skeletonTimer = null;
+        var overlayTimer = null;
+        var skeletonsVisible = false;
+        var skeletonRegistry = [];
+
+        function defaultMessage() {
+            return 'Getting the info now, please wait…';
+        }
+
+        function startProgress(message, timed) {
+            if (overlayMessage && message) {
+                overlayMessage.textContent = message;
+            }
+            if (progress) {
+                progress.hidden = false;
+                progress.classList.add('is-active');
+                progress.setAttribute('aria-hidden', 'false');
+            }
+            active = true;
+            if (timed !== false && !timersArmed) {
+                timersArmed = true;
+                window.clearTimeout(skeletonTimer);
+                window.clearTimeout(overlayTimer);
+                skeletonTimer = window.setTimeout(function () {
+                    if (active) {
+                        showSkeletons();
+                    }
+                }, SKELETON_DELAY_MS);
+                overlayTimer = window.setTimeout(function () {
+                    if (active && overlay) {
+                        overlay.hidden = false;
+                    }
+                }, OVERLAY_DELAY_MS);
+            }
+        }
+
+        function stopProgress() {
+            active = false;
+            timersArmed = false;
+            window.clearTimeout(skeletonTimer);
+            window.clearTimeout(overlayTimer);
+            if (progress) {
+                progress.hidden = true;
+                progress.classList.remove('is-active');
+                progress.setAttribute('aria-hidden', 'true');
+            }
+            if (overlay) {
+                overlay.hidden = true;
+            }
+            hideSkeletons();
+        }
+
+        function showSkeletons() {
+            if (skeletonsVisible) {
+                return;
+            }
+            skeletonsVisible = true;
+            var main = document.querySelector('main') || document.body;
+
+            Array.prototype.forEach.call(main.querySelectorAll('.stat-grid'), function (grid) {
+                if (grid.closest('[data-loading-skeleton]') || grid.offsetParent === null) {
+                    return;
+                }
+                var holder = document.createElement('div');
+                holder.className = 'skeleton-stack skeleton-stack--stats';
+                holder.setAttribute('data-loading-skeleton', '');
+                holder.setAttribute('aria-hidden', 'true');
+                var cardCount = Math.max(1, Math.min(grid.children.length || 4, 6));
+                for (var i = 0; i < cardCount; i++) {
+                    var card = document.createElement('div');
+                    card.className = 'skeleton skeleton-card';
+                    holder.appendChild(card);
+                }
+                grid.parentNode.insertBefore(holder, grid.nextSibling);
+                grid.hidden = true;
+                skeletonRegistry.push({ original: grid, placeholder: holder });
+            });
+
+            Array.prototype.forEach.call(main.querySelectorAll('table'), function (table) {
+                if (table.closest('[data-loading-skeleton]') || table.offsetParent === null) {
+                    return;
+                }
+                var columns = table.querySelectorAll('thead th').length || 4;
+                var rowCount = Math.min(Math.max(3, table.querySelectorAll('tbody tr').length), 6);
+                var holder = document.createElement('div');
+                holder.className = 'skeleton-stack skeleton-stack--table';
+                holder.setAttribute('data-loading-skeleton', '');
+                holder.setAttribute('aria-hidden', 'true');
+                var head = document.createElement('div');
+                head.className = 'skeleton skeleton-row skeleton-row--head';
+                holder.appendChild(head);
+                for (var r = 0; r < rowCount; r++) {
+                    var row = document.createElement('div');
+                    row.className = 'skeleton-row';
+                    for (var c = 0; c < columns; c++) {
+                        var cell = document.createElement('span');
+                        cell.className = 'skeleton skeleton-cell';
+                        row.appendChild(cell);
+                    }
+                    holder.appendChild(row);
+                }
+                table.parentNode.insertBefore(holder, table.nextSibling);
+                table.hidden = true;
+                skeletonRegistry.push({ original: table, placeholder: holder });
+            });
+
+            Array.prototype.forEach.call(main.querySelectorAll('.notifications-list'), function (list) {
+                if (list.closest('[data-loading-skeleton]') || list.offsetParent === null) {
+                    return;
+                }
+                var holder = document.createElement('div');
+                holder.className = 'skeleton-stack skeleton-stack--notifications';
+                holder.setAttribute('data-loading-skeleton', '');
+                holder.setAttribute('aria-hidden', 'true');
+                for (var n = 0; n < 4; n++) {
+                    var item = document.createElement('div');
+                    item.className = 'skeleton-notification';
+                    var avatar = document.createElement('span');
+                    avatar.className = 'skeleton skeleton-avatar';
+                    var lines = document.createElement('div');
+                    lines.className = 'skeleton-lines';
+                    var lineOne = document.createElement('span');
+                    lineOne.className = 'skeleton skeleton-line';
+                    var lineTwo = document.createElement('span');
+                    lineTwo.className = 'skeleton skeleton-line skeleton-line--short';
+                    lines.appendChild(lineOne);
+                    lines.appendChild(lineTwo);
+                    item.appendChild(avatar);
+                    item.appendChild(lines);
+                    holder.appendChild(item);
+                }
+                list.parentNode.insertBefore(holder, list.nextSibling);
+                list.hidden = true;
+                skeletonRegistry.push({ original: list, placeholder: holder });
+            });
+        }
+
+        function hideSkeletons() {
+            skeletonsVisible = false;
+            skeletonRegistry.forEach(function (entry) {
+                entry.original.hidden = false;
+                if (entry.placeholder.parentNode) {
+                    entry.placeholder.parentNode.removeChild(entry.placeholder);
+                }
+            });
+            skeletonRegistry = [];
+        }
+
+        function applyButtonLoading(button, label) {
+            if (!button || button.tagName !== 'BUTTON' || button.getAttribute('data-loading') === 'true') {
+                return;
+            }
+            buttonOriginals.set(button, button.innerHTML);
+            button.setAttribute('data-loading', 'true');
+            button.setAttribute('aria-busy', 'true');
+            button.classList.add('is-loading');
+            button.textContent = '';
+            var spinner = document.createElement('span');
+            spinner.className = 'btn-spinner';
+            spinner.setAttribute('aria-hidden', 'true');
+            var text = document.createElement('span');
+            text.className = 'btn-loading-label';
+            text.textContent = label;
+            button.appendChild(spinner);
+            button.appendChild(text);
+            window.setTimeout(function () {
+                button.disabled = true;
+            }, 0);
+        }
+
+        function resetButton(button) {
+            if (!button || button.getAttribute('data-loading') !== 'true') {
+                return;
+            }
+            if (buttonOriginals.has(button)) {
+                button.innerHTML = buttonOriginals.get(button);
+            }
+            button.disabled = false;
+            button.classList.remove('is-loading');
+            button.removeAttribute('data-loading');
+            button.removeAttribute('aria-busy');
+        }
 
         document.addEventListener('submit', function (event) {
             if (event.defaultPrevented) {
@@ -148,15 +344,71 @@
             loadingForms.add(form);
             form.setAttribute('data-loading', 'true');
             form.setAttribute('aria-busy', 'true');
-            var submitter = event.submitter || null;
+            var submitter = event.submitter || form.querySelector('button[type="submit"]');
+            var label = (submitter && submitter.getAttribute('data-loading-label'))
+                || form.getAttribute('data-loading-label')
+                || 'Working…';
+            var message = (submitter && submitter.getAttribute('data-loading-message'))
+                || form.getAttribute('data-loading-message')
+                || defaultMessage();
             if (submitter && submitter.tagName === 'BUTTON') {
-                submitter.setAttribute('data-loading', 'true');
-                submitter.classList.add('is-loading');
-                window.setTimeout(function () {
-                    submitter.disabled = true;
-                }, 0);
+                applyButtonLoading(submitter, label);
             }
+            if (form.hasAttribute('data-loading-download') || form.getAttribute('target') === '_blank') {
+                // A download response never replaces this page: show progress and the
+                // button label without the blocking overlay, then return to idle.
+                startProgress(message, false);
+                window.clearTimeout(skeletonTimer);
+                window.clearTimeout(overlayTimer);
+                timersArmed = false;
+                window.setTimeout(function () {
+                    resetButton(submitter);
+                    form.removeAttribute('data-loading');
+                    form.removeAttribute('aria-busy');
+                    loadingForms.delete(form);
+                    stopProgress();
+                }, DOWNLOAD_RESET_MS);
+                return;
+            }
+            startProgress(message, true);
         });
+
+        document.addEventListener('click', function (event) {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                return;
+            }
+            var link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+            if (!link) {
+                return;
+            }
+            if (link.hasAttribute('data-no-loading') || link.hasAttribute('download')) {
+                return;
+            }
+            var target = link.getAttribute('target');
+            if (target && target !== '_self') {
+                return;
+            }
+            var href = link.getAttribute('href') || '';
+            if (href === '' || href.charAt(0) === '#' || /^(mailto:|tel:|javascript:)/i.test(href)) {
+                return;
+            }
+            if (link.host !== window.location.host) {
+                return;
+            }
+            var message = link.getAttribute('data-loading-message') || defaultMessage();
+            startProgress(message, true);
+        });
+
+        window.addEventListener('pageshow', function () {
+            stopProgress();
+        });
+
+        window.BakasLoading = {
+            start: function (message) {
+                startProgress(message || defaultMessage(), true);
+            },
+            stop: stopProgress,
+        };
     }
 
     function initPasswordStrength() {
@@ -365,7 +617,6 @@
                 input.type = show ? 'text' : 'password';
                 toggle.setAttribute('aria-pressed', show ? 'true' : 'false');
                 toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-                toggle.textContent = show ? 'Hide' : 'Show';
                 input.focus();
             });
         });
@@ -694,13 +945,31 @@
         if (!region) {
             return;
         }
-        window.BakasToast = function (message) {
-            var toast = document.createElement('div');
-            toast.className = 'toast toast--success';
-            toast.setAttribute('role', 'status');
-            toast.setAttribute('data-toast', '');
-            toast.textContent = message;
+        window.BakasToast = function (message, options) {
+            var type = options && options.type === 'error' ? 'error' : 'success';
+            var className = type === 'error' ? 'toast--error' : 'toast--success';
+            var toast = null;
+            var templatesHost = document.querySelector('[data-toast-templates]');
+            var source = templatesHost && templatesHost.content
+                ? templatesHost.content.querySelector('[data-toast-type="' + type + '"]')
+                : null;
+            if (source) {
+                toast = source.cloneNode(true);
+                var text = toast.querySelector('[data-toast-text]');
+                if (text) {
+                    text.textContent = message;
+                } else {
+                    toast.appendChild(document.createTextNode(message));
+                }
+            } else {
+                toast = document.createElement('div');
+                toast.className = 'toast ' + className;
+                toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+                toast.setAttribute('data-toast', '');
+                toast.textContent = message;
+            }
             region.appendChild(toast);
+            return toast;
         };
     }
 
@@ -723,7 +992,7 @@
     function init() {
         initConfirmPrompts();
         initPasswordToggles();
-        initButtonLoading();
+        initLoadingAssurance();
         initPasswordStrength();
         initToasts();
         initTableTools();

@@ -43,7 +43,7 @@
             <option value="0" {{ old('is_active') === '0' ? 'selected' : '' }}>Inactive</option>
         </select>
 
-        <button type="submit">Add subject</button>
+        <button type="submit" data-loading-label="Adding subject…">Add subject</button>
     </form>
 
     @include('partials.table-tools')
@@ -106,7 +106,7 @@
                                 <option value="0" {{ old('is_active', $subject->is_active) == 0 ? 'selected' : '' }}>Inactive</option>
                             </select>
 
-                            <button type="submit">Save</button>
+                            <button type="submit" data-loading-label="Saving subject…">Save</button>
                         </form>
                     </td>
                     <td>{{ $subject->units }}</td>

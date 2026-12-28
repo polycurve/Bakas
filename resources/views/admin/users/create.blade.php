@@ -5,7 +5,7 @@
 @section('content')
     <h1>Create user account</h1>
 
-    <form method="POST" action="{{ route('admin.users.store') }}">
+    <form method="POST" action="{{ route('admin.users.store') }}" data-loading-message="Creating the user account — please wait.">
         @csrf
 
         <label for="email">Email address</label>
@@ -28,7 +28,7 @@
         <label for="reason">Authorized request reference / reason</label>
         <input id="reason" name="reason" type="text" value="{{ old('reason') }}" @if ($errors->has('reason')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
-        <button type="submit">Create account</button>
+        <button type="submit" data-loading-label="Creating account…">Create account</button>
     </form>
 
     <p><a href="{{ route('admin.users.index') }}">Back to user accounts</a></p>

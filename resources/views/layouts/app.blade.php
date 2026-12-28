@@ -17,6 +17,8 @@
 @endphp
     <a class="skip-link" href="#main-content">Skip to main content</a>
 
+    @include('partials.loading-assurance')
+
     <div class="shell">
         <button type="button" class="sidebar-overlay" data-sidebar-overlay aria-label="Close navigation" tabindex="-1"></button>
 
@@ -53,9 +55,9 @@
                         <x-status-badge kind="role" :value="$currentUser->role_code" />
                     </div>
                 </div>
-                <form method="POST" action="{{ route('logout') }}">
+                <form method="POST" action="{{ route('logout') }}" data-loading-message="Signing you out safely — please wait.">
                     @csrf
-                    <button type="submit"><x-icon name="log-out" :size="16" /><span class="nav-label">Sign out</span></button>
+                    <button type="submit" data-loading-label="Signing out…"><x-icon name="log-out" :size="16" /><span class="nav-label">Sign out</span></button>
                 </form>
             </div>
         </aside>
@@ -84,13 +86,13 @@
                     </div>
                 </div>
 
-                <form class="topbar-search" role="search" method="GET" action="{{ route('dashboard') }}">
+                <form class="topbar-search" role="search" method="GET" action="{{ route('dashboard') }}" data-search-form data-loading-message="Searching the records you can access — please wait.">
                     <label class="sr-only" for="global-search">Search sections, subjects, and students in your scope</label>
                     <span class="search-field">
                         <x-icon name="search" :size="16" />
                         <input id="global-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search sections, subjects, students…" maxlength="100" autocomplete="off">
                     </span>
-                    <button type="submit" class="search-button">Search</button>
+                    <button type="submit" class="search-button" data-loading-label="Searching…">Search</button>
                 </form>
 
                 @php($notificationSummary = app(\App\Support\Notifications\UserNotifications::class)->summaryFor($currentUser))

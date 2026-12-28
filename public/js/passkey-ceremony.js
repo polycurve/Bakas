@@ -126,6 +126,36 @@
         }
     }
 
+    function setButtonBusy(button, busy, label) {
+        if (!button || button.tagName !== 'BUTTON') {
+            return;
+        }
+        if (busy) {
+            if (!button.hasAttribute('data-idle-html')) {
+                button.setAttribute('data-idle-html', button.innerHTML);
+            }
+            var spinner = document.createElement('span');
+            spinner.className = 'btn-spinner';
+            spinner.setAttribute('aria-hidden', 'true');
+            var text = document.createElement('span');
+            text.textContent = label || button.getAttribute('data-loading-label') || 'Working…';
+            button.textContent = '';
+            button.appendChild(spinner);
+            button.appendChild(text);
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            button.classList.add('is-loading');
+        } else {
+            if (button.hasAttribute('data-idle-html')) {
+                button.innerHTML = button.getAttribute('data-idle-html');
+                button.removeAttribute('data-idle-html');
+            }
+            button.disabled = false;
+            button.removeAttribute('aria-busy');
+            button.classList.remove('is-loading');
+        }
+    }
+
     function supportError() {
         if (!window.isSecureContext) {
             return 'Passkey ceremonies require a secure context (HTTPS, or localhost). '
@@ -158,6 +188,10 @@
         form.addEventListener('submit', function (event) {
             event.preventDefault();
             var container = form.closest('[data-passkey-container]') || form.parentElement;
+            var submitButton = form.querySelector('button[type="submit"]');
+            if (submitButton && submitButton.disabled) {
+                return;
+            }
             var unsupported = supportError();
             if (unsupported) {
                 setStatus(container, unsupported);
@@ -169,6 +203,7 @@
                 setStatus(container, 'Enter a passkey name first.');
                 return;
             }
+            setButtonBusy(submitButton, true, 'Adding passkey…');
             setStatus(container, 'Waiting for your authenticator…');
             jsonFetch(form.getAttribute('data-options-url'), {}, form)
                 .then(function (response) {
@@ -195,6 +230,7 @@
                     window.location.reload();
                 })
                 .catch(function (error) {
+                    setButtonBusy(submitButton, false);
                     if (error && error.name === 'NotAllowedError') {
                         setStatus(container, 'Passkey ceremony was cancelled or timed out.');
                     } else {
@@ -228,12 +264,16 @@
 
     function handleStepUpButton(button) {
         button.addEventListener('click', function () {
+            if (button.disabled) {
+                return;
+            }
             var container = button.closest('[data-passkey-step-up-container]') || button.parentElement;
             var unsupported = supportError();
             if (unsupported) {
                 setStatus(container, unsupported);
                 return;
             }
+            setButtonBusy(button, true, 'Verifying passkey…');
             setStatus(container, 'Requesting a step-up challenge…');
             jsonFetch(button.getAttribute('data-confirm-options-url'), {}, container)
                 .then(function (response) {
@@ -266,9 +306,11 @@
                 })
                 .then(function (response) {
                     if (!response) {
+                        setButtonBusy(button, false);
                         return;
                     }
                     if (!response.ok) {
+                        setButtonBusy(button, false);
                         setStatus(container, 'Passkey verification failed (' + response.status + '). Try again.');
                         return;
                     }
@@ -276,10 +318,12 @@
                         setStatus(container, 'Passkey verified. Completing the protected action…');
                         return;
                     }
+                    setButtonBusy(button, false);
                     setStatus(container, 'Passkey verified for this action. You may now submit the '
                         + 'protected action once; this verification is single-use.');
                 })
                 .catch(function (error) {
+                    setButtonBusy(button, false);
                     if (error && error.name === 'NotAllowedError') {
                         setStatus(container, 'Passkey ceremony was cancelled or timed out.');
                     } else {

@@ -7,10 +7,10 @@
 
     <p><a href="{{ route('admin.users.create') }}">Create account</a></p>
 
-    <form method="GET" action="{{ route('admin.users.index') }}">
+    <form method="GET" action="{{ route('admin.users.index') }}" data-loading-message="Searching user accounts — please wait.">
         <label for="q">Search accounts</label>
         <input id="q" name="q" type="search" value="{{ request('q') }}" @if ($errors->has('q')) aria-invalid="true" aria-describedby="form-errors" @endif>
-        <button type="submit">Search</button>
+        <button type="submit" data-loading-label="Searching…">Search</button>
     </form>
 
     @if ($users->isEmpty())

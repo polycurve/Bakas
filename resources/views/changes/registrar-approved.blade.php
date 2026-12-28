@@ -39,12 +39,13 @@
                             <form method="POST" action="{{ route('changes.apply', $r->change_request_id) }}"
                                   data-passkey-protected-form
                                   data-passkey-action="{{ \App\Support\Auth\PasskeyStepUp::ACTION_REGISTRAR_APPLY_CHANGE }}"
-                                  data-passkey-target="{{ $r->change_request_id }}">
+                                  data-passkey-target="{{ $r->change_request_id }}"
+                                  data-loading-message="Applying the approved correction — please wait.">
                                 @csrf
 
                                 <p class="note">Requires passkey step-up</p>
 
-                                <button type="submit">Apply approved change</button>
+                                <button type="submit" data-loading-label="Applying correction…">Apply approved change</button>
                             </form>
                         </td>
                     </tr>

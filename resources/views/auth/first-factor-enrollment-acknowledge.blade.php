@@ -21,9 +21,9 @@
         @endforeach
     </ul>
 
-    <form method="POST" action="{{ route('security.first-factor-enrollment.acknowledge') }}">
+    <form method="POST" action="{{ route('security.first-factor-enrollment.acknowledge') }}" data-loading-message="Finishing two-factor setup — please wait.">
         @csrf
 
-        <button type="submit">I have saved my recovery codes</button>
+        <button type="submit" data-loading-label="Continuing…">I have saved my recovery codes</button>
     </form>
 @endsection

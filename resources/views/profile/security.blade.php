@@ -10,21 +10,20 @@
     <section class="panel" aria-labelledby="change-password-heading">
         <h2 id="change-password-heading">Change password</h2>
 
-        <form method="POST" action="{{ route('profile.security.password.update') }}">
+        <form method="POST" action="{{ route('profile.security.password.update') }}" data-loading-message="Updating your password — please wait.">
             @csrf
             @method('PATCH')
 
             <label for="current_password">Current password</label>
-            <input id="current_password" name="current_password" type="password" autocomplete="current-password" required @if ($errors->has('current_password')) aria-invalid="true" aria-describedby="form-errors" @endif>
+            <x-password-field id="current_password" name="current_password" autocomplete="current-password" required />
 
             <label for="new_password">New password</label>
-            <input id="new_password" name="password" type="password" autocomplete="new-password" minlength="15" required data-password-strength-input @if ($errors->has('password')) aria-invalid="true" aria-describedby="form-errors" @endif>
-            @include('partials.password-strength', ['strengthFieldId' => 'new_password'])
+            <x-password-field id="new_password" name="password" autocomplete="new-password" minlength="15" required :strength="true" />
 
             <label for="password_confirmation">Confirm new password</label>
-            <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required @if ($errors->has('password_confirmation')) aria-invalid="true" aria-describedby="form-errors" @endif>
+            <x-password-field id="password_confirmation" name="password_confirmation" autocomplete="new-password" required />
 
-            <button type="submit">Change password</button>
+            <button type="submit" data-loading-label="Updating password…">Change password</button>
         </form>
     </section>
 
@@ -40,13 +39,13 @@
             </ul>
         @endif
 
-        <form method="POST" action="{{ route('profile.security.recovery-codes.rotate') }}" data-confirm="Rotate recovery codes? All existing recovery codes will stop working immediately." data-confirm-record="Recovery codes for {{ $user->email }}">
+        <form method="POST" action="{{ route('profile.security.recovery-codes.rotate') }}" data-confirm="Rotate recovery codes? All existing recovery codes will stop working immediately." data-confirm-record="Recovery codes for {{ $user->email }}" data-loading-message="Rotating your recovery codes — please wait.">
             @csrf
 
             <label for="recovery_current_password">Current password</label>
-            <input id="recovery_current_password" name="current_password" type="password" autocomplete="current-password" required @if ($errors->has('current_password')) aria-invalid="true" aria-describedby="form-errors" @endif>
+            <x-password-field id="recovery_current_password" name="current_password" autocomplete="current-password" required />
 
-            <button type="submit" class="button-danger">Rotate recovery codes</button>
+            <button type="submit" class="button-danger" data-loading-label="Rotating recovery codes…">Rotate recovery codes</button>
             <p class="note">Rotating replaces all existing recovery codes; previously issued codes stop working immediately.</p>
         </form>
     </section>
@@ -58,14 +57,14 @@
             @if ($user->two_factor_confirmed_at)
                 <p>TOTP is enabled.</p>
 
-                <form method="POST" action="{{ route('profile.security.totp.destroy') }}" data-confirm="Disable two-factor authentication for this account?" data-confirm-record="TOTP for {{ $user->email }}">
+                <form method="POST" action="{{ route('profile.security.totp.destroy') }}" data-confirm="Disable two-factor authentication for this account?" data-confirm-record="TOTP for {{ $user->email }}" data-loading-message="Disabling two-factor authentication — please wait.">
                     @csrf
                     @method('DELETE')
 
                     <label for="totp_current_password">Current password</label>
-                    <input id="totp_current_password" name="current_password" type="password" autocomplete="current-password" required @if ($errors->has('current_password')) aria-invalid="true" aria-describedby="form-errors" @endif>
+                    <x-password-field id="totp_current_password" name="current_password" autocomplete="current-password" required />
 
-                    <button type="submit" class="button-danger">Disable TOTP</button>
+                    <button type="submit" class="button-danger" data-loading-label="Disabling TOTP…">Disable TOTP</button>
                 </form>
             @elseif (session('totp_enrollment_secret'))
                 @if (session('totp_enrollment_qr'))
@@ -86,19 +85,19 @@
                     </p>
                 </div>
 
-                <form method="POST" action="{{ route('profile.security.totp.confirm') }}">
+                <form method="POST" action="{{ route('profile.security.totp.confirm') }}" data-loading-message="Confirming your authenticator code — please wait.">
                     @csrf
 
                     <label for="totp_code">Authentication code</label>
                     <input id="totp_code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" @if ($errors->has('code')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
-                    <button type="submit">Confirm TOTP</button>
+                    <button type="submit" data-loading-label="Confirming code…">Confirm TOTP</button>
                 </form>
             @else
-                <form method="POST" action="{{ route('profile.security.totp.enrollment') }}">
+                <form method="POST" action="{{ route('profile.security.totp.enrollment') }}" data-loading-message="Preparing your TOTP setup — please wait.">
                     @csrf
 
-                    <button type="submit">Enable TOTP</button>
+                    <button type="submit" data-loading-label="Starting TOTP setup…">Enable TOTP</button>
                     <p class="note">TOTP is optional for students.</p>
                 </form>
             @endif
@@ -132,10 +131,10 @@
                                 <td>{{ $passkey->name }}</td>
                                 <td>{{ $passkey->created_at }}</td>
                                 <td>
-                                    <form method="POST" action="{{ route('profile.security.passkeys.destroy', $passkey->id) }}" data-confirm="Remove this passkey? Protected actions will require another registered passkey." data-confirm-record="Passkey {{ $passkey->name }}">
+                                    <form method="POST" action="{{ route('profile.security.passkeys.destroy', $passkey->id) }}" data-confirm="Remove this passkey? Protected actions will require another registered passkey." data-confirm-record="Passkey {{ $passkey->name }}" data-loading-message="Removing the passkey — please wait.">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="button-danger">Remove</button>
+                                        <button type="submit" class="button-danger" data-loading-label="Removing passkey…">Remove</button>
                                     </form>
                                 </td>
                             </tr>
@@ -146,13 +145,14 @@
 
             <form method="POST" action="{{ route('profile.security.passkeys.store') }}"
                   data-passkey-register
-                  data-options-url="{{ route('profile.security.passkeys.options') }}">
+                  data-options-url="{{ route('profile.security.passkeys.options') }}"
+                  data-loading-message="Adding your passkey — complete the browser prompt.">
                 @csrf
 
                 <label for="passkey_name">Passkey name</label>
                 <input id="passkey_name" name="name" type="text" maxlength="255" required @if ($errors->has('name')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
-                <button type="submit">Add passkey</button>
+                <button type="submit" data-loading-label="Adding passkey…">Add passkey</button>
                 <p role="status" data-passkey-status></p>
                 <p class="note">
                     Registration runs the WebAuthn ceremony in this browser

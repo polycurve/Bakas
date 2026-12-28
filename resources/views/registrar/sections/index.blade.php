@@ -74,7 +74,7 @@
             <option value="CLOSED" @selected(old('section_status') === 'CLOSED')>{{ \App\Support\Ui\StatusCatalog::label('section_status', 'CLOSED') }}</option>
         </select>
 
-        <button type="submit">Add section</button>
+        <button type="submit" data-loading-label="Adding section…">Add section</button>
     </form>
 
     @include('partials.table-tools')
@@ -184,7 +184,7 @@
                                     <option value="CLOSED" @selected(old('section_status', $section->section_status) === 'CLOSED')>{{ \App\Support\Ui\StatusCatalog::label('section_status', 'CLOSED') }}</option>
                                 </select>
 
-                                <button type="submit">Save section</button>
+                                <button type="submit" data-loading-label="Saving section…">Save section</button>
                             </form>
                         </details>
                     </td>

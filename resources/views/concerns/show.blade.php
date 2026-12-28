@@ -52,7 +52,7 @@
 
                 <p class="note">Responses cannot change grades; corrections use the grade-change workflow.</p>
 
-                <button type="submit">Save response</button>
+                <button type="submit" data-loading-label="Saving response…">Save response</button>
             </form>
         </section>
     @endif
