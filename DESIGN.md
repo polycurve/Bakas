@@ -252,8 +252,11 @@ never as the sole boundary of an interactive control.
   icon mark in a Brand 700 tile, BAKAS wordmark, promise line, three check-marked
   principles with icons, prototype footer) and a white form card (max 420px, 14px
   radius, `--shadow-md`) centered on the canvas at right. The card carries the
-  email field, password field with an accessible Show/Hide toggle
-  (`aria-pressed` + `aria-label` swap), primary Sign in button with log-in icon,
+  email field, password field with a single in-field eye / eye-off icon button
+  at the right edge (44px target; `aria-pressed` + `aria-label` swap
+  "Show password"/"Hide password"; field keeps full width with right padding so
+  text never runs under the icon; one shared `x-password-field` component),
+  primary Sign in button with log-in icon,
   recovery link and staff guidance. Below 900px the identity panel compresses to
   a green header above the card.
 - **Public landing page (`/`):** Deep Forest Green header with brand lockup and
@@ -322,9 +325,21 @@ never as the sole boundary of an interactive control.
   recovery-code acknowledgement; advisory password strength meter on new-password fields
   (minimum 15 characters + variety hints; server rules unchanged).
 - **Feedback:** flash success renders in a bottom-right toast region (`role="status"`,
-  `aria-live="polite"`), errors remain inline `role="alert"` panels; submit buttons enter a
-  loading state (`aria-busy`, spinner, disabled after submit) preventing double-submit;
-  skeleton utility for existing async waits (no new async endpoints).
+  `aria-live="polite"`, icon + plain words; JS toasts clone success/error templates with
+  `circle-check` / `circle-alert` icons), errors remain inline `role="alert"` panels.
+- **Loading & assurance (Design Polish V-1):** thin brand-green indeterminate top
+  progress bar on every navigation/form submit; submit buttons swap to a spinner +
+  present-tense label (`data-loading-label`, e.g. "Signing in…", "Saving draft…",
+  "Submitting grade sheet…", "Issuing slip…") with `aria-busy` + disabled to make
+  double-submit impossible; a centered page-transition overlay card (spinner + one
+  action-specific reassuring line) appears only after ~600 ms and never outlives the
+  request (download responses skip the overlay); skeleton placeholders replace dashboard
+  stat cards, tables and notification lists after ~250 ms of pending navigation; top
+  search shows a "Searching…" button state and the results panel announces its count
+  via `aria-live` (query text is never echoed); gradebook autosave uses
+  "Saving… / Saved HH:MM / Couldn't save — retry" and error toasts; passkey buttons show
+  "Verifying passkey…" / "Adding passkey…" while busy. Indeterminate indicators only —
+  no fake percentages; motion disabled under `prefers-reduced-motion`.
 - **Public copy:** landing adds “What each slip status means” plain-language guide; public
   verification adds a matching status meaning line. No `[OPEN]` policy rules (GWA, honors,
   rounding, deadlines) are invented.

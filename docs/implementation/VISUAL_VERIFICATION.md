@@ -408,3 +408,34 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
   stale download expectations in `EvidenceUploadTest`/`EndToEndWorkflowTest` updated for
   quarantine + override. Not in E-2: load/coverage/docs/deploy (E-3); P0-02 and `[OPEN]`
   gates remain open.
+
+## Addendum 13 (2026-12-27) - Design Polish V-1 (password fields + loading/assurance)
+
+- Branch `design/polish-v` from `checkpoint/pre-polish-v` (`e0c80c1`), code+tests commit
+  `214be7f`; presentation/interaction only (no route/schema/procedure/auth/scope/
+  masking/audit changes); local only, no merge/push/dev sync.
+- Before/after: baseline = 66-screen capture of main `e0c80c1`
+  (`C:\laragon\tmp\bakas-polish-v\before\screenshots`); after changed screens in
+  `after\screenshots\` (login, forgot, reset, first-login password, student dashboard,
+  search results, account security student/registrar, gradebook draft, registrar grade
+  slips, admin user detail, notifications, instructor account security) plus loading-state
+  captures in `after\loading-states\`: login button "Signing in..." + progress bar,
+  page-transition overlay card (~600ms+), dashboard skeleton stat cards/table rows,
+  search "Searching..." state + skeleton, revealed password with eye-off icon. Synthetic
+  submit events were used to hold in-flight states for screenshots (overlay timer deferred
+  for skeleton captures); no server behaviour was faked.
+- Interactions verified in a real browser: eye button 44x44 inside field, input
+  padding-right 52px, click toggles type password->text, aria-pressed true, aria-label
+  "Hide password", focus stays on input, no navigation/submit; double-submit second
+  synthetic submit prevented; button shows spinner + present-tense label, disabled,
+  aria-busy; overlay appears after ~600ms with action-specific message and skeletons
+  replace stat cards/tables; topbar search shows "Searching..." and results page
+  announces "2 results found." via aria-live status (query not echoed).
+- Accessibility: axe-core 4.12.1 audited 14 changed pages at 1280x900 and 390x844
+  (**28 audit JSON files, all 0 violations / 0 incomplete**) in `after\axe\`.
+- Tests: `DesignPolishV1Test` 10 (pre-fix: 0 passed / 9 failed / 1 error); stale
+  "Save failed" copy assertion in `FormulaSubmissionE1Test` updated to "Couldn't save".
+  Gate: build exit 0; full suite **362 passed / 5931 assertions** exit 0 (baseline
+  352/5701; +10/+230); composer audit 0; npm audit 0; pint --test 0; RouteInventoryTest
+  4/1575; bakas_test restored 18/28/27 appender 0 (migrations 28); boundary Msg 229.
+  Not in V-1: V-2 and V-3 batches; P0-02/UAT/[OPEN] gates remain open.

@@ -801,3 +801,34 @@ Nothing below is resolved by this document; implementation must keep gated items
     dev bakas sync plan; no merge/push/sync.
     - Deferred: P0-02 human-blocked; manual screen-reader/UAT; [OPEN] policy gates
       untouched; coverage percentage from first CI run at merge/push.
+
+70. **[IN PROGRESS 2026-12-27] Design Polish V-Series Batch V-1 Password Fields +
+    Loading/Assurance (branch `design/polish-v` from checkpoint
+    `checkpoint/pre-polish-v` at `e0c80c1`).** Local only; no merge/push/dev sync;
+    presentation/interaction only - no route/schema/procedure/auth/scope/masking/audit
+    changes; dev `bakas` schema untouched. Commit `214be7f`: shared `<x-password-field>`
+    component replaces every password input (login, reset, first login, account
+    security, admin user detail) with one in-field 44px eye/eye-off icon button
+    (aria-label "Show password"/"Hide password", aria-pressed, keyboard reachable,
+    type=button, no separate Show button, 52px right padding so text never runs under
+    the icon); loading & assurance system - thin brand-green indeterminate top progress
+    bar on navigation/form submit, spinner + present-tense button loading labels with
+    aria-busy + disabled + double-submit guard, page-transition overlay card only after
+    ~600ms with an action-specific reassuring line (download responses skip the
+    overlay), skeleton placeholders for dashboard stat cards/tables/notification lists
+    after ~250ms, search "Searching..." state + aria-live result count (never echoes the
+    query), toast templates with success/error icons, gradebook autosave wording
+    "Saving... / Saved HH:MM / Couldn't save - retry", passkey button busy labels
+    ("Verifying passkey..."/"Adding passkey..."), reduced-motion handling. Tests:
+    `DesignPolishV1Test` 10 tests / 230 assertions (pre-fix 0 passed / 9 failed /
+    1 error); stale "Save failed" string expectation in `FormulaSubmissionE1Test`
+    updated to "Couldn't save" (intended wording alignment). Gate: build exit 0; full
+    suite 362 passed / 5931 assertions exit 0 (baseline 352/5701; +10/+230); composer
+    audit exit 0; npm audit 0; pint --test exit 0; RouteInventoryTest 4/1575; bakas_test
+    restored 18/28/27 appender 0 (migrations 28); boundary SELECT ok, UPDATE/DELETE/
+    EXEC-appender Msg 229. Evidence: before (66-screen main capture) vs after changed
+    screens + loading-state captures, 28 axe JSONs all 0 violations / 0 incomplete
+    (14 pages x 1280/390) in `C:\laragon\tmp\bakas-polish-v\`.
+    - Deferred: V-2 (tables/grids/dates/numbers/sticky actions/contextual passkey sheet)
+      and V-3 (forms/spacing/consistency sweep + all-66 after diff) not started; admin
+      create has no password input (nothing to convert); P0-02/UAT/[OPEN] remain open.
