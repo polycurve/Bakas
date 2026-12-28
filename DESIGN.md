@@ -368,6 +368,19 @@ never as the sole boundary of an interactive control.
   dates render date-only). Recovery codes never wrap mid-code (`white-space: nowrap`)
   and offer Copy codes / Download .txt / Print codes with print styles that hide the
   shell chrome.
+- **Forms, page heads & empty states (Design Polish V-3):** single-column forms are
+  capped at 640px (`.form-narrow`: auth forms, registrar create/roster forms);
+  account-security, issue-slip, create-user and admin-update forms use a two-column
+  label/field grid at ≥900px (`.form-grid`, 150–190px label column; password fields,
+  strength blocks and notes stay in the field column, submit buttons span). Key list
+  pages share a `.page-head` pattern (title + `.page-subtitle` + optional primary
+  action in `.page-head-actions`), and empty lists render `.empty-state` cards
+  (icon, title sentence, helpful note/next action) instead of bare paragraphs.
+  The formula editor prefills a subject+section name suggestion, shows the
+  component-type note once (page guidance), spaces the Version history heading, and
+  keeps the total-weight bar sticky while editing. The public slip-verify page
+  carries the BAKAS brand header; the slip PDF footer prints the human
+  Philippine-Time issuance date.
 - **Public copy:** landing adds “What each slip status means” plain-language guide; public
   verification adds a matching status meaning line. No `[OPEN]` policy rules (GWA, honors,
   rounding, deadlines) are invented.

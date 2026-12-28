@@ -478,3 +478,29 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
   0; pint --test 0; RouteInventoryTest 4/1575; bakas_test restored 18/28/27
   appender 0 (migrations 28); boundary Msg 229. Not in V-2: V-3 batch; P0-02 and
   `[OPEN]` gates remain open.
+
+## Addendum 15 (2026-12-28) — Design Polish V-3 (forms, spacing, consistency sweep)
+
+- Branch `design/polish-v` continues from `71caf32`; separate dependency commit
+  `29eecab` (league/commonmark 2.11.2 -> 2.12.0, lockfile-only, composer audit
+  clean), then V-3 design commit `d6fb237`;
+  presentation/interaction only; local only, no merge/push/dev sync. Evidence:
+  `C:\laragon\tmp\bakas-polish-v\`.
+- All-66 after set: `v3-after\screenshots\` (66 PNGs, same names/folders as Kirby's
+  set) captured from a fresh synthetic fixture on `bakas_test`; the repo
+  `screenshots\` folder and `screenshots.zip` were refreshed to this after set.
+  Hash diff vs Kirby's original set (`v3-diff-vs-kirby.txt`): **60 changed,
+  6 identical, 0 missing, 0 extra** — identical are the start page, forgot-password
+  and two-factor pages (V-3 form classes have no visual effect inside the narrow
+  auth card), the administrator dashboard, and both ledger-verification pages
+  (unchanged views). Spot-checked: formula editor (prefilled
+  "CS101 DEMO-CS-1A Grade Formula", component-type shown once, sticky weight bar,
+  Version history heading), account security (two-column label/field grid, checklist
+  in field column), create user (grid), public verify (BAKAS brand header).
+- Accessibility: axe-core 4.12.1 audited 14 changed pages at 1280x900 and 390x844
+  (**28 audit JSON files, all 0 violations / 0 incomplete**) in `v3-after\axe\`.
+- Tests: `DesignPolishV3Test` 6 (pre-fix 0 passed / 6 failed). Gate: build 0; full
+  suite **380 passed / 6318 assertions** exit 0 (baseline 374/6221; +6/+97);
+  composer audit 0 (clean after the approved commonmark bump); npm audit 0; pint
+  --test 0; RouteInventoryTest 4/1575; bakas_test restored 18/28/27 appender 0
+  (migrations 28); boundary Msg 229. P0-02/UAT/[OPEN] gates remain open.

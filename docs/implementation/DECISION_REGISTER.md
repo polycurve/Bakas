@@ -870,3 +870,33 @@ Nothing below is resolved by this document; implementation must keep gated items
       (actions never clipped; counts columns reachable by scrolling the table region);
       P0-02/UAT/[OPEN] remain open; league/commonmark advisory awaits an approved
       dependency patch.
+
+72. **[IN PROGRESS 2026-12-28] Design Polish V-Series Batch V-3 Forms, Spacing,
+    Consistency Sweep (+ approved commonmark patch) (branch `design/polish-v` from
+    `71caf32`).** Local only; no merge/push/dev sync; presentation/interaction only
+    (no route/schema/procedure/auth/scope/masking/audit changes). Separate dependency
+    commit `29eecab`: league/commonmark 2.11.2 -> 2.12.0 lockfile-only (composer.json
+    unchanged; laravel/framework v13.49.0 requires ^2.8.1; exact diff is one package
+    version/reference/branch-alias in composer.lock) resolving PKSA-xfng-ksst-nh51;
+    composer audit exits 0. Design commit `d41be9c` is V-2; V-3 code commit `d6fb237`:
+    .form-narrow caps single-column forms at 640px and .form-grid gives account
+    security, issue-slip, create-user and admin-update forms a two-column label/field
+    grid at >=900px (strength blocks/notes stay in the field column); formula editor
+    prefills a subject+section name suggestion, shows Component type once (page
+    guidance, not per card), adds a spaced Version history heading and a sticky
+    total-weight bar; .page-head (title + subtitle + optional primary action) on key
+    list pages and .empty-state cards replacing bare No... paragraphs; public
+    slip-verify page gains the BAKAS brand header; slip PDF footer prints the human
+    Philippine-Time issuance date (render-time only). Tests: `DesignPolishV3Test` 6
+    tests / 97 assertions written first (pre-fix 0 passed / 6 failed). Gate: build
+    exit 0; full suite 380 passed / 6318 assertions exit 0 (baseline 374/6221;
+    +6/+97); composer audit exit 0 (clean after the approved bump); npm audit 0;
+    pint --test 0; RouteInventoryTest 4/1575; bakas_test restored 18/28/27 appender
+    0 (migrations 28); boundary Msg 229. Evidence: all-66 after set in
+    `v3-after\screenshots\` (repo `screenshots\` + `screenshots.zip` refreshed to it),
+    hash-diff vs Kirby's set 60 changed / 6 identical / 0 missing / 0 extra
+    (`v3-diff-vs-kirby.txt`); 28 axe JSONs all 0 violations / 0 incomplete (14 pages
+    x 1280/390). Merge-readiness reported for design/polish-v (V-1+V-2+V-3 +
+    commonmark) with no merge/push/sync performed.
+    - Deferred: P0-02/UAT/[OPEN] remain open; no dev bakas sync (no schema change in
+      the V-Series, so sync remains migrations/provisioning-only when approved).
