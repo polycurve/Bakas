@@ -12,7 +12,13 @@
     </p>
 
     @if ($requests->isEmpty())
-        <p>No approved requests are awaiting application.</p>
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="file-check-2" :size="24" /></span>
+            <div>
+                <p class="empty-title">No approved requests are awaiting application.</p>
+                <p class="note">Fully approved corrections will appear here for Registrar application.</p>
+            </div>
+        </div>
     @else
         @include('partials.timezone-note')
         <div class="table-wrap">

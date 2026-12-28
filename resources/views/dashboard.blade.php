@@ -11,7 +11,12 @@
         @include('dashboard.'.$summary['widget'], ['data' => $summary['data']])
     @else
         <section class="panel">
-            <p>No dashboard summary is configured for this role.</p>
+            <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="inbox" :size="24" /></span>
+            <div>
+                <p class="empty-title">No dashboard summary is configured for this role.</p>
+            </div>
+        </div>
         </section>
     @endif
 @endsection

@@ -8,6 +8,14 @@
 </head>
 <body class="page-verify">
     <main class="card">
+        <div class="verify-brand">
+            <span class="brand-mark" aria-hidden="true"><x-icon name="shield-check" :size="24" /></span>
+            <span class="verify-brand-text">
+                <span class="verify-brand-name">BAKAS</span>
+                <span class="verify-brand-sub">Tamper-evident grade management and verification</span>
+            </span>
+        </div>
+
         <h1>Grade slip verification</h1>
 
         @php

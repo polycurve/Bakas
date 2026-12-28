@@ -12,7 +12,12 @@
         <h2 id="section-deadlines-heading">Section deadlines</h2>
 
         @if ($sections->isEmpty())
-            <p>No sections in scope.</p>
+            <div class="empty-state">
+                <span class="empty-icon" aria-hidden="true"><x-icon name="calendar-clock" :size="24" /></span>
+                <div>
+                    <p class="empty-title">No sections in scope.</p>
+                </div>
+            </div>
         @else
             @include('partials.timezone-note')
             <div class="table-wrap">
@@ -71,7 +76,12 @@
         </p>
 
         @if ($incEntries->isEmpty())
-            <p>No INC entries in scope.</p>
+            <div class="empty-state">
+                <span class="empty-icon" aria-hidden="true"><x-icon name="file-text" :size="24" /></span>
+                <div>
+                    <p class="empty-title">No INC entries in scope.</p>
+                </div>
+            </div>
         @else
             <div class="table-wrap">
             <table>

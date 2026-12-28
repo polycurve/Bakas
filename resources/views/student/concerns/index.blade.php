@@ -3,13 +3,24 @@
 @section('title', 'My grade concerns')
 
 @section('content')
-    <h1>My grade concerns</h1>
+    <div class="page-head">
+        <div>
+            <h1>My grade concerns</h1>
+            <p class="page-subtitle">Ask about a grade in one of your sections — responses never change grades directly.</p>
+        </div>
+    </div>
 
     <section class="panel" aria-labelledby="open-concern-heading">
         <h2 id="open-concern-heading">Open a concern</h2>
 
         @if ($enrollments->isEmpty())
-            <p>You have no enrollments.</p>
+            <div class="empty-state">
+                <span class="empty-icon" aria-hidden="true"><x-icon name="graduation-cap" :size="24" /></span>
+                <div>
+                    <p class="empty-title">You have no enrollments.</p>
+                    <p class="note">Concerns can be opened for your enrolled sections once you enroll.</p>
+                </div>
+            </div>
         @else
             <div class="table-wrap">
             <table>
@@ -62,7 +73,13 @@
         <h2 id="my-concerns-heading">My concerns</h2>
 
         @if ($tickets->isEmpty())
-            <p>No concerns opened.</p>
+            <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="message-square" :size="24" /></span>
+            <div>
+                <p class="empty-title">No concerns opened.</p>
+                <p class="note">Open a concern above when a grade needs clarification.</p>
+            </div>
+        </div>
         @else
             @include('partials.timezone-note')
             <div class="table-wrap">

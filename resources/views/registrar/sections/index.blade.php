@@ -3,9 +3,14 @@
 @section('title', 'Class sections · BAKAS')
 
 @section('content')
-    <h1>Class sections</h1>
+    <div class="page-head">
+        <div>
+            <h1>Class sections</h1>
+            <p class="page-subtitle">Sections assign an instructor, Program Head and College Dean to a class.</p>
+        </div>
+    </div>
 
-    <form method="POST" action="{{ route('registrar.sections.store') }}">
+    <form method="POST" action="{{ route('registrar.sections.store') }}" class="form-narrow">
         @csrf
 
         <label for="term_id">Term</label>

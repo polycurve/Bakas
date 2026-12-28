@@ -3,10 +3,21 @@
 @section('title', 'My sections · BAKAS')
 
 @section('content')
-    <h1>My sections</h1>
+    <div class="page-head">
+        <div>
+            <h1>My sections</h1>
+            <p class="page-subtitle">Sections assigned to you, with submission deadlines and grading entry points.</p>
+        </div>
+    </div>
 
     @if ($sections->isEmpty())
-        <p>No sections are assigned to you.</p>
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="graduation-cap" :size="24" /></span>
+            <div>
+                <p class="empty-title">No sections are assigned to you.</p>
+                <p class="note">When the Registrar assigns you a section, it will appear here with its gradebook and formula tools.</p>
+            </div>
+        </div>
     @else
         @include('partials.timezone-note')
         <div class="table-wrap">

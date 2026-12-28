@@ -39,7 +39,7 @@
     <section class="panel" aria-labelledby="update-account-heading">
         <h2 id="update-account-heading">Update account</h2>
 
-        <form method="POST" action="{{ route('admin.users.update', $user) }}">
+        <form method="POST" action="{{ route('admin.users.update', $user) }}" class="form-grid">
             @csrf
             @method('PATCH')
 

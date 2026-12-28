@@ -828,6 +828,31 @@ button.toggle-button:hover, button[type="button"]:hover {
 .page-app .col-title { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page-app .col-date { max-width: 205px; }
 .page-app .col-date .date-relative { display: block; }
+
+/* Forms, page heads, empty states, formula weight bar (Design Polish V-3) */
+.form-narrow { max-width: 640px; }
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-4); margin: 0 0 var(--space-4) 0; }
+.page-head > div:first-child { min-width: 0; }
+.page-head h1 { margin: 0; }
+.page-subtitle { margin: 6px 0 0 0; color: var(--muted-700); font-size: var(--text-sm); line-height: 1.5; max-width: 62ch; }
+.page-head-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.page-head-actions .btn-primary, .page-head-actions a.btn-primary { margin-top: 0; }
+@media (min-width: 900px) {
+    .form-grid { display: grid; grid-template-columns: minmax(150px, 190px) 1fr; column-gap: var(--space-4); align-items: start; max-width: 760px; }
+    .form-grid > label { grid-column: 1; margin-top: 0; align-self: center; }
+    .form-grid > input, .form-grid > select, .form-grid > textarea, .form-grid > .password-field { grid-column: 2; min-width: 0; }
+    .form-grid > .note, .form-grid > .password-strength, .form-grid > p { grid-column: 2; }
+    .form-grid > button[type="submit"] { grid-column: 1 / -1; justify-self: start; }
+}
+.formula-weight-bar { position: sticky; bottom: 8px; z-index: 3; margin-top: var(--space-4); padding: 10px 14px; border: 1px solid var(--brand-100); border-radius: var(--radius-md); background: var(--brand-50); box-shadow: var(--shadow-sm); font-weight: 600; color: var(--brand-800); }
+.formula-weight-bar[data-valid="true"] { border-color: var(--brand-700); background: var(--status-bg); }
+.formula-weight-bar[data-valid="false"] { border-color: var(--danger-700); background: var(--error-bg); color: var(--danger-700); }
+.formula-history-heading { margin-top: var(--space-8); }
+.page-verify .verify-brand { display: flex; align-items: center; gap: 12px; margin: 0 0 var(--space-5, 20px) 0; }
+.page-verify .verify-brand .brand-mark { width: 40px; height: 40px; border-radius: 10px; background: var(--brand-700); display: inline-flex; align-items: center; justify-content: center; flex: none; color: #ffffff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.page-verify .verify-brand-text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.page-verify .verify-brand-name { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; letter-spacing: 0.02em; color: var(--brand-900); }
+.page-verify .verify-brand-sub { font-size: var(--text-xs); color: var(--muted-700); }
 .page-app .table-wrap { overflow-x: auto; }
 .page-app .table-wrap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .page-app .row-menu { position: relative; display: inline-block; }

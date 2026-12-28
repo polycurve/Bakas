@@ -5,7 +5,7 @@
 @section('content')
     <h1>Change your temporary password</h1>
 
-    <form method="POST" action="{{ route('security.first-login-password.update') }}" data-loading-message="Changing your password — please wait.">
+    <form method="POST" action="{{ route('security.first-login-password.update') }}" class="form-narrow" data-loading-message="Changing your password — please wait.">
         @csrf
 
         <label for="password">New password</label>

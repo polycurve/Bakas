@@ -3,10 +3,22 @@
 @section('title', 'My grades')
 
 @section('content')
-    <h1>My grades</h1>
+    <div class="page-head">
+        <div>
+            <h1>My grades</h1>
+            <p class="page-subtitle">Submitted or final grades for your enrollments only — drafts and other students are never shown.</p>
+        </div>
+    </div>
 
     @if ($entries->isEmpty())
-        <p>No grade records yet.</p>
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="graduation-cap" :size="24" /></span>
+            <div>
+                <p class="empty-title">No grade records yet.</p>
+                <p class="note">Submitted grades will appear here once your instructor completes submission.</p>
+                <p><a class="btn-secondary" href="{{ route('dashboard') }}">Back to dashboard</a></p>
+            </div>
+        </div>
     @else
         <div class="table-wrap">
         <table>

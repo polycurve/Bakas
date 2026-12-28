@@ -10,7 +10,13 @@
     </p>
 
     @if ($events->isEmpty())
-        <p>No security events recorded.</p>
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="activity" :size="24" /></span>
+            <div>
+                <p class="empty-title">No security events recorded.</p>
+                <p class="note">Authentication and account activity will appear here once recorded.</p>
+            </div>
+        </div>
     @else
         @include('partials.timezone-note')
         <div class="table-wrap">

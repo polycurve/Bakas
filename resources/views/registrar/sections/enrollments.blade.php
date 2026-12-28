@@ -11,7 +11,7 @@
         <p>Instructor: {{ $section->instructor_name }}</p>
     @endif
 
-    <form method="POST" action="{{ route('registrar.sections.enrollments.store', $section->section_id) }}" data-loading-message="Adding the student to the roster — please wait.">
+    <form method="POST" action="{{ route('registrar.sections.enrollments.store', $section->section_id) }}" class="form-narrow" data-loading-message="Adding the student to the roster — please wait.">
         @csrf
 
         <label for="student_user_id">Student</label>

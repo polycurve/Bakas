@@ -10,7 +10,7 @@
     <section class="panel" aria-labelledby="change-password-heading">
         <h2 id="change-password-heading">Change password</h2>
 
-        <form method="POST" action="{{ route('profile.security.password.update') }}" data-loading-message="Updating your password — please wait.">
+        <form method="POST" action="{{ route('profile.security.password.update') }}" class="form-grid" data-loading-message="Updating your password — please wait.">
             @csrf
             @method('PATCH')
 
@@ -35,7 +35,7 @@
             @include('partials.recovery-codes', ['codes' => session('recovery_codes')])
         @endif
 
-        <form method="POST" action="{{ route('profile.security.recovery-codes.rotate') }}" data-confirm="Rotate recovery codes? All existing recovery codes will stop working immediately." data-confirm-record="Recovery codes for {{ $user->email }}" data-loading-message="Rotating your recovery codes — please wait.">
+        <form method="POST" action="{{ route('profile.security.recovery-codes.rotate') }}" class="form-grid" data-confirm="Rotate recovery codes? All existing recovery codes will stop working immediately." data-confirm-record="Recovery codes for {{ $user->email }}" data-loading-message="Rotating your recovery codes — please wait.">
             @csrf
 
             <label for="recovery_current_password">Current password</label>
@@ -53,7 +53,7 @@
             @if ($user->two_factor_confirmed_at)
                 <p>TOTP is enabled.</p>
 
-                <form method="POST" action="{{ route('profile.security.totp.destroy') }}" data-confirm="Disable two-factor authentication for this account?" data-confirm-record="TOTP for {{ $user->email }}" data-loading-message="Disabling two-factor authentication — please wait.">
+                <form method="POST" action="{{ route('profile.security.totp.destroy') }}" class="form-grid" data-confirm="Disable two-factor authentication for this account?" data-confirm-record="TOTP for {{ $user->email }}" data-loading-message="Disabling two-factor authentication — please wait.">
                     @csrf
                     @method('DELETE')
 
@@ -81,7 +81,7 @@
                     </p>
                 </div>
 
-                <form method="POST" action="{{ route('profile.security.totp.confirm') }}" data-loading-message="Confirming your authenticator code — please wait.">
+                <form method="POST" action="{{ route('profile.security.totp.confirm') }}" class="form-grid" data-loading-message="Confirming your authenticator code — please wait.">
                     @csrf
 
                     <label for="totp_code">Authentication code</label>
@@ -90,7 +90,7 @@
                     <button type="submit" data-loading-label="Confirming code…">Confirm TOTP</button>
                 </form>
             @else
-                <form method="POST" action="{{ route('profile.security.totp.enrollment') }}" data-loading-message="Preparing your TOTP setup — please wait.">
+                <form method="POST" action="{{ route('profile.security.totp.enrollment') }}" class="form-narrow" data-loading-message="Preparing your TOTP setup — please wait.">
                     @csrf
 
                     <button type="submit" data-loading-label="Starting TOTP setup…">Enable TOTP</button>
@@ -110,7 +110,13 @@
             <h2 id="passkeys-heading">Passkeys</h2>
 
             @if ($passkeys->isEmpty())
-                <p>No passkeys registered.</p>
+                <div class="empty-state">
+                    <span class="empty-icon" aria-hidden="true"><x-icon name="key-round" :size="24" /></span>
+                    <div>
+                        <p class="empty-title">No passkeys registered.</p>
+                        <p class="note">Add one below to use passkey step-up for protected actions.</p>
+                    </div>
+                </div>
             @else
                 @include('partials.timezone-note')
                 <div class="table-wrap">
@@ -142,7 +148,7 @@
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('profile.security.passkeys.store') }}"
+            <form method="POST" action="{{ route('profile.security.passkeys.store') }}" class="form-grid"
                   data-passkey-register
                   data-options-url="{{ route('profile.security.passkeys.options') }}"
                   data-loading-message="Adding your passkey — complete the browser prompt.">

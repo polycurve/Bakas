@@ -5,10 +5,6 @@
     @foreach ($components as $i => $component)
         <fieldset class="formula-row" data-component-row>
             <legend>Component {{ $i + 1 }}</legend>
-            <div class="formula-row-head">
-                <span class="component-type" data-component-type>Component type: Weighted component</span>
-            </div>
-
             <div class="formula-row-grid">
                 <div>
                     <label for="{{ $idPrefix }}_comp_code_{{ $i }}">Code</label>
@@ -45,7 +41,7 @@
     <button type="button" data-add-component><x-icon name="plus" :size="16" />Add component</button>
 </div>
 
-<p role="status" data-weight-total aria-live="polite">Total weight: —</p>
+<p role="status" class="formula-weight-bar" data-weight-total aria-live="polite">Total weight: —</p>
 
 <details class="formula-json-preview" data-formula-json-details>
     <summary><x-icon name="file-text" :size="16" />Advanced: read-only definition JSON</summary>

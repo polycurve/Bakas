@@ -45,7 +45,7 @@
 
     <p><a href="{{ $otpauthUri }}">Open in authenticator app</a></p>
 
-    <form method="POST" action="{{ route('security.first-factor-enrollment.confirm') }}" data-loading-message="Confirming your authenticator code — please wait.">
+    <form method="POST" action="{{ route('security.first-factor-enrollment.confirm') }}" class="form-narrow" data-loading-message="Confirming your authenticator code — please wait.">
         @csrf
 
         <label for="code">Authentication code</label>

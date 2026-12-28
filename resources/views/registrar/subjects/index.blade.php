@@ -3,9 +3,14 @@
 @section('title', 'Subjects — BAKAS')
 
 @section('content')
-    <h1>Subject catalog</h1>
+    <div class="page-head">
+        <div>
+            <h1>Subject catalog</h1>
+            <p class="page-subtitle">Subjects are the catalog instructors grade against.</p>
+        </div>
+    </div>
 
-    <form method="POST" action="{{ route('registrar.subjects.store') }}" data-loading-message="Adding the subject — please wait.">
+    <form method="POST" action="{{ route('registrar.subjects.store') }}" class="form-narrow" data-loading-message="Adding the subject — please wait.">
         @csrf
 
         <label for="department_id">Department</label>

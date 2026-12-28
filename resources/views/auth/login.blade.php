@@ -5,7 +5,7 @@
 @section('content')
     <h1>Sign in to BAKAS</h1>
 
-    <form method="POST" action="{{ route('login.store') }}" data-loading-message="Signing you in securely — please wait.">
+    <form method="POST" action="{{ route('login.store') }}" class="form-narrow" data-loading-message="Signing you in securely — please wait.">
         @csrf
 
         <label for="email">Email address</label>

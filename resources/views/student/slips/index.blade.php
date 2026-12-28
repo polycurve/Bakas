@@ -3,14 +3,25 @@
 @section('title', 'My grade slips')
 
 @section('content')
-    <h1>My grade slips</h1>
+    <div class="page-head">
+        <div>
+            <h1>My grade slips</h1>
+            <p class="page-subtitle">Signed grade slips issued to you per term — download the PDF to verify it anywhere.</p>
+        </div>
+    </div>
 
     @if (session('slip_verification_url'))
         <p role="status">Verification link (shown once): <code>{{ session('slip_verification_url') }}</code></p>
     @endif
 
     @if ($slips->isEmpty())
-        <p>No grade slips issued yet.</p>
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="receipt-text" :size="24" /></span>
+            <div>
+                <p class="empty-title">No grade slips issued yet.</p>
+                <p class="note">The Registrar issues signed grade slips for a term.</p>
+            </div>
+        </div>
     @else
         @include('partials.timezone-note')
         <div class="table-wrap">

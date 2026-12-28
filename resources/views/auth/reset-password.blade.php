@@ -5,7 +5,7 @@
 @section('content')
     <h1>Set a new password</h1>
 
-    <form method="POST" action="{{ route('password.update') }}" data-loading-message="Saving your new password — please wait.">
+    <form method="POST" action="{{ route('password.update') }}" class="form-narrow" data-loading-message="Saving your new password — please wait.">
         @csrf
 
         <input type="hidden" name="token" value="{{ old('token', request('token')) }}">

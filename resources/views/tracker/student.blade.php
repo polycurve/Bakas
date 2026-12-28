@@ -12,7 +12,13 @@
         <h2 id="my-deadlines-heading">My section deadlines</h2>
 
         @if ($ownSections->isEmpty())
-            <p>You are not enrolled in any sections.</p>
+            <div class="empty-state">
+                <span class="empty-icon" aria-hidden="true"><x-icon name="calendar-clock" :size="24" /></span>
+                <div>
+                    <p class="empty-title">You are not enrolled in any sections.</p>
+                    <p class="note">Deadlines for your sections will appear here once you enroll.</p>
+                </div>
+            </div>
         @else
             @include('partials.timezone-note')
             <div class="table-wrap">
@@ -55,7 +61,12 @@
         <h2 id="my-inc-heading">My INC / DR marks</h2>
 
         @if ($ownIncomplete->isEmpty())
-            <p>You have no INC or DR marks.</p>
+            <div class="empty-state">
+                <span class="empty-icon" aria-hidden="true"><x-icon name="file-text" :size="24" /></span>
+                <div>
+                    <p class="empty-title">You have no INC or DR marks.</p>
+                </div>
+            </div>
         @else
             <div class="table-wrap">
             <table>

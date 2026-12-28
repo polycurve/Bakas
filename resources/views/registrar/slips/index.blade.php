@@ -3,7 +3,12 @@
 @section('title', 'Grade slips')
 
 @section('content')
-    <h1>Grade slips</h1>
+    <div class="page-head">
+        <div>
+            <h1>Grade slips</h1>
+            <p class="page-subtitle">Issue signed term slips, download PDFs, and revoke slips that should no longer verify.</p>
+        </div>
+    </div>
 
     <section class="panel" aria-labelledby="issue-slip-heading">
         <h2 id="issue-slip-heading">Issue a grade slip</h2>
@@ -14,7 +19,7 @@
             student's previous valid slip for the term.
         </p>
 
-        <form method="POST" action="{{ route('registrar.slips.store') }}" target="_blank" data-loading-download data-loading-message="Issuing the grade slip and preparing the PDF — please wait.">
+        <form method="POST" action="{{ route('registrar.slips.store') }}" target="_blank" class="form-grid" data-loading-download data-loading-message="Issuing the grade slip and preparing the PDF — please wait.">
             @csrf
 
             <label for="issue_student_user_id">Student</label>
@@ -42,7 +47,13 @@
     </section>
 
     @if ($slips->isEmpty())
-        <p>No grade slips issued yet.</p>
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="scroll-text" :size="24" /></span>
+            <div>
+                <p class="empty-title">No grade slips issued yet.</p>
+                <p class="note">Issue a signed slip for a student and term above.</p>
+            </div>
+        </div>
     @else
         @include('partials.table-tools')
         @include('partials.timezone-note')

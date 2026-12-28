@@ -17,7 +17,7 @@
 
     @include('partials.recovery-codes', ['codes' => $codes])
 
-    <form method="POST" action="{{ route('security.first-factor-enrollment.acknowledge') }}" data-loading-message="Finishing two-factor setup — please wait.">
+    <form method="POST" action="{{ route('security.first-factor-enrollment.acknowledge') }}" class="form-narrow" data-loading-message="Finishing two-factor setup — please wait.">
         @csrf
 
         <button type="submit" data-loading-label="Continuing…">I have saved my recovery codes</button>

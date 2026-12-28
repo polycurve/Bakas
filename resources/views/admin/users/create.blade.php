@@ -3,9 +3,14 @@
 @section('title', 'Create user account · BAKAS')
 
 @section('content')
-    <h1>Create user account</h1>
+    <div class="page-head">
+        <div>
+            <h1>Create user account</h1>
+            <p class="page-subtitle">The new user signs in with a one-time temporary password and sets their own at first sign-in.</p>
+        </div>
+    </div>
 
-    <form method="POST" action="{{ route('admin.users.store') }}" data-loading-message="Creating the user account — please wait.">
+    <form method="POST" action="{{ route('admin.users.store') }}" class="form-grid" data-loading-message="Creating the user account — please wait.">
         @csrf
 
         <label for="email">Email address</label>

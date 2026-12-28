@@ -12,7 +12,13 @@
 
     @if ($activeFormula === null)
         <section class="panel">
-            <p>No active formula version exists for this section. Create a formula before submitting grades.</p>
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="list-checks" :size="24" /></span>
+            <div>
+                <p class="empty-title">No active formula version exists for this section.</p>
+                <p class="note">Create a formula before submitting grades.</p>
+            </div>
+        </div>
         </section>
     @else
         <section class="panel" aria-labelledby="roster-summary-heading">
@@ -49,7 +55,12 @@
             </ul>
 
             @if ($roster->isEmpty())
-                <p>No enrolled students in this section.</p>
+                <div class="empty-state">
+                    <span class="empty-icon" aria-hidden="true"><x-icon name="users" :size="24" /></span>
+                    <div>
+                        <p class="empty-title">No enrolled students in this section.</p>
+                    </div>
+                </div>
             @else
                 <table>
                     <thead>

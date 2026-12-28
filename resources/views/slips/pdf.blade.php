@@ -82,6 +82,6 @@
 
     {!! $qrImg !!}
 
-    <p class="footer">Slip number: {{ $slipNumberLabel ?? 'SLIP #pending' }} &middot; Status: {{ $slipStatus ?? 'VALID' }} &middot; Version {{ $slipData['version_no'] }} &middot; Issued {{ $slipData['issued_at_utc'] }} UTC &middot; Snapshot {{ $snapshotHashShort }}</p>
+    <p class="footer">Slip number: {{ $slipNumberLabel ?? 'SLIP #pending' }} &middot; Status: {{ $slipStatus ?? 'VALID' }} &middot; Version {{ $slipData['version_no'] }} &middot; Issued {{ \App\Support\Ui\HumanDate::format($slipData['issued_at_utc']) }} (Philippine Time, UTC+8) &middot; Snapshot {{ $snapshotHashShort }}</p>
 </body>
 </html>

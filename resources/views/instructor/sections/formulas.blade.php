@@ -36,7 +36,7 @@
             @csrf
 
             <label for="formula_name">Formula name</label>
-            <input id="formula_name" name="formula_name" type="text" required maxlength="120" value="{{ old('formula_name') }}" @if ($errors->has('formula_name')) aria-invalid="true" aria-describedby="form-errors" @endif>
+            <input id="formula_name" name="formula_name" type="text" required maxlength="120" value="{{ old('formula_name', $section->subject_code.' '.$section->section_code.' Grade Formula') }}" @if ($errors->has('formula_name')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
             @include('instructor.sections.partials.formula-components', [
                 'components' => $createComponents,
@@ -54,8 +54,16 @@
         </form>
     @endif
 
+    <h2 class="formula-history-heading">Version history</h2>
+
     @if (isset($versions) && $versions->isEmpty())
-        <p>No formula versions yet.</p>
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="list-checks" :size="24" /></span>
+            <div>
+                <p class="empty-title">No formula versions yet.</p>
+                <p class="note">Create the first version above — weights must total exactly 100.00%.</p>
+            </div>
+        </div>
     @endif
 
     @if (isset($versions))

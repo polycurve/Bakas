@@ -5,7 +5,7 @@
 @section('content')
     <h1>Reset your password</h1>
 
-    <form method="POST" action="{{ route('password.email') }}" data-loading-message="Sending the reset link if the address matches — please wait.">
+    <form method="POST" action="{{ route('password.email') }}" class="form-narrow" data-loading-message="Sending the reset link if the address matches — please wait.">
         @csrf
 
         <label for="email">Email address</label>

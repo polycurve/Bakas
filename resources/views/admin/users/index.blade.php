@@ -3,9 +3,15 @@
 @section('title', 'User accounts · BAKAS')
 
 @section('content')
-    <h1>User accounts</h1>
-
-    <p><a href="{{ route('admin.users.create') }}">Create account</a></p>
+    <div class="page-head">
+        <div>
+            <h1>User accounts</h1>
+            <p class="page-subtitle">Sign-in accounts only — no grade data is shown here.</p>
+        </div>
+        <div class="page-head-actions">
+            <a class="btn-primary" href="{{ route('admin.users.create') }}"><x-icon name="user-plus" :size="16" />Create account</a>
+        </div>
+    </div>
 
     <form method="GET" action="{{ route('admin.users.index') }}" data-loading-message="Searching user accounts — please wait.">
         <label for="q">Search accounts</label>
@@ -14,7 +20,13 @@
     </form>
 
     @if ($users->isEmpty())
-        <p>No accounts found.</p>
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="users" :size="24" /></span>
+            <div>
+                <p class="empty-title">No accounts found.</p>
+                <p class="note">Try a different search, or create a new account.</p>
+            </div>
+        </div>
     @else
         @include('partials.table-tools')
         <div class="table-wrap">

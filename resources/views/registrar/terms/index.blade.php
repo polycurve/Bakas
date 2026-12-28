@@ -3,9 +3,14 @@
 @section('title', 'Terms — BAKAS')
 
 @section('content')
-    <h1>Academic terms</h1>
+    <div class="page-head">
+        <div>
+            <h1>Academic terms</h1>
+            <p class="page-subtitle">Terms define the academic calendar that sections run in.</p>
+        </div>
+    </div>
 
-    <form method="POST" action="{{ route('registrar.terms.store') }}" data-loading-message="Adding the term — please wait.">
+    <form method="POST" action="{{ route('registrar.terms.store') }}" class="form-narrow" data-loading-message="Adding the term — please wait.">
         @csrf
 
         <label for="term_code">Term code</label>

@@ -6,7 +6,13 @@
     <h1>Grade history — {{ $subjectCode }}</h1>
 
     @if ($events->isEmpty())
-        <p>No recorded history events for this grade entry.</p>
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><x-icon name="scroll-text" :size="24" /></span>
+            <div>
+                <p class="empty-title">No recorded history events for this grade entry.</p>
+                <p class="note">Ledger events for this grade will appear here in sequence order.</p>
+            </div>
+        </div>
     @else
         @include('partials.timezone-note')
         <div class="table-wrap">
