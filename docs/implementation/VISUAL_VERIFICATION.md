@@ -524,3 +524,23 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
   composer audit 0; npm audit 0; pint --test 0; RouteInventoryTest 4/1575;
   bakas_test restored 18/28/27 appender 0 (migrations 28); boundary Msg 229.
   P0-02/UAT/[OPEN] gates remain open.
+
+## Addendum 17 (2026-12-28) — Docs Truth + CI Badge + Autocomplete Assertions
+
+- Branch `fix/docs-truth-autocomplete` from `main` at `489cd79`; code commit
+  `a9a3597` (three `autocomplete` attribute fixes + `DocsTruthAutocompleteTest`),
+  then this docs commit; local only, no merge/push/dev sync. No screenshots or axe
+  this batch: the change is documentation plus invisible HTML attributes, verified
+  by rendered-output assertions instead (login/reset/first-login/profile/admin
+  pages) — no visual change to diff.
+- Autocomplete evidence (tests first, pre-fix 1 passed / 3 failed): login email
+  `username` + password `current-password` already correct; reset/forgot email
+  fields carried `username` (now `email`); admin-show email had no token (now
+  `email`); all new-password fields already `new-password`, all current-password
+  fields already `current-password`, all one-time-code fields already correct.
+- Gate: build 0; full suite **388 passed / 6438 assertions** exit 0 (baseline
+  384/6387; +4/+51; first run 387/388 on the known parallel Blade view-compile
+  rename flake, warm-cache rerun green, full suite then rerun clean); composer
+  audit 0; npm audit 0; pint --test 0; RouteInventoryTest 4/1575; bakas_test
+  restored 18/28/27 appender 0 (migrations 28); boundary Msg 229.
+  P0-02/UAT/[OPEN] gates remain open.

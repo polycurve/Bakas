@@ -925,3 +925,29 @@ Nothing below is resolved by this document; implementation must keep gated items
     0/0 in `C:\laragon\tmp\bakas-polish-v\auditfix-after\`. Merge-readiness reported
     for fix/v-audit-fixes; no merge/push/sync performed.
     - Deferred: P0-02/UAT/[OPEN] remain open.
+
+74. **[IN PROGRESS 2026-12-28] Docs Truth + CI Badge + Autocomplete Assertions
+    (branch `fix/docs-truth-autocomplete` from `main` at `489cd79`, checkpoint
+    `checkpoint/pre-docs-autocomplete`).** Local only; no merge/push/dev sync; docs +
+    one test file + three autocomplete attributes, no behavior changes. Code commit
+    `a9a3597`: forgot/reset email fields now `autocomplete="email"`, admin-show email
+    gains `autocomplete="email"`; sign-in/current-password, new-password, login/create
+    identifier (username) and one-time-code fields were already correct and are now
+    asserted per field by `DocsTruthAutocompleteTest` (4 tests / 51 assertions, pre-fix
+    1 passed / 3 failed pinpointing the three email fields above). Docs commit (this):
+    README gains the CI badge and current counts (388 tests / 6438 assertions — the
+    post-batch total, superseding the prompt's pre-batch 384/6387 baseline — plus
+    latest CI coverage 93.31% lines and the merged-state wording), SETUP_GUIDE and
+    HUMAN_TESTING_GUIDE counts updated, TRACEABILITY NFR-08 updated, DEPLOYMENT_CHECKLIST
+    header counts/migrations (28) and dev-sync migration list (adds 180300) corrected;
+    dated batch records (IMPLEMENTATION_STATUS/DECISION_REGISTER/TRACEABILITY addenda,
+    FINAL_HANDOVER Stage-10 snapshot, UAT_MATRIX Sprint-D pass line) intentionally
+    unchanged. Gate: build exit 0; full suite 388 passed / 6438 assertions exit 0
+    (baseline 384/6387; +4/+51; first run 387/388 on the known parallel Blade
+    view-compile rename flake in ConcurrencyTest, rerun green with warm view cache,
+    full suite then rerun clean); composer audit exit 0 (clean; no standing advisory
+    rule carried over and none was needed); npm audit 0; pint --test 0;
+    RouteInventoryTest 4/1575; bakas_test restored 18/28/27 appender 0 (migrations
+    28); boundary Msg 229. No screenshots/axe this batch (docs + invisible attributes
+    only; no visual change). Merge-readiness reported; no merge/push/sync performed.
+    - Deferred: P0-02/UAT/[OPEN] remain open.

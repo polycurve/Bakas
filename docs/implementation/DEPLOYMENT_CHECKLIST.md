@@ -1,9 +1,9 @@
 # BAKAS — Production Deployment Checklist & Backup/Restore Runbook
 
 Status: deployment **readiness** documentation (Batch E-3.4, 2026-12-26). No production
-deployment is performed by this document. Counts below are the E-series verified state:
-**348 tests / 5601 assertions**, 18 tables, 28 procedures, 27 EXECUTE grants,
-27 migrations. P0-02 passkey ceremony, human UAT/screen-reader sign-off, and `[OPEN]`
+deployment is performed by this document. Counts below are the current verified state:
+**388 tests / 6438 assertions**, 18 tables, 28 procedures, 27 EXECUTE grants,
+28 migrations. P0-02 passkey ceremony, human UAT/screen-reader sign-off, and `[OPEN]`
 SEAIT policy gates remain open and are **not** closed by deploying.
 
 ## 1. Host prerequisites
@@ -66,7 +66,8 @@ window — see above).
 
 Dev `bakas` sync plan (merge-time, **not performed in E-3**): apply migrations
 `2026_12_26_180000/180001` (E-1), `2026_12_26_180100` (E-2.2 ciphertext column),
-`2026_12_26_180200` (E-2.3 last-seen column + `usp_MarkNotificationsRead`) via the
+`2026_12_26_180200` (E-2.3 last-seen column + `usp_MarkNotificationsRead`),
+`2026_12_26_180300` (ledger envelope validation) via the
 migration login, then provisioning `02` + `03` (grant gate → 27), then verify
 18 tables / 28 procedures / ledger chain still valid.
 
