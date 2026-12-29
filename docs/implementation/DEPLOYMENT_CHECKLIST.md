@@ -2,7 +2,7 @@
 
 Status: deployment **readiness** documentation (Batch E-3.4, 2026-12-26). No production
 deployment is performed by this document. Counts below are the current verified state:
-**393 tests / 6474 assertions**, 18 tables, 28 procedures, 27 EXECUTE grants,
+**397 tests / 6514 assertions**, 18 tables, 28 procedures, 27 EXECUTE grants,
 28 migrations. P0-02 passkey ceremony, human UAT/screen-reader sign-off, and `[OPEN]`
 SEAIT policy gates remain open and are **not** closed by deploying.
 
@@ -12,7 +12,7 @@ SEAIT policy gates remain open and are **not** closed by deploying.
 |---|---|---|
 | SQL Server | 2022 (CI uses `mcr.microsoft.com/mssql/server:2022-latest`, Developer edition in CI only) | Production edition/licensing is the institution's decision. |
 | PHP | 8.4 CLI + web SAPI | Extensions: `sqlsrv`, `pdo_sqlsrv`, `mbstring`, `intl`. |
-| sqlsrv driver | **5.14.0 pinned** (`sqlsrv-5.14.0`, `pdo_sqlsrv-5.14.0`) | CI installs exactly 5.14.0 via `shivammathur/setup-php`. Local dev verified 2026-12-26: `phpversion('sqlsrv') = 5.14.0+21120` — **consistent with CI; no version discrepancy remains**. (An earlier 5.13.3-vs-5.14.0 note is superseded.) Keep local/CI/prod on 5.14.0 for reproducibility; upgrade deliberately in all three at once. |
+| sqlsrv driver | **5.13.3 pinned in CI** (`sqlsrv-5.13.3`, `pdo_sqlsrv-5.13.3`) | PECL does not publish `5.14.0` for Linux, so CI installs `5.13.3` via `shivammathur/setup-php` and asserts `phpversion("sqlsrv") === "5.13.3"` and `phpversion("pdo_sqlsrv") === "5.13.3"` (no silent fallback). Local Windows dev runs `5.14.0+21120`; keep Linux CI/prod on `5.13.3` until a newer release is published on PECL. |
 | ODBC | Microsoft ODBC Driver 18 (`msodbcsql18`) + `unixodbc-dev` on Linux | Required by sqlsrv. |
 | Node | 24 (build only) | `npm ci && npm run build` at deploy time. |
 | Scanner | Windows Defender `MpCmdRun.exe` **or** ClamAV wrapper | See §4 — `BAKAS_EVIDENCE_SCAN_COMMAND` **must** be set in production. |
@@ -136,5 +136,6 @@ not downgrade procedures/columns; the database restore is the rollback mechanism
 - P0-02 real passkey ceremony (needs HTTPS/secure context + human with authenticator).
 - Human UAT + manual screen-reader audit sign-off.
 - `[OPEN]` SEAIT policy decisions (see `DECISION_REGISTER.md`) — deploy must not invent them.
-- Coverage percentage: reported by CI pcov artifact from the merge run onward
-  (no threshold gate); see `.github/workflows/ci.yml`.
+- Coverage percentage: reported by CI pcov artifact and gated on 16 critical
+  modules by `scripts/coverage-gate.php` (floors at or below CI run 52479893912
+  actuals); see `.github/workflows/ci.yml`.

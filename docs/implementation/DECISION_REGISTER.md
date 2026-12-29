@@ -994,3 +994,68 @@ Nothing below is resolved by this document; implementation must keep gated items
     - Deferred: P0-02/UAT/[OPEN] remain open; institutional blockers (SEAIT gates,
     DPO/PIA, pen test, production hosting/ownership, UAT sign-off) explicitly out
     of scope; style-src 'unsafe-inline' remainder as above.
+
+76. **[2026-12-29] Production Strengthening S-2 — CI, Static Analysis, Secret Scan
+    & Coverage Gate (branch `fix/production-strengthening`, continuing after S-1
+    `5b3002c`).** Code/CI commit `627ea1e`, then this docs commit; no dev `bakas`
+    sync (no schema changes).
+    - **CI workflow (`.github/workflows/ci.yml`):** switched ODBC bootstrap to
+      `packages-microsoft-prod.deb` (removed manual gpg keyring + duplicate
+      `mssql-release.list`); pinned `sqlsrv-5.13.3` / `pdo_sqlsrv-5.13.3` (matching
+      PECL Linux; local Windows remains `5.14.0+21120`) with explicit
+      `phpversion("sqlsrv")` and `phpversion("pdo_sqlsrv")` assertion; enabled
+      `fetch-depth: 0` + pinned `gitleaks` v8.30.1 (SHA-256 verified via
+      `gitleaks_8.30.1_checksums.txt`, asset names verified against release JSON);
+      added PHPStan level 5 step and `scripts/coverage-gate.php coverage.xml` step.
+    - **Secret scan (`.gitleaks.toml`) — historical-hit report:** initial scan of
+      119 commits flagged 7 `generic-api-key` hits, all verified synthetic and
+      non-credential: 4 in `.github/workflows/ci.yml` lines 22, 27–29 (`0623c37`,
+      disposable CI container `BakasCiSynthetic*Passw0rd2026` passwords), 2 in
+      `tests/Feature/Security/PasswordPolicyTest.php` lines 76–77 (`4c41c29`,
+      denylist example fixture), and 1 in `tests/Unit/TotpCompatibilityTest.php`
+      line 47 (`b6e9d05`, RFC 6238 test vector). `.gitleaks.toml` uses
+      `[extend] useDefault = true` with `[[allowlists]]` scoped strictly to those
+      regex/paths. Negative control with a realistic planted `ghp_` token exited 1.
+      Final auto-loaded config scan: 119 commits, 0 leaks (exit 0).
+    - **PHPStan/Larastan (`phpstan/phpstan: 2.4`, `larastan/larastan: 3.16`,
+      level 5 over `app`):** triaged 95 raw findings down to 0 errors:
+      - Real bug fixed: `AdminUserController` lacked `use Throwable;`, so corrupt
+        TOTP ciphertext escaped as HTTP 500 instead of a validation error. Added
+        regression test
+        `test_corrupt_totp_secret_yields_validation_error_not_server_error`
+        (pre-fix `DecryptException` 500 proven).
+      - Added `@property` docblock matching `users` schema on `App\Models\User`.
+      - Simplified redundant `$evidenceFileName !== null` in
+        `GradeChangeRequestController`, dropped redundant `InvalidPasskeyException`
+        catch before `Throwable` in `PasskeyController`, removed unreachable
+        `$normalized === [] ? new stdClass` branch in `CanonicalJson`
+        (`array_is_list([])` returns earlier), and switched `HumanDate::relative()`
+        from `true` to `CarbonInterface::DIFF_ABSOLUTE`.
+      - `phpstan-baseline.neon` holds **1** documented upstream mismatch:
+        `Laravel\Passkeys\Contracts\PasskeyUser::passkeys()` declares non-covariant
+        `HasMany<Passkey, Model>` while Eloquent's `hasMany()` returns
+        `HasMany<Passkey, $this>`.
+    - **Coverage gate (`scripts/coverage-gate.php` + `CoverageGateTest`):**
+      16 critical modules floored at or below CI run 52479893912 actuals. Caught
+      and fixed Clover XML parsing (`$xml->xpath('/coverage/project//file/class')`
+      instead of `$xml->project->file`, because PHPUnit's Clover writer nests
+      namespaced `<file>` elements inside `<package>`). All 16 classes verified to
+      exist via `class_exists()`. Fixed `CoverageGateTest::runGate()` to use
+      cross-platform `proc_open()` instead of Windows-only `shell_exec`
+      `EXITCODE:%ERRORLEVEL%`, and fixed `CiConfigurationTest` to match
+      double-quoted `phpversion("sqlsrv")` / `phpversion("pdo_sqlsrv")`.
+    - **Docs:** updated current-state counts to 397/6514, CI `5.13.3` vs local
+      `5.14.0+21120` driver note, PHPStan/gitleaks/coverage-gate descriptions in
+      README/SETUP_GUIDE/HUMAN_TESTING_GUIDE/DEPLOYMENT_CHECKLIST/TRACEABILITY
+      NFR-08 + Addendum 20 + IMPLEMENTATION_STATUS (+ `DocsTruthAutocompleteTest`).
+    - **Gate:** `npm run build` exit 0; `pint --test` exit 0; `phpstan analyse`
+      exit 0 (0 errors, 1 baseline); `gitleaks` exit 0 (119 commits, 0 leaks);
+      `composer audit` exit 0; `npm audit` exit 0; full PHPUnit suite **397 passed
+      / 6514 assertions** exit 0 (baseline 393/6474; +4/+40); `RouteInventoryTest`
+      4/1575; `bakas_test` restored 18/28/27 appender 0 (migrations 28, users 0,
+      grade_ledger 0); boundary Msg 229 (`SELECT users` exit 0; `UPDATE
+      ledger_head`, `DELETE users`, `EXEC dbo.usp_AppendLedgerEvent` denied Msg
+      229 exit 1 as runtime login).
+    - **Deferred:** GitHub Actions run of the updated workflow awaits push/PR
+      approval; P0-02/UAT/[OPEN] and institutional blockers remain open/out of
+      scope.

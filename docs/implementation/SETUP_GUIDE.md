@@ -7,7 +7,7 @@ PowerShell unless noted. No command in this guide prints or stores secrets in th
 
 | Component | Verified version |
 |---|---|
-| PHP | 8.4.29 with `sqlsrv` + `pdo_sqlsrv` 5.14.0 (Microsoft Drivers for PHP for SQL Server) |
+| PHP | 8.4.29 with `sqlsrv` + `pdo_sqlsrv` (`5.14.0+21120` verified locally on Windows; CI pins `5.13.3` because PECL Linux does not publish `5.14.0`) |
 | SQL Server | 2025 Developer (17.0.1000.7), Mixed Mode auth, TCP 1433 |
 | ODBC | Microsoft ODBC Driver 18 for SQL Server (18.7.1.1) |
 | Composer / Node | Composer 2.x; Node 24/npm 11 for the Vite asset build (`npm ci; npm run build`; hand-written CSS, no Tailwind at runtime) |
@@ -152,7 +152,7 @@ password change.
 
 ```powershell
 npm run build                       # Vite assets are required for the full suite (asset tests)
-php artisan test --compact          # 393 tests / 6474 assertions on bakas_test
+php artisan test --compact          # 397 tests / 6514 assertions on bakas_test
 vendor\bin\pint --dirty --format agent
 composer audit
 npm audit
@@ -164,9 +164,11 @@ and re-run provisioning `02` + gate `03` before using the test DB again for boun
 `scripts/ci.ps1` automates these steps, fails when `sqlcmd` is missing (discovered through
 `SQLCMD_PATH`, `PATH`, or the ODBC Client SDK folders), and runs the browser smoke unless
 `-SkipBrowserSmoke` is passed. A GitHub Actions workflow (`.github/workflows/ci.yml`) runs the
-same gates against a SQL Server 2022 Linux service container; coverage source configuration
-lives in `phpunit.xml` (`<coverage includeUncoveredFiles="true"/>`) with no threshold gate —
-a coverage number requires Xdebug or PCOV, which this local PHP build does not include.
+same gates against a SQL Server 2022 Linux service container, plus a pinned gitleaks
+full-history secret scan (`.gitleaks.toml`), PHPStan level 5 (`phpstan.neon`), and a
+per-module line-coverage gate (`scripts/coverage-gate.php` over `coverage.xml`);
+coverage source configuration lives in `phpunit.xml` (`<coverage includeUncoveredFiles="true"/>`).
+A local coverage number requires Xdebug or PCOV, which this local PHP build does not include.
 
 Synthetic demo data (guarded to `bakas_test` or `BAKAS_DEMO_SEED_ALLOWED_DATABASES`; refuses
 production-like environments): see `docs/implementation/DEMO_RUNBOOK.md`

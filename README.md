@@ -155,9 +155,8 @@ seeder and walkthrough in [docs/implementation/DEMO_RUNBOOK.md](docs/implementat
 BAKAS is a **working prototype using synthetic data only**. The full grade lifecycle —
 structure, gradebook, attested submission, corrections, student portal, slips with public
 verification, ledger verification, audit views, evidence quarantine/scan handling, and the
-notification center — is implemented on `main` (E-Series and V-Series merged) and covered by an automated test suite (`php artisan test --compact`: 393 tests / 6474 assertions, SQL Server;
-18 tables, 28 procedures, 27 application grants). CI additionally reports PHP coverage via
-pcov (text + artifact, no threshold gate); latest CI run: 93.31% lines (4410/4726).
+notification center — is implemented on `main` (E-Series and V-Series merged) and covered by an automated test suite (`php artisan test --compact`: 397 tests / 6514 assertions, SQL Server;
+18 tables, 28 procedures, 27 application grants). CI runs gitleaks full-history secret scanning, PHPStan level 5 (`phpstan.neon`), Pint, dependency audits, and PHP coverage via pcov gated on critical modules (`scripts/coverage-gate.php`); latest CI run: 93.31% lines (4410/4726).
 It is **not production-ready or certified**: several institutional policy decisions remain
 open (for example grade-rounding confirmation, incomplete-mark rules, and approval for public
 slip disclosure), and human testing with a real authenticator and screen reader is still
