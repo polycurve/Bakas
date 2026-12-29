@@ -29,14 +29,25 @@ jobs:
       BAKAS_MIGRATION_PASSWORD: 'BakasCiSyntheticMigPassw0rd2026'
 
     steps:
-      - name: Checkout
+      - name: Checkout (full history for secret scan)
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Secret scan (gitleaks over full history)
+        run: |
+          curl -fsSLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          curl -fsSLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_checksums.txt
+          sha256sum -c gitleaks_8.30.1_checksums.txt --ignore-missing
+          tar -xzf gitleaks_8.30.1_linux_x64.tar.gz gitleaks
+          ./gitleaks git . --log-opts="--all" --redact --no-banner
 
       - name: Install ODBC Driver 18 and sqlcmd
         run: |
           . /etc/os-release
-          curl -sSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/microsoft-prod.gpg
-          curl -sSL "https://packages.microsoft.com/config/ubuntu/${VERSION_ID}/prod.list" | sudo tee /etc/apt/sources.list.d/mssql-release.list
+          curl -fsSLO "https://packages.microsoft.com/config/ubuntu/${VERSION_ID}/packages-microsoft-prod.deb"
+          sudo dpkg -i packages-microsoft-prod.deb
+          rm packages-microsoft-prod.deb
           sudo apt-get update
           sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 mssql-tools18 unixodbc-dev
           echo "/opt/mssql-tools18/bin" >> "$GITHUB_PATH"
@@ -45,9 +56,13 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: sqlsrv-5.14.0, pdo_sqlsrv-5.14.0, mbstring, intl
+          extensions: sqlsrv-5.13.3, pdo_sqlsrv-5.13.3, mbstring, intl
           coverage: pcov
           tools: composer:v2
+
+      - name: Verify sqlsrv extension version (5.13.3 baseline)
+        run: |
+          php -r '$v = phpversion("sqlsrv") ?: ""; $p = phpversion("pdo_sqlsrv") ?: ""; echo "sqlsrv=$v pdo_sqlsrv=$p\n"; exit(($v === "5.13.3" && $p === "5.13.3") ? 0 : 1);'
 
       - name: Set up Node.js
         uses: actions/setup-node@v5
@@ -71,6 +86,9 @@ jobs:
 
       - name: Pint (test mode)
         run: php vendor/bin/pint --test --format agent
+
+      - name: PHPStan static analysis
+        run: vendor/bin/phpstan analyse --no-progress --error-format=github
 
       - name: Wait for SQL Server
         run: |
@@ -137,8 +155,11 @@ jobs:
           sqlcmd -C -S 127.0.0.1,1433 -U sa -P "$BAKAS_SA_PASSWORD" -d bakas_test -b -i database/provisioning/02_configure_database.sql
           sqlcmd -C -S 127.0.0.1,1433 -U sa -P "$BAKAS_SA_PASSWORD" -d bakas_test -b -i database/provisioning/03_grant_application_execute.sql
 
-      - name: Full PHPUnit suite with coverage (text + clover artifact, no threshold gate)
+      - name: Full PHPUnit suite with coverage (text + clover artifact)
         run: vendor/bin/phpunit --coverage-text --coverage-clover=coverage.xml
+
+      - name: Critical-module coverage gate
+        run: php scripts/coverage-gate.php coverage.xml
 
       - name: Upload coverage report
         if: always()

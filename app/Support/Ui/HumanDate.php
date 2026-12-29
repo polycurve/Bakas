@@ -2,6 +2,7 @@
 
 namespace App\Support\Ui;
 
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
 /**
@@ -45,7 +46,7 @@ final class HumanDate
             return 'now';
         }
 
-        $diff = $date->diffForHumans($now, true, false, 2);
+        $diff = $date->diffForHumans($now, CarbonInterface::DIFF_ABSOLUTE, false, 2);
 
         return $date->greaterThan($now) ? 'in '.$diff : $diff.' ago';
     }

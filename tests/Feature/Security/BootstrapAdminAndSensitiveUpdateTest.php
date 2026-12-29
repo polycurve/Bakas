@@ -252,6 +252,31 @@ class BootstrapAdminAndSensitiveUpdateTest extends TestCase
         $this->assertSame('SYN-P011-NEW', DB::table('users')->where('user_id', $target->user_id)->value('student_number'));
     }
 
+    public function test_corrupt_totp_secret_yields_validation_error_not_server_error(): void
+    {
+        // Regression (S-2 PHPStan catch-class finding): the sensitive-update
+        // controller caught an unimported `Throwable`, so a decrypt failure
+        // escaped as a 500 instead of the "code is invalid" validation error.
+        $admin = $this->totpAdmin(['two_factor_secret' => 'not-a-valid-ciphertext-payload']);
+        $target = User::factory()->create([
+            'role_code' => 'STUDENT',
+            'email' => 'syn.p011-corrupt-target@bakas.test',
+        ]);
+
+        $this->actingAs($admin)->withSession($this->activeSession())
+            ->patch('/admin/users/'.$target->user_id, [
+                'email' => 'syn.p011-corrupt-changed@bakas.test',
+                'display_name' => $target->display_name,
+                'role_code' => 'STUDENT',
+                'is_active' => 1,
+                'current_password' => 'password',
+                'totp_code' => '123456',
+                'reason' => 'Synthetic corrupt-secret attempt',
+            ])->assertSessionHasErrors('totp_code');
+
+        $this->assertSame('syn.p011-corrupt-target@bakas.test', DB::table('users')->where('user_id', $target->user_id)->value('email'));
+    }
+
     public function test_non_sensitive_display_name_update_needs_no_proof_and_rejected_sensitive_update_does_not_consume_totp(): void
     {
         $admin = $this->totpAdmin();

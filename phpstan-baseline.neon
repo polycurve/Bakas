@@ -1,0 +1,10 @@
+# Upstream contract mismatch in laravel/passkeys: PasskeyUser::passkeys() declares
+# non-covariant HasMany<Passkey, Model> while Eloquent's hasMany() returns
+# HasMany<Passkey, $this>. Revisit when laravel/passkeys widens the template type.
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Return type \(Illuminate\\Database\\Eloquent\\Relations\\HasMany\<Laravel\\Passkeys\\Passkey, \$this\(App\\Models\\User\)\>\) of method App\\Models\\User\:\:passkeys\(\) should be compatible with return type \(Illuminate\\Database\\Eloquent\\Relations\\HasMany\<Laravel\\Passkeys\\Passkey, Illuminate\\Database\\Eloquent\\Model\>\) of method Laravel\\Passkeys\\Contracts\\PasskeyUser\:\:passkeys\(\)$#'
+			identifier: method.childReturnType
+			count: 1
+			path: app/Models/User.php

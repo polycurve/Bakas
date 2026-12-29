@@ -3,7 +3,6 @@
 namespace App\Support\Ledger;
 
 use Normalizer;
-use stdClass;
 
 /**
  * Canonical JSON per blueprint §4.7:
@@ -42,7 +41,7 @@ class CanonicalJson
 
             ksort($normalized, SORT_STRING);
 
-            return $normalized === [] ? new stdClass : $normalized;
+            return $normalized;
         }
 
         if (is_string($value)) {

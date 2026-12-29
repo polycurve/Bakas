@@ -13,7 +13,6 @@ use Laravel\Passkeys\Actions\GenerateRegistrationOptions;
 use Laravel\Passkeys\Actions\GenerateVerificationOptions;
 use Laravel\Passkeys\Actions\StorePasskey;
 use Laravel\Passkeys\Actions\VerifyPasskey;
-use Laravel\Passkeys\Exceptions\InvalidPasskeyException;
 use Laravel\Passkeys\Passkey;
 use Laravel\Passkeys\Support\WebAuthn;
 use Throwable;
@@ -77,7 +76,7 @@ class PasskeyController extends Controller
             $options = WebAuthn::fromJson($serializedOptions, PublicKeyCredentialCreationOptions::class);
 
             $passkey = $storePasskey($request->user(), (string) $request->input('name'), $credential, $options);
-        } catch (InvalidPasskeyException|Throwable) {
+        } catch (Throwable) {
             return back()->withErrors(['passkey' => 'The passkey could not be verified or registered.']);
         }
 

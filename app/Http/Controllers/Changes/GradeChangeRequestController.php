@@ -197,7 +197,7 @@ class GradeChangeRequestController extends Controller
         // just-stored file so no orphan file remains either.
         $storedEvidencePath = null;
 
-        if ($evidenceUpload !== null && $evidenceFileName !== null) {
+        if ($evidenceUpload !== null) {
             try {
                 $evidenceUpload->storeAs('evidence', $evidenceFileName, 'local');
                 $storedEvidencePath = 'evidence/'.$evidenceFileName;

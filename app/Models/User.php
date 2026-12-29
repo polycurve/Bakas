@@ -9,11 +9,34 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Passkeys\Contracts\PasskeyUser;
 use Laravel\Passkeys\Passkey;
 use Laravel\Passkeys\PasskeyAuthenticatable;
 
+/**
+ * @property int $user_id
+ * @property int|null $department_id
+ * @property string $person_key
+ * @property string|null $student_number
+ * @property string $email
+ * @property string $display_name
+ * @property string $role_code
+ * @property string $password
+ * @property string|null $two_factor_secret
+ * @property string|null $two_factor_recovery_codes
+ * @property Carbon|null $two_factor_confirmed_at
+ * @property int|null $last_totp_step
+ * @property bool $is_active
+ * @property bool $must_change_password
+ * @property int $session_epoch
+ * @property Carbon|null $last_login_at_utc
+ * @property Carbon $created_at_utc
+ * @property Carbon $updated_at_utc
+ * @property string $row_version
+ * @property Carbon|null $notifications_last_seen_at_utc
+ */
 #[Fillable(['display_name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable implements PasskeyUser

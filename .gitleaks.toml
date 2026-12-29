@@ -1,0 +1,28 @@
+# BAKAS gitleaks config — used by CI (.github/workflows/ci.yml, pinned
+# gitleaks 8.30.1 over full history) and runnable locally with:
+#   gitleaks git . --log-opts="--all" --redact
+# Any finding exits non-zero and fails CI. The allowlist below covers only
+# verified synthetic fixtures (no real secrets have been found in history;
+# see DECISION_REGISTER #76 for the historical-hit report).
+
+title = "BAKAS gitleaks config"
+
+[extend]
+useDefault = true
+
+# Synthetic SQL Server passwords for the disposable CI container
+# (BakasCiSynthetic*Passw0rd2026). They protect nothing: the CI database is
+# ephemeral, network-isolated, and recreated per run.
+[[allowlists]]
+description = "Synthetic CI container passwords (disposable, protect nothing)"
+regexes = ['BakasCiSynthetic[A-Za-z]+Passw0rd2026']
+
+# Test-only fixtures: a denylisted-password example in PasswordPolicyTest and
+# a fixed RFC 6238 secret in TotpCompatibilityTest. Neither is a credential;
+# both exist solely as negative/compatibility test vectors.
+[[allowlists]]
+description = "Synthetic test fixtures (denylist example + RFC 6238 test secret)"
+paths = [
+    'tests/Feature/Security/PasswordPolicyTest\.php$',
+    'tests/Unit/TotpCompatibilityTest\.php$',
+]
