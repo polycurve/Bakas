@@ -2,7 +2,7 @@
 
 Date: 2026-12-26. These are the remaining tasks that **require a human** (an authenticator,
 a screen reader, institutional approval decisions, a second host). Everything else is
-automated and green (`php artisan test --compact` — 388 tests / 6438 assertions; the local
+automated and green (`php artisan test --compact` — 393 tests / 6474 assertions; the local
 gate `scripts/ci.ps1` runs the same checks plus build, audits, restore and browser smoke).
 
 Work top to bottom; Task 1 is the only item currently blocking a feature from being fully

@@ -2,7 +2,7 @@
 
 Status: deployment **readiness** documentation (Batch E-3.4, 2026-12-26). No production
 deployment is performed by this document. Counts below are the current verified state:
-**388 tests / 6438 assertions**, 18 tables, 28 procedures, 27 EXECUTE grants,
+**393 tests / 6474 assertions**, 18 tables, 28 procedures, 27 EXECUTE grants,
 28 migrations. P0-02 passkey ceremony, human UAT/screen-reader sign-off, and `[OPEN]`
 SEAIT policy gates remain open and are **not** closed by deploying.
 

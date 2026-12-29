@@ -951,3 +951,46 @@ Nothing below is resolved by this document; implementation must keep gated items
     28); boundary Msg 229. No screenshots/axe this batch (docs + invisible attributes
     only; no visual change). Merge-readiness reported; no merge/push/sync performed.
     - Deferred: P0-02/UAT/[OPEN] remain open.
+
+75. **[2026-12-29] Production Strengthening S-1 — Runtime Correctness & Hardening
+    (branch `fix/production-strengthening` from `main` at `3dcd523`, checkpoint
+    `checkpoint/pre-production-strengthening`).** Local only; no merge/push/dev sync;
+    external-assessment code-level findings only (institutional items stay out of
+    scope). Code commit `e561ff8`: (1) `/health` is now a readiness probe — database
+    unavailable returns HTTP 503 with `status: unavailable` (was always 200/`ok`);
+    healthy stays 200; framework liveness remains separate at `/up`. (2)
+    `SESSION_SECURE_COOKIE=true` explicit in `.env.example` + deployment table; test
+    asserts Secure/HttpOnly/SameSite=lax on the session cookie under production
+    config. (3) `SecurityHeaders` sends `Strict-Transport-Security:
+    max-age=31536000; includeSubDomains` only when the request is HTTPS (direct or
+    trusted-proxy scheme) — never over plain-HTTP local dev; TLS-edge requirement
+    documented in DEPLOYMENT_CHECKLIST. (4) CSP: `script-src 'self' 'nonce-…'`
+    (per-request nonce shared to views as `$cspNonce`) replacing `'unsafe-inline'`;
+    the only two inline scripts (first-factor enrollment, gradebook JSON config)
+    carry the nonce and a test asserts every src-less script in every view does.
+    Remainder, deliberately: `style-src 'self' 'unsafe-inline'` stays because inline
+    style attributes with dynamic values are used throughout the views and cannot be
+    hashed without a larger refactor; `default-src 'self'`, `frame-ancestors 'none'`,
+    `base-uri 'self'`, `form-action 'self'` retained, no external origins. (5)
+    HUMAN_TESTING_GUIDE stale "not yet executed on GitHub" CI statement corrected.
+    TeraAI's "password change does not end other sessions" finding is incorrect —
+    `users.session_epoch` + `EnforceSessionPolicy` (P0-10) already revoke other
+    sessions and `SessionPolicyEpochTest` already proves it (reset + profile
+    flows); not rebuilt or duplicated. Tests first: `ProductionHardeningS1Test`
+    5 tests / 36 assertions (pre-fix 0 passed / 5 failed). Docs commit (this):
+    current counts 393/6474 in README/SETUP_GUIDE/HUMAN_TESTING_GUIDE/
+    DEPLOYMENT_CHECKLIST/TRACEABILITY NFR-08 (+ DocsTruth assertions) and dated
+    S-1 records here, IMPLEMENTATION_STATUS and TRACEABILITY Addendum 19; dated
+    prior-batch records unchanged. Gate: build exit 0; full suite 393 passed /
+    6474 assertions exit 0 (baseline 388/6438; +5/+36; first full-suite launch was
+    killed by a 600s shell timeout, relaunched detached and ran clean); composer
+    audit exit 0 (clean; no standing advisory rule — a new advisory would stop the
+    batch); npm audit 0; pint --test 0; RouteInventoryTest 4/1575; bakas_test
+    restored 18/28/27 appender 0 (migrations 28, users 0, grade_ledger 0);
+    boundary Msg 229 (UPDATE/DELETE/EXEC denied as runtime login, SELECT ok). No
+    screenshots/axe this batch (CSP nonce attributes only; no visual change).
+    Merge-readiness for S-1 reported; S-2 follows on the same branch; no
+    merge/push/sync performed.
+    - Deferred: P0-02/UAT/[OPEN] remain open; institutional blockers (SEAIT gates,
+    DPO/PIA, pen test, production hosting/ownership, UAT sign-off) explicitly out
+    of scope; style-src 'unsafe-inline' remainder as above.
