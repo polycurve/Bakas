@@ -60,7 +60,7 @@
         again — and make sure your device clock is set automatically.
     </p>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function () {
             var button = document.querySelector('[data-copy-secret]');
             var status = document.querySelector('[data-copy-status]');

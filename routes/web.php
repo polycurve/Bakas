@@ -43,12 +43,14 @@ Route::get('/health', function () {
         $database = 'unavailable';
     }
 
+    // Readiness probe: 503 (status "unavailable") when the database is down.
+    // Framework liveness stays separate at /up.
     return response()->json([
-        'status' => 'ok',
+        'status' => $database === 'ok' ? 'ok' : 'unavailable',
         'app' => config('app.name'),
         'database' => $database,
         'time_utc' => now('UTC')->toIso8601String(),
-    ]);
+    ], $database === 'ok' ? 200 : 503);
 })->name('health');
 
 // Pre-authentication and public account-recovery flows.

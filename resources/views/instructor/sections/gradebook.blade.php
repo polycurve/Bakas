@@ -238,7 +238,7 @@
                     @endif
                 @endforeach
 
-                <script type="application/json" id="gradebook-config" data-gradebook-config>{!! json_encode([
+                <script type="application/json" id="gradebook-config" data-gradebook-config nonce="{{ $cspNonce ?? '' }}">{!! json_encode([
                     'components' => array_map(static fn (array $component): array => [
                         'code' => (string) $component['code'],
                         'label' => (string) $component['label'],

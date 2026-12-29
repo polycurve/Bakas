@@ -34,7 +34,8 @@ Secret values come from the deployment secret store / pipeline secrets — never
 | `BAKAS_EVIDENCE_SCAN_COMMAND`, `BAKAS_EVIDENCE_SCAN_TIMEOUT_SECONDS=60` | **Operator duty — must be set** (§4). Empty = uploads quarantined unscanned by design. |
 | `BAKAS_NOTIFICATIONS_EMAIL_ENABLED=false` (default) | Enable only with working `MAIL_*` + queue worker. In-app notifications work regardless. |
 | `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Only needed when notification email is enabled. Use `log` driver in staging drills. |
-| `SESSION_DRIVER`, `SESSION_ENCRYPT=true`, `SESSION_LIFETIME` | Keep encryption on. `database` driver assumes the sessions table exists in provider sites that use it — verify against `.env.example` defaults for this codebase before changing. |
+| `SESSION_DRIVER`, `SESSION_ENCRYPT=true`, `SESSION_SECURE_COOKIE=true`, `SESSION_LIFETIME` | Keep encryption on and the session cookie Secure (HTTPS required — pair with the TLS edge below). `database` driver assumes the sessions table exists in provider sites that use it - verify against `.env.example` defaults for this codebase before changing. |
+| Strict-Transport-Security (HSTS) | Sent automatically **only on HTTPS responses** (`max-age=31536000; includeSubDomains`) — terminate TLS at the edge or behind a trusted proxy that forwards the original scheme (`TRUSTED_PROXIES`); never expect it on plain-HTTP local dev. |
 | `CACHE_STORE`, `QUEUE_CONNECTION` | `database`/`array` per host topology; if not `sync`, run a queue worker (`php artisan queue:work`) under systemd/service supervision. |
 | `TRUSTED_PROXIES` | Empty unless behind a trusted reverse proxy (comma-separated IPs/CIDRs or `*`). Never trust forwarded headers from untrusted clients. |
 

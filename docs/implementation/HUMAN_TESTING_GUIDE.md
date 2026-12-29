@@ -237,10 +237,11 @@ and adjust the behavior where a decision differs from the current default.
 - **Second-host restore:** on a *separate* SQL Server host, import the exported certificate
   + private key, then restore the `.bak` (procedure in `BACKUP_RESTORE_DRILL.md`). The
   same-server export→drop→re-import drill already passed.
-- **Independent CI runner:** `.github/workflows/ci.yml` is shipped (GitHub Actions
-  `ubuntu-latest` with a SQL Server 2022 Linux service container, ODBC 18/sqlcmd, PHP 8.4
-  sqlsrv extensions, npm build, audits, Pint and the full suite; not yet executed on GitHub
-  from the local development box). Validate it on a real runner when available.
+- **CI runner:** `.github/workflows/ci.yml` runs on every push/PR to `main` (GitHub
+  Actions `ubuntu-latest` with a SQL Server 2022 Linux service container, ODBC 18/sqlcmd,
+  PHP 8.4 sqlsrv extensions, npm build, composer/npm audits, Pint, secret scanning,
+  static analysis and the full suite with pcov coverage). The README badge reflects the
+  latest run; recent runs are green — see the Actions tab for current status.
 - **Load/scale test:** run concurrent-user and large-ledger benchmarks on the recorded
   deployment hardware (NFR-01/NFR-10 are unmeasured at production scale; a local 5,000-event
   verify took ~235 ms warm).
