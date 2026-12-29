@@ -11,7 +11,7 @@
         <input type="hidden" name="token" value="{{ old('token', request('token')) }}">
 
         <label for="email">Email address</label>
-        <input id="email" name="email" type="email" required autocomplete="username" value="{{ old('email', request('email')) }}" @if ($errors->has('email')) aria-invalid="true" aria-describedby="form-errors" @endif>
+        <input id="email" name="email" type="email" required autocomplete="email" value="{{ old('email', request('email')) }}" @if ($errors->has('email')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
         <label for="password">New password</label>
         <x-password-field id="password" name="password" autocomplete="new-password" minlength="15" required :strength="true" />

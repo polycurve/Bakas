@@ -49,7 +49,7 @@
             @method('PATCH')
 
             <label for="email">Email address</label>
-            <input id="email" name="email" type="email" required value="{{ old('email', $user->email) }}" @if ($errors->has('email')) aria-invalid="true" aria-describedby="form-errors" @endif>
+            <input id="email" name="email" type="email" required autocomplete="email" value="{{ old('email', $user->email) }}" @if ($errors->has('email')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
             <label for="display_name">Display name</label>
             <input id="display_name" name="display_name" type="text" required value="{{ old('display_name', $user->display_name) }}" @if ($errors->has('display_name')) aria-invalid="true" aria-describedby="form-errors" @endif>
