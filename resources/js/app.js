@@ -1001,7 +1001,61 @@
     }
 
     function initScrollableRegions() {
+        function regionLabel(region) {
+            var labelledBy = region.getAttribute('aria-labelledby');
+
+            if (labelledBy) {
+                var labelEl = document.getElementById(labelledBy);
+
+                return labelEl ? labelEl.textContent.trim().replace(/\s+/g, ' ') : '';
+            }
+
+            return (region.getAttribute('aria-label') || '').trim();
+        }
+
+        function deriveLabel(region) {
+            var heading = region.querySelector('h1, h2, h3, h4');
+
+            if (heading) {
+                return heading.textContent.trim().replace(/\s+/g, ' ');
+            }
+
+            var section = region.closest('section');
+
+            if (section && section.getAttribute('aria-labelledby')) {
+                var sectionLabelEl = document.getElementById(section.getAttribute('aria-labelledby'));
+
+                if (sectionLabelEl) {
+                    return sectionLabelEl.textContent.trim().replace(/\s+/g, ' ');
+                }
+            }
+
+            var headings = document.querySelectorAll('h1, h2, h3, h4');
+
+            for (var i = headings.length - 1; i >= 0; i--) {
+                if (headings[i].compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING) {
+                    return headings[i].textContent.trim().replace(/\s+/g, ' ');
+                }
+            }
+
+            return 'Scrollable content';
+        }
+
         function markScrollableRegions() {
+            var usedLabels = {};
+
+            // <section aria-labelledby> elements are implicit region landmarks,
+            // so their names must be taken into account before labelling any
+            // scrollable descendant region.
+            document.querySelectorAll('section[aria-labelledby]').forEach(function (section) {
+                var labelEl = document.getElementById(section.getAttribute('aria-labelledby'));
+                var sectionLabel = labelEl ? labelEl.textContent.trim().replace(/\s+/g, ' ') : '';
+
+                if (sectionLabel) {
+                    usedLabels[sectionLabel] = true;
+                }
+            });
+
             document.querySelectorAll('.page-app .panel, .page-app .table-wrap, .page-app .gradebook-wrap').forEach(function (region) {
                 if (region.scrollWidth > region.clientWidth + 1) {
                     if (!region.hasAttribute('tabindex')) {
@@ -1010,8 +1064,37 @@
                     if (!region.hasAttribute('role')) {
                         region.setAttribute('role', 'region');
                     }
-                    if (!region.hasAttribute('aria-label')) {
-                        region.setAttribute('aria-label', 'Scrollable content');
+
+                    var needsLabel = !region.hasAttribute('aria-label') && !region.hasAttribute('aria-labelledby');
+
+                    if (needsLabel) {
+                        var label = deriveLabel(region) || 'Scrollable content';
+                        var ancestorSection = region.closest('section[aria-labelledby]');
+
+                        if (ancestorSection && ancestorSection !== region) {
+                            var ancestorLabelEl = document.getElementById(ancestorSection.getAttribute('aria-labelledby'));
+                            var ancestorLabel = ancestorLabelEl ? ancestorLabelEl.textContent.trim().replace(/\s+/g, ' ') : '';
+
+                            if (label === ancestorLabel) {
+                                label += region.querySelector('table') ? ' table' : ' content';
+                            }
+                        }
+
+                        var baseLabel = label;
+                        var suffix = 2;
+
+                        while (usedLabels[label]) {
+                            label = baseLabel + ' ' + suffix;
+                            suffix++;
+                        }
+
+                        region.setAttribute('aria-label', label);
+                    }
+
+                    var existingLabel = regionLabel(region);
+
+                    if (existingLabel) {
+                        usedLabels[existingLabel] = true;
                     }
                 }
             });

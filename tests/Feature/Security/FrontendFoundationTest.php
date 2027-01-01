@@ -87,6 +87,12 @@ class FrontendFoundationTest extends TestCase
         $this->assertStringContainsString('data-confirm', $js);
         $this->assertStringContainsString('data-password-toggle', $js);
         $this->assertStringContainsString('data-passkey-resume', $js);
+        // Scrollable regions must receive unique landmark labels (Task 5 axe
+        // landmark-unique fix): seed <section aria-labelledby> names and
+        // suffix inner table regions instead of reusing the section name.
+        $this->assertStringContainsString('usedLabels', $js);
+        $this->assertStringContainsString('section[aria-labelledby]', $js);
+        $this->assertStringContainsString("' table'", $js);
     }
 
     public function test_pagination_markup_is_styled_and_accessible(): void
