@@ -1097,8 +1097,11 @@ Nothing below is resolved by this document; implementation must keep gated items
       match; bad token Invalid; optional revoke slip via passkey step-up → REVOKED
       (SLIP_REVOKED #109; ledger seq 5 `SLIP_REVOKED` hash 2D0C8E23… matching head). All 5
       ledger hashes matched `ledger_head`.
-    - Formal SEAIT UAT sign-off on a deployed HTTPS host remains open: this run is dev
-      synthetic evidence and does not close institutional sign-off or `[OPEN]` policy gates.
+    - **P0-02 closure status:** the evidence above was reviewed and accepted as a real
+      Windows Hello ceremony in dev (Registrar passkey #1 apply+revoke, Admin #2 MFA-reset,
+      zero rejections); formal closure still awaits SEAIT sign-off on deployed HTTPS. This
+      run is dev synthetic evidence and does not close institutional sign-off or `[OPEN]`
+      policy gates.
 
     **UAT findings fixed in this wrap-up batch (branch `fix/uat-wrapup`, from `main @ 64e4b9e`,
     checkpoint tag `checkpoint/pre-uat-wrapup`):**
@@ -1151,3 +1154,8 @@ Nothing below is resolved by this document; implementation must keep gated items
     flow (current default) or must be reissued a temporary password by an Administrator
     (requires an Admin reissue action that does not exist yet). Until decided, keep the
     current default and provision only verified institutional email addresses in real use.
+
+    **Follow-up 2026-12-31 (review-approved):** new medium `composer audit` advisory
+    `spomky-labs/cbor-php` PKSA-mrw2-86qh-r9n4 (installed 3.5.0; published 16:28 UTC) was
+    patched lockfile-only to 3.5.2 (`0a547a0`; `composer.json` unchanged, `^3.4` constraint);
+    no ignore rule added; `composer audit` now clean.
