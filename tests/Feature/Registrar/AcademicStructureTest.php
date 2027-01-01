@@ -3,6 +3,7 @@
 namespace Tests\Feature\Registrar;
 
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -210,7 +211,7 @@ class AcademicStructureTest extends TestCase
             'section_code' => 'BSIT-1A',
             'instructor_user_id' => $instructor->user_id,
             'grade_submission_deadline_utc' => '2026-12-19T23:59',
-            'late_change_cutoff_utc' => '2027-01-09T23:59',
+            'late_change_cutoff_utc' => '2027-01-02T23:59',
             'section_status' => 'OPEN',
         ])->assertRedirect(route('registrar.sections.index'));
 
@@ -287,7 +288,7 @@ class AcademicStructureTest extends TestCase
             'term_id' => $termId, 'subject_id' => $subjectId, 'department_id' => $departmentId, 'section_code' => 'A1',
             'instructor_user_id' => $instructor->user_id,
             'grade_submission_deadline_utc' => '2026-12-19T23:59',
-            'late_change_cutoff_utc' => '2027-01-09T23:59', 'section_status' => 'OPEN',
+            'late_change_cutoff_utc' => '2027-01-01T23:59', 'section_status' => 'OPEN',
         ]);
         $sectionId = (int) DB::table('class_sections')->where('section_code', 'A1')->value('section_id');
 
@@ -324,5 +325,82 @@ class AcademicStructureTest extends TestCase
             'late_change_cutoff_utc' => '2026-12-01T23:59',
             'section_status' => 'OPEN',
         ])->assertSessionHasErrors('late_change_cutoff_utc');
+    }
+
+    public function test_section_cutoff_at_the_two_week_handbook_limit_is_accepted(): void
+    {
+        $registrar = $this->registrar();
+        $departmentId = $this->makeDepartment();
+        $termId = $this->makeTerm($registrar);
+        $subjectId = $this->makeSubject($departmentId);
+        $instructor = User::factory()->create(['role_code' => 'INSTRUCTOR']);
+
+        // Deadline 2026-12-19T23:59 + 14 days (SEAIT Student Handbook 2026 §7.3.5) is the limit.
+        $this->actingAs($registrar)->withSession($this->activeSession())->post('/registrar/sections', [
+            'term_id' => $termId,
+            'subject_id' => $subjectId,
+            'department_id' => $departmentId,
+            'section_code' => 'BSIT-1C',
+            'instructor_user_id' => $instructor->user_id,
+            'grade_submission_deadline_utc' => '2026-12-19T23:59',
+            'late_change_cutoff_utc' => '2027-01-02T23:59',
+            'section_status' => 'OPEN',
+        ])->assertRedirect(route('registrar.sections.index'));
+
+        $this->assertSame(1, DB::table('class_sections')->where('section_code', 'BSIT-1C')->count());
+    }
+
+    public function test_section_cutoff_may_not_exceed_two_weeks_after_the_submission_deadline(): void
+    {
+        $registrar = $this->registrar();
+        $departmentId = $this->makeDepartment();
+        $termId = $this->makeTerm($registrar);
+        $subjectId = $this->makeSubject($departmentId);
+        $instructor = User::factory()->create(['role_code' => 'INSTRUCTOR']);
+
+        // One minute past deadline + 14 days is rejected (SEAIT Student Handbook 2026 §7.3.5).
+        $this->actingAs($registrar)->withSession($this->activeSession())->post('/registrar/sections', [
+            'term_id' => $termId,
+            'subject_id' => $subjectId,
+            'department_id' => $departmentId,
+            'section_code' => 'BSIT-2A',
+            'instructor_user_id' => $instructor->user_id,
+            'grade_submission_deadline_utc' => '2026-12-19T23:59',
+            'late_change_cutoff_utc' => '2027-01-03T00:00',
+            'section_status' => 'OPEN',
+        ])->assertSessionHasErrors('late_change_cutoff_utc');
+
+        $this->assertSame(0, DB::table('class_sections')->where('section_code', 'BSIT-2A')->count());
+    }
+
+    public function test_save_class_section_procedure_rejects_cutoff_beyond_two_weeks(): void
+    {
+        $registrar = $this->registrar();
+        $departmentId = $this->makeDepartment();
+        $termId = $this->makeTerm($registrar);
+        $subjectId = $this->makeSubject($departmentId);
+        $instructor = User::factory()->create(['role_code' => 'INSTRUCTOR']);
+
+        try {
+            DB::transaction(function () use ($registrar, $departmentId, $termId, $subjectId, $instructor): void {
+                DB::select(
+                    'DECLARE @id BIGINT = NULL;
+                     EXEC dbo.usp_SaveClassSection
+                        @actor_user_id = ?, @term_id = ?, @subject_id = ?, @department_id = ?, @section_code = ?,
+                        @instructor_user_id = ?, @grade_submission_deadline_utc = ?, @late_change_cutoff_utc = ?,
+                        @section_status = ?, @section_id = @id OUTPUT;
+                     SELECT @id AS section_id;',
+                    [
+                        $registrar->user_id, $termId, $subjectId, $departmentId, 'BSIT-2B',
+                        $instructor->user_id, '2026-12-19 23:59:00', '2027-01-03 00:00:00', 'OPEN',
+                    ]
+                );
+            });
+            $this->fail('Expected the procedure to reject a cutoff beyond deadline + 14 days.');
+        } catch (QueryException $e) {
+            $this->assertStringContainsString('14 days', $e->getMessage());
+        }
+
+        $this->assertSame(0, DB::table('class_sections')->where('section_code', 'BSIT-2B')->count());
     }
 }

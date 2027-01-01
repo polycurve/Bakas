@@ -70,6 +70,7 @@
 
         <label for="late_change_cutoff_utc">Late change cutoff (UTC)</label>
         <input id="late_change_cutoff_utc" name="late_change_cutoff_utc" type="datetime-local" required @if ($errors->has('late_change_cutoff_utc')) aria-invalid="true" aria-describedby="form-errors" @endif>
+        <p class="note">Late change cutoff may be at most 14 days after the grade submission deadline (SEAIT Student Handbook 2026 §7.3.5).</p>
 
         <label for="section_status">Status</label>
         <select id="section_status" name="section_status" required @if ($errors->has('section_status')) aria-invalid="true" aria-describedby="form-errors" @endif>
@@ -201,7 +202,7 @@
                        id="late_change_cutoff_utc_{{ $section->section_id }}"
                        name="late_change_cutoff_utc"
                        value="{{ $section->late_change_cutoff_utc !== null ? str_replace(' ', 'T', substr((string) old('late_change_cutoff_utc', $section->late_change_cutoff_utc), 0, 16)) : '' }}" @if ($errors->has('late_change_cutoff_utc')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                <p class="note">Deadlines are entered and stored in UTC.</p>
+                <p class="note">Deadlines are entered and stored in UTC. Late change cutoff may be at most 14 days after the grade submission deadline (SEAIT Student Handbook 2026 §7.3.5).</p>
 
                 <label for="section_status_{{ $section->section_id }}">Status</label>
                 <select id="section_status_{{ $section->section_id }}" name="section_status" required @if ($errors->has('section_status')) aria-invalid="true" aria-describedby="form-errors" @endif>

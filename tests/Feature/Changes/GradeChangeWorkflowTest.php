@@ -327,9 +327,15 @@ class GradeChangeWorkflowTest extends TestCase
     {
         $ctx = $this->buildSection('PRE');
 
-        // Passing 89.0 (1.9) -> worse numeric 80.0 (2.5): blocked downgrade.
-        $this->createRequest($ctx['instructor'], $ctx['entryId'], ['scores' => ['FINAL' => '80']])
-            ->assertSessionHasErrors('mark_type');
+        // Passing 89.0 (1.9) -> worse numeric 80.0 (2.5): blocked downgrade
+        // (SEAIT Student Handbook 2026 §7.3.5(1) — passing grades cannot be
+        // downgraded or changed to a failing grade).
+        $downgrade = $this->createRequest($ctx['instructor'], $ctx['entryId'], ['scores' => ['FINAL' => '80']]);
+        $downgrade->assertSessionHasErrors('mark_type');
+        $this->assertStringContainsString(
+            'SEAIT Student Handbook 2026 §7.3.5(1)',
+            (string) session('errors')->first('mark_type')
+        );
 
         // INC/DR transitions are held.
         $this->createRequest($ctx['instructor'], $ctx['entryId'], ['mark_type' => 'INC', 'scores' => []])

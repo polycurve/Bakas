@@ -1,10 +1,10 @@
 # BAKAS — Human Verification Guide (what a person must do)
 
-Date: 2026-12-26 (updated 2026-12-31 after the dev synthetic interactive UAT run). These are
-the remaining tasks that **require a human** (an authenticator, a screen reader, institutional
-approval decisions, a second host). Everything else is automated and green
-(`php artisan test --compact` — 405 tests / 6643 assertions; the local gate `scripts/ci.ps1`
-runs the same checks plus build, audits, restore and browser smoke).
+Date: 2026-12-26 (updated 2027-01-01 after the SEAIT Student Handbook 2026 alignment — official
+copy in `docs/reference/SEAIT-Student-Handbook-2026.pdf`). These are the remaining tasks that
+**require a human** (an authenticator, a screen reader, institutional approval decisions, a
+second host). Everything else is automated and green (`php artisan test --compact` — 408 tests / 6652 assertions; the local gate `scripts/ci.ps1` runs the same
+checks plus build, audits, restore and browser smoke).
 
 An interactive UAT run in dev `bakas` with synthetic data on 2026-12-30/31 exercised Task 1
 (real Windows Hello passkey registration + action-bound step-ups), Task 2, Task 3 (the full
@@ -273,45 +273,52 @@ screen-reader pass:
 
 ## Task 6 — SEAIT policy decisions (needed before any real-data use)
 
-These are recorded `[OPEN]` in `docs/implementation/DECISION_REGISTER.md`; BAKAS uses
-conservative defaults until SEAIT answers. Each needs a decision owner + written answer.
-A ready-to-send version of these questions — current default, options, impact, and a
-sign-off line per item, for forwarding to the Registrar / Privacy Officer — is in
-`docs/implementation/SEAIT_DECISION_BRIEF.md` (prepared 2027-01-01; the requester is a
-SEAIT student and cannot answer these institutional items):
+**Updated 2027-01-01 after the SEAIT Student Handbook 2026 alignment** (`DECISION_REGISTER #82`):
+the official handbook copy is in the repo at `docs/reference/SEAIT-Student-Handbook-2026.pdf`.
+5 questions are now **answered by the handbook** (#4 §7.1.3 + §7.3; #5 §7.3.5; #6 §7.3.5(1)–(2);
+#7 §7.3.5 Program Head title, delegation open; #10 §7.3.5), 2 are **partial** (#2 Table 7-2
+authoritative, rounding assumption open; #3 DR/GWA/honors recorded, INC open), and 4 are
+**reversible assumptions explicitly not SEAIT decisions** (#1, #8, #9, #11). The revised,
+citation-backed brief is `docs/implementation/SEAIT_DECISION_BRIEF.md`. What still needs a
+human/institutional answer:
 
-1. **"Final approval" / step-up (gate 1):** is Registrar passkey step-up (apply correction,
-   revoke slip) + Admin MFA reset acceptable as the high-assurance action, with Program
-   Head/Dean/VPAA using fresh TOTP? Or should academic approvers also hold passkeys?
-2. **Rounding (gate 2):** confirm `ROUND_HALF_UP` to 1 decimal for normalized % (e.g.
-   99.349→99.3, 99.350→99.4; 74.95→75.0) — or supply the official rule.
-3. **INC / DR / GWA / honors (gate 3 + 10.5):** provide the written INC completion
-   period/conversion rule (BAKAS currently records no INC deadline and never auto-converts),
-   DR reversal rules, GWA computation, and honors/honor-roll thresholds.
-4. **Attendance conflict (gate 4):** confirm BAKAS will build no attendance penalty/bonus.
-5. **Correction cutoff (gate 5):** confirm the two-week cutoff rejects **new** requests
-   at/after the deadline while timely accepted requests stay actionable (no auto-expiry).
-6. **Downgrade rule (gate 6):** confirm whether numerically worse changes of a passing grade
-   should stay blocked, or define allowed cases.
-7. **Program Head mapping (gate 7):** confirm `PROGRAM_HEAD` naming/scope (handbook) replaces
-   "Department Head", and delegation rules.
-8. **Identity proof / `person_key` (gate 8):** define how a person's identity is verified
-   when linking accounts for maker-checker independence.
-9. **Public slip disclosure (gate 9):** Privacy Officer approval for validity-only public
-   verification (no names/student numbers/grades).
-10. **SUBMITTED vs FINAL (gate 10):** is a distinct release/finalization step required after
-    submission, or is `SUBMITTED` the releasable state?
-11. **Password reset for newly provisioned accounts (recorded from the dev UAT run; ties to
-    gate 8):** `/password/email` currently works for any existing account, including
-    `must_change_password = 1` accounts, and completing the reset clears that flag; Admin
-    has no "reissue temporary password" action yet. Decide whether first-login accounts may
-    use email reset (mailbox ownership as identity proof) or must go through an Admin
-    reissue, and require verified institutional email addresses when provisioning. Local
-    `MAIL_MAILER=log` (reset links in `storage/logs/laravel.log`) is dev-only; production
-    uses real SMTP.
+1. **"Final approval" / step-up (gate 1, assumption — optional):** passkey step-up for
+   Registrar apply/revoke + Admin MFA reset and fresh TOTP for PH/Dean/VPAA is recorded as a
+   reversible security assumption (policy-toggleable); confirm or change.
+2. **Rounding (gate 2, partial — open):** Table 7-2 bands are authoritative; confirm or
+   replace the `ROUND_HALF_UP` to 1 decimal normalization before band lookup (e.g.
+   99.349→99.3, 99.350→99.4; 74.95→75.0).
+3. **INC (gate 3, partial — open):** DR §7.3.1, GWA §7.3.2, semestral honors §7.3.4, and Latin
+   honors §10.4 are handbook-recorded (no GWA/honors logic built yet); the **INC definition
+   and completion/conversion window are NOT in the handbook** — supply the rule or confirm
+   BAKAS records no INC deadline and never auto-converts.
+4. **Attendance (gate 4 — answered §7.1.3 + §7.3):** ≥20% absences = 5.0 (Dean may exempt);
+   no attendance bonus/penalty. No attendance logic built.
+5. **Correction cutoff (gate 5 — answered §7.3.5):** pre-deadline PH→Dean, post-deadline VPAA,
+   never accepted 2 weeks after the submission deadline — the deadline+14-day cap is enforced
+   in validation + `usp_SaveClassSection`.
+6. **Downgrade (gate 6 — answered §7.3.5(1)–(2)):** passing grades cannot be downgraded or
+   changed to failing (prohibited); stricter block on any numerically worse passing change
+   kept, message handbook-cited; no re-exam to improve a passing grade.
+7. **Program Head (gate 7 — answered title/role; delegation open):** `PROGRAM_HEAD` matches
+   the handbook; scope/delegation rules remain open.
+8. **Identity proof / `person_key` (gate 8, assumption — open):** Admin-verified accounts and
+   maker-checker by role + `person_key` recorded as a reversible assumption; define a verified
+   identity-linking procedure if one exists.
+9. **Public slip disclosure (gate 9, assumption — Privacy Officer approval still required):**
+   status-only verification (no names/student numbers/grades; unguessable 256-bit token;
+   slip number not shown publicly), labeled pending approval and disabled for real records.
+10. **SUBMITTED vs FINAL (gate 10 — answered §7.3.5):** once a final grade is entered it is
+    final; single-step `SUBMITTED` aligns as the releasable state.
+11. **Password reset for newly provisioned accounts (`DECISION_REGISTER #78`, assumption):**
+    assumed posture is Admin reissue of a temporary password (must-change + audit) rather than
+    email reset for never-activated accounts, because email-ownership proof needs verified
+    institutional mailboxes. Current behavior is unchanged: `/password/email` works for any
+    existing account (including `must_change_password = 1`) and clears the flag; no Admin
+    reissue action exists yet. Local `MAIL_MAILER=log` is dev-only; production uses real SMTP.
 
-**Report back:** decision per number (or "deferred"); we record them in the decision register
-and adjust the behavior where a decision differs from the current default.
+**Report back:** decision per open/partial number (or "deferred"); we record them in the
+decision register and adjust the behavior where a decision differs from the current default.
 
 ---
 

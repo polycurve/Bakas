@@ -42,7 +42,7 @@ handling and tests work together (implementation prompt §6, Stage 10).
 | NFR-05 | Authentication | Staff password+TOTP; action-bound passkey for high-risk ops | Implemented server-side (TOTP + one-use step-up markers) + WebAuthn ceremony JS (`public/js/passkey-ceremony.js`); real Windows Hello enrollment + action-bound step-up executed in dev synthetic UAT 2026-12-30/31 (`DECISION_REGISTER #77`); formal SEAIT sign-off pending |
 | NFR-06 | Usability | Keyboard-operable, visible labels/errors, no color-only meaning | Static scan + C-2/P2-06: human status labels/badges, destructive confirmations, aria-current nav, skip link, aria-invalid/aria-describedby form errors; Sprint D 0b browser smoke content assertions + 23-page axe-core pass (0 violations); manual keyboard/screen-reader audit completed 2027-01-01 (Task 5, `DECISION_REGISTER #80`) |
 | NFR-07 | Accessibility | Aim WCAG 2.2 AA; no claim without measurement | Partial — automated axe-core 4.12.1 pass on 23 pages (0 violations/0 incomplete), extended Task 5 pre-pass (38 audits, 0 violations after landmark fix), static improvements, and manual NVDA/Narrator + keyboard audit with both follow-up fixes re-checked by the tester on dev `localhost:8000` 2027-01-01 (Task 5 complete); **no formal WCAG 2.2 AA certification claim** |
-| NFR-08 | Maintainability | Thin controllers, services/policies, migrations, tests | Implemented - domain services + `UserPolicy`/documented authorization equivalent; 405 tests; Pint + PHPStan level 5 passed |
+| NFR-08 | Maintainability | Thin controllers, services/policies, migrations, tests | Implemented - domain services + `UserPolicy`/documented authorization equivalent; 408 tests; Pint + PHPStan level 5 passed |
 | NFR-09 | Compatibility | Edge/Chrome; responsive from 360px | Partial — viewport meta + responsive CSS via Vite app.css; browser smoke (content assertions, screenshots) run locally; no automated browser-rendering suite in CI |
 | NFR-10 | Scalability | Synthetic targets: 10k students, 1k sections, 100k grade events, 1M audit events | **Not tested** |
 | NFR-11 | Privacy | Synthetic data; no public grade-list disclosure | Verified — synthetic data only; public verify returns validity only |
@@ -611,3 +611,26 @@ implemented (not available on this machine; not wired). Other remaining items un
   HUMAN_TESTING_GUIDE, DEPLOYMENT_CHECKLIST and `DocsTruthAutocompleteTest` (historical
   mentions kept). **Merge-readiness: READY** — no merge/push until approved; deployment
   on hold. Deferred unchanged: Task 6 SEAIT answers, formal UAT sign-off on deployed HTTPS.
+
+## Addendum 26 — SEAIT Handbook Alignment (2027-01-01, branch fix/handbook-alignment)
+
+- Branch from `main @ 678a12f` (checkpoint `checkpoint/pre-handbook-alignment`); local only.
+  Official SEAIT Student Handbook 2026 reference copy added to the repo at
+  `docs/reference/SEAIT-Student-Handbook-2026.pdf` (113 pages, SHA-256 `8814CA5C…B8E56C334`)
+  with `docs/reference/README.md`.
+- Decision brief revised: **5 answered** by the handbook (#4 §7.1.3 + §7.3 attendance 20% =
+  5.0 / no attendance bonus-penalty; #5 §7.3.5 cutoff chain + 2-week cap; #6 §7.3.5(1)–(2)
+  downgrade/re-exam prohibition; #7 §7.3.5 Program Head title, delegation open; #10 §7.3.5
+  final grade finality), **2 partial** (#2 Table 7-2 authoritative + rounding assumption;
+  #3 DR §7.3.1 / GWA §7.3.2 / semestral honors §7.3.4 / Latin honors §10.4 recorded, INC
+  open), **4 documented reversible assumptions** (#1, #8, #9, #11). Register gates 1–10 +
+  entry #82 updated; Task 6 guide rewritten.
+- Code alignment: migration `2027_01_01_000001_handbook_alignment.php` (two-week cutoff cap
+  in `usp_SaveClassSection` THROW 51302; handbook-cited THROW 51319 downgrade message in
+  `usp_CreateGradeChangeRequest`, stricter block kept); `SectionController` validation +
+  error mapping + copy; `GradeChangeRequestController` message. Attendance/GWA/honors: no
+  logic exists → docs/copy only.
+- Tests: AcademicStructureTest +3 (boundary accept, +1 minute reject, procedure reject) and
+  GradeChangeWorkflowTest handbook-citation assertion; fixtures updated. Counts reconciled
+  405/6643 → 408/6652; 28 → 29 migrations. Gate results in `IMPLEMENTATION_STATUS.md`;
+  no merge/push/dev sync.

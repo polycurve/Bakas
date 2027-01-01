@@ -112,6 +112,8 @@ class EndToEndWorkflowTest extends TestCase
 
         $subjectId = (int) DB::table('subjects')->where('subject_code', $subjectCode)->value('subject_id');
 
+        $submissionDeadline = now('UTC')->addDays(30);
+
         $this->actingAs($registrar)->withSession($this->activeSession())
             ->post('/registrar/sections', [
                 'term_id' => $termId,
@@ -121,8 +123,8 @@ class EndToEndWorkflowTest extends TestCase
                 'instructor_user_id' => $instructor->user_id,
                 'program_head_user_id' => $programHead->user_id,
                 'college_dean_user_id' => $dean->user_id,
-                'grade_submission_deadline_utc' => now('UTC')->addDays(30)->format('Y-m-d H:i:s'),
-                'late_change_cutoff_utc' => now('UTC')->addDays(44)->format('Y-m-d H:i:s'),
+                'grade_submission_deadline_utc' => $submissionDeadline->format('Y-m-d H:i:s'),
+                'late_change_cutoff_utc' => $submissionDeadline->copy()->addDays(14)->format('Y-m-d H:i:s'),
                 'section_status' => 'OPEN',
             ])->assertRedirect(route('registrar.sections.index'));
 

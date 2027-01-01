@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Registrar;
 
 use App\Http\Controllers\Controller;
+use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Throwable;
 
 class SectionController extends Controller
 {
@@ -201,7 +203,23 @@ class SectionController extends Controller
             'program_head_user_id' => ['nullable', 'integer', 'exists:users,user_id'],
             'college_dean_user_id' => ['nullable', 'integer', 'exists:users,user_id'],
             'grade_submission_deadline_utc' => ['required', 'date'],
-            'late_change_cutoff_utc' => ['required', 'date', 'after_or_equal:grade_submission_deadline_utc'],
+            'late_change_cutoff_utc' => [
+                'required',
+                'date',
+                'after_or_equal:grade_submission_deadline_utc',
+                function (string $attribute, mixed $value, Closure $fail) use ($request): void {
+                    try {
+                        $deadline = Carbon::parse((string) $request->input('grade_submission_deadline_utc'), 'UTC');
+                        $cutoff = Carbon::parse((string) $value, 'UTC');
+                    } catch (Throwable) {
+                        return;
+                    }
+
+                    if ($cutoff->gt($deadline->copy()->addDays(14))) {
+                        $fail('Late change cutoff may not exceed 14 days after the grade submission deadline (SEAIT Student Handbook 2026 §7.3.5).');
+                    }
+                },
+            ],
             'section_status' => ['required', Rule::in(self::SECTION_STATUSES)],
         ]);
     }
@@ -241,7 +259,13 @@ class SectionController extends Controller
                     ]
                 );
             });
-        } catch (QueryException) {
+        } catch (QueryException $e) {
+            if (str_contains($e->getMessage(), '14 days after the grade submission deadline')) {
+                throw ValidationException::withMessages([
+                    'late_change_cutoff_utc' => 'Late change cutoff may not exceed 14 days after the grade submission deadline (SEAIT Student Handbook 2026 §7.3.5).',
+                ]);
+            }
+
             throw ValidationException::withMessages([
                 'section_code' => 'The section could not be saved. Check the unique term+section code and deadline ordering.',
             ]);

@@ -266,7 +266,7 @@ class GradeChangeRequestController extends Controller
             }
 
             if (str_contains($message, 'worse change to a passing grade')) {
-                throw ValidationException::withMessages(['mark_type' => 'A numerically worse change to a passing grade is blocked pending policy confirmation.']);
+                throw ValidationException::withMessages(['mark_type' => 'Passing grades cannot be downgraded or changed to a failing grade (SEAIT Student Handbook 2026 §7.3.5(1)); a numerically worse change to a passing grade is not permitted.']);
             }
 
             if (str_contains($message, 'open request') || str_contains($message, 'UQ_')) {

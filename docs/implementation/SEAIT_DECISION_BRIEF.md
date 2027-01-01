@@ -1,211 +1,249 @@
 # BAKAS — SEAIT Decision Brief (for Registrar / Privacy Officer / SEAIT reviewers)
 
-Date: 2027-01-01. Status: **DRAFT — awaiting SEAIT answers. No decision below is approved yet.**
+Date: 2027-01-01 (revised after the SEAIT Student Handbook 2026 alignment).
+Status: **REVISED — handbook-aligned. Not a SEAIT approval record: answers below quote the
+SEAIT Student Handbook 2026 (official reference copy: `docs/reference/SEAIT-Student-Handbook-2026.pdf`,
+SHA-256 `8814CA5C614A8A863BE097750AE9CFE18966DB436E02F792C593935B8E56C334`). Nothing is marked
+SEAIT-approved that the handbook does not state.**
 
 Prepared by a SEAIT student developer for forwarding to the appropriate SEAIT office
 (Registrar, Academic Affairs, and Privacy Officer, as indicated per item). BAKAS is a
 grading workflow system (grade encoding → approvals → tamper-evident ledger → verifiable
 grade slips) built from the SEAIT handbook. It has so far been tested **with synthetic
-data only**. The 11 policy questions below must be answered before BAKAS is used with
-real student data; until then the system keeps the conservative defaults described here.
+data only**; formal SEAIT UAT sign-off on a deployed HTTPS host is still outstanding.
 
-**How to answer:** for each item, tick "Accept current default", write a different rule
-under "Change to", or note "Deferred". Please add name / signature / date on the decision
-line. A returned copy of this brief is recorded in `DECISION_REGISTER.md`, and the system
-behavior is adjusted where a decision differs from the current default.
+**How to read this brief:** items marked **Answered (handbook)** cite the handbook section
+and BAKAS has been aligned to it. Items marked **Partial** are answered in part by the
+handbook; the remaining question is listed. Items marked **Assumption** are documented,
+reversible software defaults — explicitly **not** SEAIT policy decisions — where the
+handbook is silent; they are flagged for awareness and can be revisited. Open and partial
+items keep a decision line; please add name / signature / date on any decision line you
+complete. A returned copy is recorded in `docs/implementation/DECISION_REGISTER.md`, and
+the system behavior is adjusted where a decision differs from the current default.
 
 ## Summary
 
-| # | Question | Current BAKAS default | Decision owner |
-|---|----------|-----------------------|----------------|
-| 1 | High-assurance "final approval" step-up | Passkey for Registrar/Admin high-risk actions; fresh TOTP for PH/Dean/VPAA academic decisions | SEAIT / Registrar |
-| 2 | Grade-conversion rounding | `ROUND_HALF_UP` to 1 decimal (assumption, unconfirmed) | Registrar |
-| 3 | INC / DR / GWA / honors rules | No INC deadline or auto-conversion; no DR reversal by ordinary correction; GWA/honors not computed | Registrar / Academic Affairs |
-| 4 | Attendance vs grades | No attendance penalty/bonus built (handbook §§7.1.3 vs 7.3 conflict noted) | Academic Affairs |
-| 5 | Correction-request cutoff | Two-week cutoff rejects **new** requests at/after the deadline; timely requests stay actionable, no auto-expiry | Registrar |
-| 6 | Downgrading a passing grade | Blocked (any numerically worse change), pending clarification of "downgraded" | Registrar |
-| 7 | Program Head role | `PROGRAM_HEAD` per handbook replaces "Department Head"; delegation rules undefined | Academic Affairs |
-| 8 | Identity proof / `person_key` linking | Single-account controlled provisioning; no identity-linking process exists yet | Admin / Registrar |
-| 9 | Public slip verification privacy | Validity + optional match/no-match only; no names, student numbers, or grades shown | Privacy Officer |
-| 10 | `SUBMITTED` vs `FINAL` | `SUBMITTED` is the releasable state; no separate release/finalization step invented | Registrar |
-| 11 | Password reset for first-login accounts (`DECISION_REGISTER #78`) | Email reset works and clears the forced-change flag; no Admin "reissue temporary password" action exists | SEAIT / Admin |
+| # | Question | Status | Basis / citation | Decision owner |
+|---|----------|--------|------------------|----------------|
+| 1 | High-assurance "final approval" step-up | **Assumption** (reversible, not SEAIT decision) | Handbook silent; security best practice, UAT-proven | SEAIT / Registrar (optional) |
+| 2 | Grade-conversion rounding | **Partial** — Table 7-2 answered; rounding assumption | §7.3.1 + Table 7-2 | Registrar |
+| 3 | INC / DR / GWA / honors | **Partial** — DR/GWA/honors answered; INC open | §7.3.1, §7.3.2, §7.3.4, §10.4 | Registrar |
+| 4 | Attendance vs grades | **Answered** | §7.1.3 + §7.3 | Academic Affairs |
+| 5 | Correction-request cutoff | **Answered** — two-week cap now enforced | §7.3.5 | Registrar |
+| 6 | Downgrading a passing grade | **Answered** — stricter block kept, handbook-cited | §7.3.5(1)–(2) | Registrar |
+| 7 | Program Head role | **Answered** (title/role); delegation open | §7.3.5 | Academic Affairs |
+| 8 | Identity proof / `person_key` linking | **Assumption** (reversible, not SEAIT decision) | Handbook silent; identity proofing open | Admin / Registrar |
+| 9 | Public slip verification privacy | **Assumption** (reversible; pending Privacy Officer approval) | Handbook silent | Privacy Officer |
+| 10 | `SUBMITTED` vs `FINAL` | **Answered** — `SUBMITTED` is the releasable state | §7.3.5 | Registrar |
+| 11 | Password reset for first-login accounts (`DECISION_REGISTER #78`) | **Assumption** (reversible, not SEAIT decision) | Handbook silent | SEAIT / Admin |
 
 ---
 
 ## Item 1 — "Final approval" / step-up authentication (gate 1)
 
-**Question:** Is the current split acceptable as the high-assurance model, or should
-academic approvers also hold passkeys?
+**Status: Assumption — reversible, not a SEAIT decision.** The handbook does not prescribe
+authentication ceremonies.
 
-**Current default:** A hardware/OS passkey (action-bound, one-time step-up) is required
-for Registrar actions (applying a fully approved grade correction, revoking a slip) and
-for an Administrator resetting another user's MFA. Program Head, College Dean, and VPAA
-academic decisions use a fresh TOTP code instead. The Registrar-application mapping is
-labelled `[NEW]/[OPEN]` in our records.
+**What BAKAS does:** a hardware/OS passkey (action-bound, one-use step-up) is required for
+the high-impact actions — Registrar applying a fully approved grade correction, Registrar
+revoking a slip, and an Administrator resetting another user's MFA. Program Head, College
+Dean, and VPAA academic decisions use a fresh TOTP code instead.
 
-**Options:** (a) Accept as-is. (b) Require passkeys for PH/Dean/VPAA decisions too
-(additional enrollment effort for approvers). (c) A different rule — please specify.
+**Reasoning:** phishing-resistant step-up for the highest-impact actions is security best
+practice, proven in the dev UAT (real Windows Hello ceremony); routine approver decisions
+stay on fresh TOTP. The mapping is policy-toggleable (single config).
 
-**Decision:** ☐ Accept current default ☐ Change to: ______________ ☐ Deferred
+**Open for SEAIT (optional):** accept as-is, or require passkeys for PH/Dean/VPAA decisions
+too.
+
+**Decision:** ☐ Noted as assumption ☐ Change to: ______________ ☐ Deferred
 Name/Signature/Date: ______________
 
 ## Item 2 — Grade-conversion rounding (gate 2)
 
-**Question:** Confirm the rounding rule used to convert a normalized percentage to the
-SEAIT grade, or supply the official rule.
+**Status: Partial — the handbook's Table 7-2 percentage bands are authoritative; the
+rounding of a raw percentage before band conversion is NOT stated in the handbook.**
 
-**Current default:** Raw percentage is kept at high precision; the normalized percentage
-is rounded to 1 decimal using `ROUND_HALF_UP` (e.g. 99.349 → 99.3, 99.350 → 99.4,
-74.95 → 75.0), then mapped through **SEAIT Table 7-2** bands (1.0: 99.4–100.0 …
-3.0: 75.0–75.6; below 75 → 5.0; no 4.0). The converter is versioned
-(`SEAIT-T7-2-HALFUP-V1`). This rounding is an implementation assumption, **not** a
-confirmed handbook rule, and output should not be called official until confirmed.
+**Handbook (§7.3.1 + Table 7-2):** "SEAIT adopts the following numerical grading system, as
+shown in Table 7-2. The passing percentage for all academic courses is 75%, equivalent to a
+grade of 3.0." Bands: 1.0: 99.4–100.0 … 3.0: 75.0–75.6; below 75% → 5.0 (no 4.0). BAKAS
+implements Table 7-2 exactly.
 
-**Options:** (a) Confirm `ROUND_HALF_UP` to 1 decimal. (b) Supply the official rule
-(banker's rounding, truncation, other precision, etc.) — the converter is centralized
-and versioned, so a change is contained but re-issues affected grades/slips.
+**Remaining assumption (not a handbook rule):** raw percentage is normalized to 1 decimal
+using `ROUND_HALF_UP` before the band lookup (e.g. 99.349 → 99.3, 99.350 → 99.4, 74.95 →
+75.0); converter version `SEAIT-T7-2-HALFUP-V1`. This is a documented implementation
+assumption — output should not be called official until the Registrar confirms the rule.
 
-**Decision:** ☐ Accept current default ☐ Change to: ______________ ☐ Deferred
+**Open for SEAIT/Registrar:** confirm `ROUND_HALF_UP` to 1 decimal, or supply the official
+rule (the converter is centralized and versioned, so a change is contained but re-issues
+affected grades/slips).
+
+**Decision:** ☐ Confirm `ROUND_HALF_UP` to 1 decimal ☐ Change to: ______________ ☐ Deferred
 Name/Signature/Date: ______________
 
 ## Item 3 — INC / DR / GWA / honors (gate 3 + handbook 10.5)
 
-**Question:** Provide the written rules for incomplete (INC) and dropped/withdrawn (DR)
-marks, GWA computation, and honors thresholds.
+**Status: Partial — DR, GWA, semestral honors, and Latin honors are defined in the handbook;
+the INC grade definition and completion window are NOT in the handbook.**
 
-**Current default:** INC and DR are mark types, not lifecycle states. BAKAS invents no
-INC completion deadline and never auto-converts an INC; a DR cannot be reversed through
-the ordinary grade-correction path; GWA/honors logic is pending (DR exclusion from GWA
-is provisional). Nothing in this area is computed until the rules are supplied.
+**Handbook — DR (§7.3.1):** "DR – Dropped is a mark given to students who officially
+withdrew from a previously enrolled course within the prescribed duration in section 4.6.2.
+This mark carries no bearing in determining academic honors."
 
-**Needed from SEAIT:** INC completion period and grade-conversion rule; DR reversal
-rules; how GWA is computed (which marks count/excluded, weighting); honors/honor-roll
-thresholds.
+**Handbook — GWA (§7.3.2):** only final grades from academic courses are considered,
+including NSTP; PE courses are included per CMO 39 s. 2021. Semestral GWA = all academic
+courses in the semester; cumulative = all academic courses from first to final semester.
+Formula: GWA = Σ(grade per course × units of the course) ÷ Σ(units of all courses taken).
+Only courses enrolled in SEAIT are used.
 
-**Decision:** ☐ Rules supplied (attach/quote): ______________ ☐ Deferred
+**Handbook — Semestral Honors (§7.3.4):** President's List — semestral GWA 1.000–1.250 with
+no grade below 1.5; Dean's List — semestral GWA 1.251–1.750 with no grade below 2.0; a
+regular course load consistent with the prescribed curriculum is required.
+
+**Handbook — Latin Honors (§10.4):** Summa Cum Laude — 1.000–1.250 cumulative GWA, no grade
+below 1.50 in all courses; Magna Cum Laude — 1.251–1.500, no grade below 1.70; Cum Laude —
+1.501–1.750, no grade below 2.00; plus conditions: only enrolled at SEAIT (no transfer
+students), regular semester load from first to final term (no shifters), no more than the
+maximum units prescribed, no conviction for violating school policies/handbook, no previous
+degree.
+
+**BAKAS status:** no GWA or honors computation logic exists yet (the subject
+`includes_in_gwa` flag exists; DR is a mark type). The rules above are recorded for future
+implementation — nothing is computed or claimed.
+
+**Still open (not in the handbook):** INC definition, completion period, and conversion
+rule. BAKAS invents no INC deadline and never auto-converts an INC.
+
+**Decision (INC rule):** ☐ Rules supplied (attach/quote): ______________ ☐ Deferred
 Name/Signature/Date: ______________
 
-## Item 4 — Attendance conflict (gate 4, handbook §§7.1.3 vs 7.3)
+## Item 4 — Attendance vs grades (gate 4, handbook §§7.1.3 vs 7.3)
 
-**Question:** Confirm BAKAS will build **no** attendance penalty or bonus into grades.
+**Status: Answered — §7.1.3 + §7.3.** Both halves apply (resolving the earlier concern
+that the sections conflicted):
 
-**Current default:** No attendance penalties/bonuses and no automatic grade mutations
-based on attendance. The two handbook sections appear to conflict; we built nothing
-rather than guess.
+- **§7.1.3 Maximum Allowable Absences:** a student who incurred absences (including
+  absences due to tardiness in §7.1.1) in at least 20% of the total number of class hours in
+  the semester shall be given a failing grade of 5.0. A faculty member may exempt students
+  who exceed the 20% limit, subject to the College Dean's approval.
+- **§7.3:** any addition or deduction to a student's final grade for co-curricular
+  activities, attendance, or misconduct is not permitted.
 
-**Decision:** ☐ Accept (no attendance rules in BAKAS) ☐ Change to: ______________ ☐ Deferred
-Name/Signature/Date: ______________
+**BAKAS:** no attendance logic exists and none was added (no attendance records are kept);
+docs and copy were aligned to both halves and the handbook citations are recorded.
 
 ## Item 5 — Grade-correction cutoff (gate 5)
 
-**Question:** Confirm the two-week correction cutoff semantics.
+**Status: Answered — §7.3.5.**
 
-**Current default:** The cutoff is an **intake** cutoff — new correction requests are
-rejected at/after the two-week deadline. Requests accepted in time remain actionable
-until decided (no auto-expiry, no invented processing deadline).
+**Handbook (§7.3.5):** "If the request is filed before the deadline, the request shall be
+recommended by the Program Head and approved by the College Dean. If the request is filed
+after the deadline, the request shall be approved by the Vice President for Academic
+Affairs. In no case shall a request to change a grade be accepted two (2) weeks after the
+deadline for grade submission."
 
-**Options:** (a) Accept. (b) Timely requests should also expire after a processing
-window — please state the window. (c) Different cutoff/length.
-
-**Decision:** ☐ Accept current default ☐ Change to: ______________ ☐ Deferred
-Name/Signature/Date: ______________
+**BAKAS:** the routing chain already matches (pre-deadline: Program Head → College Dean;
+post-deadline: VPAA; requests at/after the cutoff are rejected). New in this batch: the
+late-change cutoff may not exceed the submission deadline + 14 days — enforced in form
+validation and in `usp_SaveClassSection` (THROW 51302), with tests and form copy. Timely
+accepted requests remain actionable (no auto-expiry). Aligned and recorded.
 
 ## Item 6 — Downgrading a passing grade (gate 6)
 
-**Question:** Should a correction that makes an already-passing grade numerically worse
-(including worse-but-still-passing, e.g. 1.4 → 1.9) stay blocked, or are some cases allowed?
+**Status: Answered — §7.3.5(1) + §7.3.5(2).**
 
-**Current default:** Blocked, conservatively, until the handbook meaning of
-"downgraded" is clarified. (Corrections that improve a grade, and fixes to failing
-grades, follow the normal PH → Dean → Registrar approval path.)
+**Handbook (§7.3.5):** "(1) Passing grades, once encoded in the system, can no longer be
+downgraded or changed to a failing grade. (2) A student who has already received a passing
+grade in a subject shall not be permitted to take a re-examination for the purpose of
+improving that grade."
 
-**Options:** (a) Keep blocked. (b) Allow with the normal approval chain — please define
-any allowed cases/exceptions.
-
-**Decision:** ☐ Accept current default ☐ Change to: ______________ ☐ Deferred
-Name/Signature/Date: ______________
+**BAKAS:** keeps the stricter block — any numerically worse change to a passing grade
+(including worse-but-still-passing, e.g. 1.4 → 1.9) is rejected (THROW 51319), and the
+message now cites SEAIT Student Handbook 2026 §7.3.5(1). Relaxing the block to only
+passing→failing would need SEAIT confirmation and was not done on interpretation alone. No
+re-examination feature exists; the §7.3.5(2) prohibition is recorded. Aligned.
 
 ## Item 7 — Program Head mapping and delegation (gate 7)
 
-**Question:** Confirm `PROGRAM_HEAD` (handbook term) replaces "Department Head", and
-define the role's scope and delegation rules.
+**Status: Answered (title/role) — §7.3.5; delegation remains open.**
 
-**Current default:** Canonical role `PROGRAM_HEAD` is used. Scope (which departments/
-programs), and whether/how approval authority can be delegated to another person
-(independent vs delegated approver), are undefined.
+**Handbook (§7.3.5):** uses the title **Program Head** as the pre-deadline recommending
+authority; BAKAS's canonical role is `PROGRAM_HEAD` (the handbook does not use "Department
+Head").
 
-**Needed from SEAIT:** confirmation of naming/scope; delegation rules, if any.
+**Still open:** the handbook does not state Program Head scope (which departments/programs)
+or delegation rules; BAKAS has no delegation feature and holds linking/delegation edge
+cases for review.
 
-**Decision:** ☐ Accept current default ☐ Change to: ______________ ☐ Deferred
+**Decision (delegation/scope, if any):** ☐ None/keep as-is ☐ Rule: ______________ ☐ Deferred
 Name/Signature/Date: ______________
 
 ## Item 8 — Identity proof and `person_key` linking (gate 8)
 
-**Question:** Define how a person's identity is verified when linking accounts, so that
-maker-checker independence (the person requesting a correction must not be the one
-approving/applying it) is correctly enforced.
+**Status: Assumption — reversible, not a SEAIT decision.**
 
-**Current default:** An Administrator creates accounts only from authorized
-requests/lists (allowlisted role/scope, forced password change on first login, no public
-sign-up, no ID scans by default). Each person has an immutable, server-controlled
-`person_key`; maker-checker compares `person_key`, not just distinct user accounts. No
-verified identity-linking process exists yet — single-account controlled provisioning is
-the default, and linking edge cases are held for review.
+**What BAKAS does:** an Administrator creates accounts only from authorized requests/lists
+(allowlisted role/scope, forced password change at first login, no public sign-up, no ID
+scans by default). Maker-checker independence is enforced by the immutable, server-controlled
+`person_key` plus role — the requester cannot approve/apply their own request even from
+another account.
 
-**Needed from SEAIT:** the identity-proofing/linking procedure (documents or office
-verification, who may link, dispute handling).
+**Reasoning:** preserves maker-checker integrity without inventing an identity-proofing
+procedure. **Open for SEAIT/Admin:** a verified identity-linking procedure (documents,
+office verification, who may link, dispute handling) does not exist yet — edge cases are
+held for review.
 
 **Decision:** ☐ Procedure supplied: ______________ ☐ Deferred
 Name/Signature/Date: ______________
 
 ## Item 9 — Public grade-slip disclosure (gate 9) — Privacy Officer
 
-**Question:** Approve (or amend) validity-only public verification of grade slips.
+**Status: Assumption — reversible, not a SEAIT decision; pending Privacy Officer approval.**
 
-**Current default:** Anyone holding a slip's verify link/QR sees only **Valid /
-Superseded / Revoked / Invalid**, plus an optional match/no-match check against printed
-`SUBJECT_CODE GRADE` lines typed in by the visitor. No names, student numbers, or grades
-are disclosed; the page is rate-limited and marked no-store. **SEAIT/Privacy Officer
-approval is required before institutional use.**
+**What BAKAS does:** anyone holding a slip's verify link/QR sees only the validity status —
+**Valid / Superseded / Revoked / Invalid** — plus an optional match/no-match check of
+printed `SUBJECT_CODE GRADE` lines typed by the visitor. No names, student numbers, or grades
+are shown; the slip number printed on the paper slip is not displayed on the public page.
+The verification token is a 256-bit unguessable code (only its hash is stored); the page is
+rate-limited and marked no-store. Labeled pending Privacy Officer approval; public
+verification remains disabled for real records until approved (synthetic data only).
 
-**Options:** (a) Approve as-is. (b) Approve with changes (specify). (c) Do not approve
-public verification (verification would be login-only).
+**Open for Privacy Officer:** approve as-is, approve with changes, or do not approve public
+verification (verification would be login-only).
 
 **Decision:** ☐ Approve ☐ Approve with changes: ______________ ☐ Not approved ☐ Deferred
 Name/Signature/Date: ______________
 
 ## Item 10 — `SUBMITTED` vs `FINAL` lifecycle (gate 10)
 
-**Question:** Is a distinct release/finalization step required after an instructor
-submits a grade sheet, or is `SUBMITTED` the releasable state?
+**Status: Answered — §7.3.5.**
 
-**Current default:** No release step is invented; grade entries remain `SUBMITTED`
-(kept explicit in records), and slips are issued from submitted grades.
+**Handbook (§7.3.5):** "Once a final grade is entered into the system, it is considered
+final and may not be changed by the faculty member concerned without cause. However, if
+they believe an error was made in the recorded grade, the faculty member may request a
+grade change."
 
-**Options:** (a) `SUBMITTED` is releasable — accept. (b) A `FINAL` release step is
-required — please define who performs it and its effects (editing locks, visibility).
-
-**Decision:** ☐ Accept current default ☐ Change to: ______________ ☐ Deferred
-Name/Signature/Date: ______________
+**BAKAS:** single-step — `SUBMITTED` is the releasable/final state; no separate release or
+finalization step was invented, and post-submission changes go through the grade-change
+request workflow. Aligned and documented.
 
 ## Item 11 — Password reset for first-login accounts (`DECISION_REGISTER #78`)
 
-**Question:** May newly provisioned accounts (forced password change on first login) use
-the email password-reset flow, or must an Administrator reissue a temporary password?
+**Status: Assumption — reversible, not a SEAIT decision.**
 
-**Current default:** The standard reset flow (`/password/email`) works for any existing
-account, including first-login accounts, and completing it clears the forced-change
-flag. There is **no** Admin "reissue temporary password" action. Email-ownership-as-
-identity-proof is only sound with **verified institutional email addresses** at
-provisioning time. (In local development, mail is logged to a file; production would
-use real institutional SMTP.)
+**Assumed posture:** Administrator-verified accounts with forced password change and audit;
+for never-activated accounts, the email reset is not the intended support path — an
+Administrator reissue of a temporary password (must-change flag + audit) is the preferred
+flow, because email-ownership-as-identity-proof is only sound with verified institutional
+mailboxes.
 
-**Options:** (a) Allow email reset for first-login accounts; require verified
-institutional emails when provisioning. (b) First-login accounts must go through an
-Admin reissue (requires building that Admin action and telling the user the temporary
-password through a secure channel). (c) Other rule — please specify.
+**Current behavior (unchanged):** `/password/email` works for any existing account,
+including `must_change_password = 1` accounts, and completing the reset clears the flag;
+there is **no** Admin "reissue temporary password" action yet. Local `MAIL_MAILER=log`
+(reset links in the log file) is dev-only; production uses real SMTP. The assumption is
+reversible; a SEAIT/Admin decision is still welcome.
 
-**Decision:** ☐ Accept current default ☐ Change to: ______________ ☐ Deferred
+**Decision:** ☐ Noted as assumption ☐ Change to: ______________ ☐ Deferred
 Name/Signature/Date: ______________
 
 ---
@@ -227,8 +265,8 @@ Name/Signature/Date: ______________
 
 ## After this brief is returned
 
-Each answer is recorded in `docs/implementation/DECISION_REGISTER.md` (gates 1–10 and
-#78), the `[OPEN]` tags are updated, and system behavior is adjusted where a decision
-differs from the current default, with tests covering any behavior change. Until a
-decision is recorded, the defaults above remain in force and BAKAS stays limited to
+Each answer is recorded in `docs/implementation/DECISION_REGISTER.md`, the status tags are
+updated, and system behavior is adjusted where a decision differs from the current default,
+with tests covering any behavior change. Until a decision is recorded, the handbook-aligned
+defaults and the documented assumptions above remain in force and BAKAS stays limited to
 synthetic/non-real data.

@@ -3,40 +3,75 @@
 Date: 2026-12-23. Tags per implementation prompt: [OPEN], [UNVERIFIED], [UNTESTED], [NEW].
 Nothing below is resolved by this document; implementation must keep gated items gated.
 
+**Authoritative institutional reference (2027-01-01):** SEAIT Student Handbook 2026 —
+official copy in the repo at `docs/reference/SEAIT-Student-Handbook-2026.pdf`
+(SHA-256 `8814CA5C614A8A863BE097750AE9CFE18966DB436E02F792C593935B8E56C334`). Gates 1–10
+above were updated against it (see entry 82); handbook-cited answers are not SEAIT
+approvals beyond what the handbook states.
+
 ## Mandatory policy/interpretation gates (prompt §5)
 
-1. **[OPEN] 3FA “final approval” vs Registrar application.** Passkey step-up is scoped to
-   Registrar/Administrator actions (incl. Registrar applying a fully approved correction,
-   slip revocation, another user's MFA reset). Program Head/Dean/VPAA academic decisions use
-   fresh TOTP. Registrar application mapping stays labelled [NEW]/[OPEN]; obtain SEAIT
-   confirmation before institutional use. Do not assign passkeys to Dean/VPAA.
-2. **[OPEN]/[NEW] Grade conversion rounding.** `ROUND_HALF_UP` to 1 decimal is an
-   implementation assumption, not a confirmed handbook rule. Raw % at `DECIMAL(12,8)`,
-   normalized % at `DECIMAL(5,1)`, versioned centralized converter. Do not call output
-   official until Registrar confirmation.
-3. **[OPEN] INC/DR/GWA/honors.** INC/DR are `mark_type`s, not lifecycle states. No invented
-   INC deadline/conversion; no DR reversal via ordinary correction; GWA/honors logic pending
-   or policy-versioned. DR GWA exclusion provisional.
-4. **[OPEN] Attendance conflict** (Handbook §§7.1.3 vs 7.3). No attendance penalties/bonuses
-   or automatic grade mutations will be built.
-5. **[OPEN] Correction cutoff semantics.** Two-week cutoff = intake cutoff for new requests
-   (reject at/after). Timely accepted requests remain actionable; no auto-expiry, no invented
-   processing deadline.
-6. **[NEW] Grade downgrade.** Conservative default: block any numerically worse change from an
-   already-passing result (incl. worse-but-still-passing) until SEAIT clarifies “downgraded”.
-7. **[OPEN] Program Head mapping.** Prompt says Department Head; handbook says Program Head.
-   Canonical `PROGRAM_HEAD` used; scope + independent/delegated approver process to confirm.
-8. **[OPEN] Administrator identity proof and `person_key`.** Admin creates accounts only from
-   authorized requests/lists (allowlisted role/scope, `must_change_password=1`, no public
-   sign-up, no ID scans by default). `person_key` immutable, server-controlled, never from
-   browser. Verified identity-linking process does not exist yet — single-account controlled
-   provisioning default; linking edge cases held for review. Maker-checker must use
-   `person_key`, not just distinct `user_id`s.
-9. **[OPEN] Public grade-slip privacy.** Public verification returns validity/status and
-   optional match/no-match only. No names, student numbers, or grades disclosed. SEAIT/
-   Privacy Officer approval required before institutional use.
-10. **[OPEN] `SUBMITTED` vs `FINAL`** lifecycle distinction. Kept explicit; no invented
-    release step.
+1. **[ASSUMPTION — reversible, not a SEAIT decision] 3FA “final approval” vs Registrar
+   application.** SEAIT Student Handbook 2026 is silent on authentication ceremonies.
+   Passkey step-up is scoped to the high-impact Registrar/Administrator actions (Registrar
+   applying a fully approved correction, slip revocation, another user's MFA reset);
+   Program Head/College Dean/VPAA academic decisions use fresh TOTP. Security best practice,
+   proven in the dev UAT (real Windows Hello); policy-toggleable; no passkeys assigned to
+   Dean/VPAA. Institutional confirmation remains optional/welcome.
+2. **[PARTIAL — Table 7-2 authoritative (handbook §7.3.1); rounding is an assumption]
+   Grade conversion rounding.** Table 7-2 bands (1.0: 99.4–100.0 … 3.0: 75.0–75.6; <75% →
+   5.0; passing 75% = 3.0) implemented exactly. The handbook does not state how a raw
+   percentage is rounded before band conversion; `ROUND_HALF_UP` to 1 decimal stays a
+   documented implementation assumption (converter version `SEAIT-T7-2-HALFUP-V1`; raw % at
+   `DECIMAL(12,8)`, normalized % at `DECIMAL(5,1)`). Do not call output official until
+   Registrar confirmation.
+3. **[PARTIAL — DR/GWA/honors answered by handbook; INC open] INC/DR/GWA/honors.** DR §7.3.1:
+   mark for students who officially withdrew within the §4.6.2 duration; carries no bearing
+   on academic honors. GWA §7.3.2: only final grades from academic courses incl. NSTP and PE
+   (CMO 39 s. 2021); semestral/cumulative weighted average Σ(grade×units)/Σ units; only
+   SEAIT-enrolled courses. Semestral honors §7.3.4: President's List 1.000–1.250 no grade
+   below 1.5; Dean's List 1.251–1.750 no grade below 2.0; regular load required. Latin
+   honors §10.4: Summa 1.000–1.250 (no grade below 1.50), Magna 1.251–1.500 (below 1.70),
+   Cum 1.501–1.750 (below 2.00) + eligibility conditions. No GWA/honors logic exists in
+   BAKAS (recorded for future implementation only); `includes_in_gwa` flag exists; DR is a
+   `mark_type`, not a lifecycle state. INC definition/completion window NOT in the handbook —
+   stays open: no invented INC deadline/conversion, no DR reversal via ordinary correction.
+4. **[ANSWERED — handbook §7.1.3 + §7.3] Attendance conflict.** Absences (incl. tardiness
+   §7.1.1) in ≥20% of total class hours = failing grade 5.0; faculty may exempt exceeding
+   absences subject to College Dean approval (§7.1.3). §7.3 forbids any addition/deduction to
+   a final grade for co-curricular activities, attendance, or misconduct. Both halves aligned
+   in docs/copy; no attendance logic exists or was added.
+5. **[ANSWERED — handbook §7.3.5] Correction cutoff.** Pre-deadline: Program Head
+   recommends + College Dean approves; post-deadline: VPAA approves; "in no case shall a
+   request to change a grade be accepted two (2) weeks after the deadline for grade
+   submission." Chain matches. Alignment: cutoff may not exceed submission deadline + 14
+   days — enforced in form validation + `usp_SaveClassSection` THROW 51302 (tests, form copy).
+   Timely accepted requests remain actionable; no auto-expiry.
+6. **[ANSWERED — handbook §7.3.5(1)–(2)] Grade downgrade.** §7.3.5(1): passing grades, once
+   encoded, can no longer be downgraded or changed to a failing grade; §7.3.5(2): no
+   re-examination to improve a passing grade. The stricter block is kept — any numerically
+   worse change to a passing grade rejected with THROW 51319, message now cites §7.3.5(1);
+   relaxing to only passing→failing requires SEAIT confirmation. No re-exam feature exists.
+7. **[ANSWERED (title/role) — handbook §7.3.5; delegation open] Program Head mapping.**
+   Handbook uses "Program Head" (pre-deadline recommending authority) — canonical
+   `PROGRAM_HEAD` matches. Scope + independent/delegated approver process not stated in
+   handbook — remains open.
+8. **[ASSUMPTION — reversible, not a SEAIT decision] Administrator identity proof and
+   `person_key`.** Admin creates accounts only from authorized requests/lists (allowlisted
+   role/scope, `must_change_password=1`, no public sign-up, no ID scans by default).
+   `person_key` immutable, server-controlled, never from browser. Maker-checker uses role +
+   `person_key`, not just distinct `user_id`s. No verified identity-linking procedure exists
+   yet — held open for SEAIT/Admin; single-account controlled provisioning default.
+9. **[ASSUMPTION — reversible, not a SEAIT decision; pending Privacy Officer approval]
+   Public grade-slip privacy.** Public verification shows validity status only (Valid /
+   Superseded / Revoked / Invalid) plus optional match/no-match; no names, student numbers,
+   or grades disclosed; slip number is on the paper slip, not shown publicly; 256-bit
+   unguessable token (hash stored). Labeled pending Privacy Officer approval; disabled for
+   real records until approved (synthetic data only).
+10. **[ANSWERED — handbook §7.3.5] `SUBMITTED` vs `FINAL` lifecycle.** "Once a final grade is
+    entered into the system, it is considered final and may not be changed by the faculty
+    member concerned without cause" (changes via the grade-change request). Single-step
+    `SUBMITTED` aligns as the releasable/final state; no invented release step.
 11. **[OPEN] SQL actor trust boundary.** Shared SQL login ≠ human actor. Laravel derives actor
     from session + Policies/Gates; procedures re-check actor/role/scope/state/rowversion as
     defense in depth. SQL Server cannot independently prove the human actor.
@@ -1214,3 +1249,28 @@ Nothing below is resolved by this document; implementation must keep gated items
     DEPLOYMENT_CHECKLIST, `DocsTruthAutocompleteTest`; historical mentions kept).
     **Merge-readiness: READY** — no merge/push until user approval; handbook alignment (Task 6)
     branches from the new `main` after merge. Deployment remains on hold.
+
+82. **[HANDBOOK-ALIGNED 2027-01-01 — branch `fix/handbook-alignment`, from `main @ 678a12f`]
+    Task 6 alignment to the SEAIT Student Handbook 2026.** Official handbook copy added at
+    `docs/reference/SEAIT-Student-Handbook-2026.pdf` (+ `docs/reference/README.md`, SHA-256
+    `8814CA5C…B8E56C334`); `SEAIT_DECISION_BRIEF.md` revised; gates 1–10 above updated.
+    Status: **5 answered by the handbook** (#4 §7.1.3 + §7.3; #5 §7.3.5; #6 §7.3.5(1)–(2);
+    #7 §7.3.5 title/role, delegation open; #10 §7.3.5), **2 partial** (#2 Table 7-2
+    authoritative, `ROUND_HALF_UP` 1dp stays an assumption; #3 DR §7.3.1 / GWA §7.3.2 / semestral
+    honors §7.3.4 / Latin honors §10.4 recorded, INC still open), **4 reversible assumptions**
+    explicitly not SEAIT decisions (#1 passkey step-up for high-impact + TOTP routine,
+    policy-toggleable; #8 Admin-verified accounts + maker-checker by role+`person_key`;
+    #9 public verify status-only, no names/grades, 256-bit unguessable token, labeled pending
+    Privacy Officer approval and disabled for real records until approved; #11 Admin reissue
+    temporary password + must-change + audit posture, current `/password/email` behavior
+    unchanged — open as `#78`).
+    **Code alignment:** (a) §7.3.5 two-week cap implemented — `late_change_cutoff_utc` may not
+    exceed `grade_submission_deadline_utc` + 14 days, in `SectionController` validation (with
+    form copy) and in `usp_SaveClassSection` THROW 51302 (new migration
+    `2027_01_01_000001_handbook_alignment.php`); (b) §7.3.5(1) stricter downgrade block kept,
+    THROW 51319 and the instructor validation message now cite the handbook; no attendance or
+    GWA/honors logic added (none exists; docs/copy only). Tests first: new AcademicStructureTest
+    cutoff-cap tests (accept at deadline+14d, reject at +14d+1min, procedure-level rejection)
+    + GradeChangeWorkflowTest handbook-citation assertion; legacy 21-day cutoff fixtures updated.
+    No merge/push/dev sync; deployment on hold. Still open: INC, rounding rule, #1/#8/#9/#11
+    optional institutional answers, formal UAT sign-off on deployed HTTPS.

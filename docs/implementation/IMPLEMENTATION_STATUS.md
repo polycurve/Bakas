@@ -585,6 +585,41 @@ Full gate executed on `fix/task5-scroll-regions @ 18e1adf` before merge (6 commi
 - **Merge-readiness: READY** — awaiting approval to merge `fix/task5-scroll-regions` to
   `main`, push, and watch CI. Deployment remains on hold.
 
+## SEAIT Handbook Alignment (2027-01-01, branch `fix/handbook-alignment`)
+
+Branch from `main @ 678a12f` (checkpoint tag `checkpoint/pre-handbook-alignment`); local
+only, no merge/push/dev sync; deployment on hold. Source: `HANDBOOK_ALIGNMENT_PROMPT.md`
+(Downloads) + uploaded SEAIT Student Handbook 2026.
+
+- **Official reference document added:** `docs/reference/SEAIT-Student-Handbook-2026.pdf`
+  (113 pages, SHA-256 `8814CA5C614A8A863BE097750AE9CFE18966DB436E02F792C593935B8E56C334`) +
+  `docs/reference/README.md`; linked from README, `DECISION_REGISTER.md` and the brief.
+- **`SEAIT_DECISION_BRIEF.md` revised:** **5 answered by the handbook** (#4 §7.1.3 + §7.3,
+  #5 §7.3.5, #6 §7.3.5(1)–(2), #7 §7.3.5 Program Head title with delegation open, #10
+  §7.3.5), **2 partial** (#2 Table 7-2 authoritative + `ROUND_HALF_UP` 1dp assumption; #3
+  DR §7.3.1 / GWA §7.3.2 / semestral honors §7.3.4 / Latin honors §10.4 recorded, INC open),
+  **4 reversible assumptions explicitly not SEAIT decisions** (#1, #8, #9, #11);
+  sign-off section retained. `DECISION_REGISTER.md` gates 1–10 updated + entry #82;
+  `HUMAN_TESTING_GUIDE.md` Task 6 rewritten to the new statuses.
+- **Code alignment:** new migration `2027_01_01_000001_handbook_alignment.php` —
+  `usp_SaveClassSection` rejects a `late_change_cutoff_utc` more than 14 days after the
+  submission deadline (THROW 51302, §7.3.5) and `usp_CreateGradeChangeRequest` THROW 51319
+  now cites §7.3.5(1) (stricter block on any numerically worse change to a passing grade
+  kept); `SectionController` validation closure + procedure error mapping + form copy;
+  `GradeChangeRequestController` handbook-cited validation message. No attendance or
+  GWA/honors logic exists, so docs/copy only (no new modules).
+- **Tests first:** AcademicStructureTest +3 (cutoff accepted at deadline+14d, rejected at
+  +14d+1min, procedure-level rejection) and GradeChangeWorkflowTest handbook-citation
+  assertion; legacy 21-day HTTP cutoff fixtures updated to within the cap; EndToEndWorkflowTest
+  deadline/cutoff computed from one timestamp (boundary determinism). Docs-truth counts
+  reconciled 405/6643 → **408 tests / 6652 assertions**; `28 migrations` → `29 migrations`.
+- **Gate:** full suite 408/6652 exit 0; RouteInventory 4/1575; composer audit clean; npm
+  audit/build; Pint; PHPStan; gitleaks; bakas_test restore 18 tables / 28 procedures / 27
+  EXECUTE grants / 1 sequence UPDATE grant / 0 appender grants / 29 migrations / 0 users /
+  0 grade_ledger; boundary Msg 229. Merge-readiness reported; no merge/push.
+- **Still open:** INC rule, rounding confirmation, optional institutional answers (#1/#8/#9/#11),
+  formal SEAIT UAT sign-off on deployed HTTPS.
+
 ## Reporting rule
 
 After every stage: update this file, REQUIREMENT_TRACEABILITY.md and DECISION_REGISTER.md,

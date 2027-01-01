@@ -2,10 +2,11 @@
 
 Status: deployment **readiness** documentation (Batch E-3.4, 2026-12-26). No production
 deployment is performed by this document. Counts below are the current verified state:
-**405 tests / 6643 assertions**, 18 tables, 28 procedures, 27 EXECUTE grants + 1
-sequence UPDATE grant (`dbo.seq_grade_slip_id`), 28 migrations. The dev synthetic
+**408 tests / 6652 assertions**, 18 tables, 28 procedures, 27 EXECUTE grants + 1
+sequence UPDATE grant (`dbo.seq_grade_slip_id`), 29 migrations. The dev synthetic
 interactive UAT run (including real Windows Hello passkey ceremony) is recorded; formal
-SEAIT UAT/screen-reader sign-off and `[OPEN]` SEAIT policy gates remain open and are
+SEAIT UAT sign-off, the remaining SEAIT policy questions (INC, rounding, optional
+assumptions), and the Privacy Officer public-verification approval remain open and are
 **not** closed by deploying.
 
 ## 1. Host prerequisites
@@ -75,7 +76,8 @@ window — see above).
 Dev `bakas` sync plan (merge-time, **not performed in E-3**): apply migrations
 `2026_12_26_180000/180001` (E-1), `2026_12_26_180100` (E-2.2 ciphertext column),
 `2026_12_26_180200` (E-2.3 last-seen column + `usp_MarkNotificationsRead`),
-`2026_12_26_180300` (ledger envelope validation) via the
+`2026_12_26_180300` (ledger envelope validation) and `2027_01_01_000001` (SEAIT Student
+Handbook 2026 alignment: two-week cutoff cap + handbook-cited downgrade message) via the
 migration login, then provisioning `02` + `03` (grant gate → 27 EXECUTE grants + 1 sequence UPDATE grant), then verify
 18 tables / 28 procedures / ledger chain still valid.
 

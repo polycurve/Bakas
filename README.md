@@ -149,19 +149,25 @@ seeder and walkthrough in [docs/implementation/DEMO_RUNBOOK.md](docs/implementat
 | [docs/implementation/DEMO_RUNBOOK.md](docs/implementation/DEMO_RUNBOOK.md) | Guarded synthetic demo seeder, accounts, walkthrough, slip verification, tamper demo |
 | [docs/implementation/DEPLOYMENT_CHECKLIST.md](docs/implementation/DEPLOYMENT_CHECKLIST.md) | Production deployment checklist, secrets guidance, backup/restore runbook (tested drill) |
 | [docs/implementation/AUTHORIZATION.md](docs/implementation/AUTHORIZATION.md) | Policy layer and documented authorization enforcement matrix |
+| [docs/implementation/DECISION_REGISTER.md](docs/implementation/DECISION_REGISTER.md) | Policy gates, handbook-aligned answers, and reversible assumptions |
+| [docs/implementation/SEAIT_DECISION_BRIEF.md](docs/implementation/SEAIT_DECISION_BRIEF.md) | SEAIT decision brief: handbook-answered items, partial items, assumptions, remaining open questions |
+| [docs/reference/SEAIT-Student-Handbook-2026.pdf](docs/reference/SEAIT-Student-Handbook-2026.pdf) | Official SEAIT Student Handbook 2026 reference copy (grading §7.3, attendance §7.1.3, honors §10.4, Table 7-2) |
 
 ## Project status
 
 BAKAS is a **working prototype using synthetic data only**. The full grade lifecycle —
 structure, gradebook, attested submission, corrections, student portal, slips with public
 verification, ledger verification, audit views, evidence quarantine/scan handling, and the
-notification center - is implemented on `main` (E-Series and V-Series merged) and covered by an automated test suite (`php artisan test --compact`: 405 tests / 6643 assertions, SQL Server;
+notification center - is implemented on `main` (E-Series and V-Series merged) and covered by an automated test suite (`php artisan test --compact`: 408 tests / 6652 assertions, SQL Server;
 18 tables, 28 procedures, 27 procedure grants + 1 sequence grant). CI runs gitleaks full-history secret scanning, PHPStan level 5 (`phpstan.neon`), Pint, dependency audits, and PHP coverage via pcov gated on critical modules (`scripts/coverage-gate.php`); latest CI run: 93.06% lines (4480/4814).
-It is **not production-ready or certified**: several institutional policy decisions remain
-open (for example grade-rounding confirmation, incomplete-mark rules, and approval for public
-slip disclosure); the dev synthetic interactive UAT run (including real Windows Hello passkey
-enrollment/step-up) is recorded, while formal SEAIT UAT sign-off and the manual screen-reader
-audit remain pending. See [docs/implementation/DECISION_REGISTER.md](docs/implementation/DECISION_REGISTER.md)
+It is **not production-ready or certified**: the SEAIT Student Handbook 2026 alignment
+(official reference copy at `docs/reference/SEAIT-Student-Handbook-2026.pdf`) answered most
+policy questions (attendance, correction cutoff, downgrade prohibition, Program Head title,
+grade finality) and recorded the GWA/honors rules, while some decisions remain open
+(grade-rounding confirmation, INC rules, INC/rounding/optional assumption confirmations, and
+Privacy Officer approval for public slip disclosure). The dev synthetic interactive UAT run
+(including real Windows Hello passkey enrollment/step-up) is recorded, while formal SEAIT UAT
+sign-off remains pending. See [docs/implementation/DECISION_REGISTER.md](docs/implementation/DECISION_REGISTER.md)
 for the recorded open items.
 
 ## License
