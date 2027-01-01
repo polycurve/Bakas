@@ -1177,3 +1177,12 @@ Nothing below is resolved by this document; implementation must keep gated items
     full suite 405/6636; gate green (see IMPLEMENTATION_STATUS). P0-02 status unchanged:
     dev Windows Hello evidence accepted, formal closure still awaits SEAIT sign-off on
     deployed HTTPS.
+
+80. **[OPEN — human-only remainder] Task 5 screen-reader audit.** Automated pre-pass
+    executed 2027-01-01 (branch `fix/task5-scroll-regions`): 38 axe audits (19 screens ×
+    1280/390) with 1 `landmark-unique` violation found and fixed (`initScrollableRegions`
+    unique labels; re-audit 0 violations), focus sweep on 4 key pages with 0 unnamed
+    tabbables, full suite 405/6639. The NVDA/Narrator listening pass itself cannot be
+    automated and remains pending the human tester on dev `localhost:8000` (+ demo
+    decision-form check on :8129); Task 5 (NFR-07 manual portion) must not be claimed
+    complete until that pass is reported. Deployment remains on hold per user instruction.

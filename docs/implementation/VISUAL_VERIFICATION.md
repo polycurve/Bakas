@@ -545,6 +545,23 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
   restored 18/28/27 appender 0 (migrations 28); boundary Msg 229.
   P0-02/UAT/[OPEN] gates remain open.
 
+## Addendum 19 — Task 5 Automated Pre-Pass (2027-01-01, branch fix/task5-scroll-regions)
+
+- Demo-seeded `bakas_test` served at `http://127.0.0.1:8129` (evidence
+  `C:\laragon\tmp\bakas-task5\`): 19 screenshots (1280 full-page) + 38 axe-core 4.12.1
+  audits (1280x900 + 390x844) on previously unsampled screens (admin users/detail,
+  registrar departments/sections/roster/slips/approved queue/callout/notifications,
+  PH queue/decision, Dean queue, VPAA queue, instructor gradebook/concern, student
+  grades/concerns/slips, auditor security events).
+- Result after fix: **0 violations** (38 incomplete = bell `aria-valid-attr-value`
+  needs-review per page). Initial run: 1 `landmark-unique` violation (Student Concerns
+  @390, duplicate "Scrollable content" regions) fixed via unique scroll-region labels
+  in `app.js` (`initScrollableRegions`); re-audit clean (region labelled
+  "My concerns table").
+- Focus sweep (login/gradebook/PH decision/student concerns): all tabbable elements
+  have accessible names. Human NVDA/Narrator listening pass still pending (Task 5 not
+  claimed complete).
+
 ## Addendum 18 — Interactive UAT Wrap-Up Batch (2026-12-31, branch fix/uat-wrapup)
 
 - Branch `fix/uat-wrapup` from `main` at `64e4b9e` (checkpoint tag

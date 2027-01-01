@@ -504,6 +504,16 @@ Fix for the GitHub Actions failure on `main @ b6b3276` (run [53079664629](https:
 - **Docs:** current-state counts updated to 405/6636; README coverage updated to latest CI attempt-2 figures 93.06% lines (4480/4814).
 - **Deferred (unchanged):** formal SEAIT UAT sign-off on deployed HTTPS host (P0-02 dev Windows Hello evidence accepted; formal closure still awaits sign-off); Task 5 manual screen-reader/keyboard audit; `[OPEN]` policy gates incl. #78; phone QR scan on a reachable URL. Report only — merge/push awaits approval.
 
+## Task 5 Automated Pre-Pass (2027-01-01, branch `fix/task5-scroll-regions`)
+
+Automated portion of `HUMAN_TESTING_GUIDE.md` Task 5 executed first (deployment on hold per user instruction; no merge/push). Demo seed on `bakas_test` served at `http://127.0.0.1:8129` (evidence `C:\laragon\tmp\bakas-task5\`); dev `bakas` on `http://localhost:8000` untouched/reused for the human pass.
+
+- **Axe:** 38 audits (19 previously unsampled screens × 1280 + 390: admin users/detail, registrar departments/sections/roster/slips/approved queue/callout/notifications, PH queue + decision, Dean queue, VPAA queue, instructor gradebook/concern, student grades/concerns/slips, auditor security events) → **0 violations after fix**; 38 incomplete = known bell `aria-valid-attr-value` needs-review per page. Initial run found 1 violation: `landmark-unique` on Student Concerns @390 (two scroll regions shared "Scrollable content").
+- **Fix:** `initScrollableRegions()` now seeds used labels from `section[aria-labelledby]` implicit landmarks, derives region labels from headings, suffixes inner table regions ("… table"), and guarantees uniqueness — re-audit Student Concerns @390: 0 violations (region labelled "My concerns table"). Regression assertions in `FrontendFoundationTest` (+3).
+- **Focus sweep:** login (6), gradebook (19), PH decision (17), student concerns (18) tabbable elements — 0 unnamed.
+- **Tests/gate:** targeted suites 16/549 PASS (pre-assertion-addition run: FrontendFoundation + DesignPolishV3 + ShellUi); **full suite 405 passed / 6639 assertions** exit 0 (baseline 405/6636; +3); `DocsTruthAutocompleteTest` 4/51 PASS after count updates; Pint passed; `bakas_test` restored 18/28/27 + 1 sequence UPDATE grant / 0 appender / 28 migrations / 0 users / 0 grade_ledger (then re-seeded with demo data for the human pass — restore again before the next gate).
+- **Pending (human-only):** NVDA/Narrator listening pass on dev `localhost:8000` + demo decision-form check — screen-reader announcements cannot be automated. Task 5 is **not** claimed complete until that pass is reported.
+
 ## Reporting rule
 
 After every stage: update this file, REQUIREMENT_TRACEABILITY.md and DECISION_REGISTER.md,
