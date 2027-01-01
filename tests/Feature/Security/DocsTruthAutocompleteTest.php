@@ -142,7 +142,7 @@ class DocsTruthAutocompleteTest extends TestCase
             '[![CI](https://github.com/polycurve/Bakas/actions/workflows/ci.yml/badge.svg)](https://github.com/polycurve/Bakas/actions/workflows/ci.yml)',
             $readme
         );
-        $this->assertStringContainsString('405 tests / 6639 assertions', $readme);
+        $this->assertStringContainsString('405 tests / 6643 assertions', $readme);
         $this->assertStringContainsString('93.06%', $readme);
         $this->assertStringNotContainsString('351 tests / 5641 assertions', $readme);
         $this->assertStringNotContainsString('pending merge approval', $readme);
@@ -152,7 +152,7 @@ class DocsTruthAutocompleteTest extends TestCase
             'docs/implementation/HUMAN_TESTING_GUIDE.md',
         ] as $file) {
             $source = (string) file_get_contents(base_path($file));
-            $this->assertStringContainsString('405 tests / 6639 assertions', $source, $file);
+            $this->assertStringContainsString('405 tests / 6643 assertions', $source, $file);
             $this->assertStringNotContainsString('304 tests / 4083 assertions', $source, $file);
         }
 
@@ -169,7 +169,7 @@ class DocsTruthAutocompleteTest extends TestCase
         $this->assertStringNotContainsString('304 tests', $nfrLine);
 
         $deployment = (string) file_get_contents(base_path('docs/implementation/DEPLOYMENT_CHECKLIST.md'));
-        $this->assertStringContainsString('405 tests / 6639 assertions', $deployment);
+        $this->assertStringContainsString('405 tests / 6643 assertions', $deployment);
         $this->assertStringContainsString('28 migrations', $deployment);
         $this->assertStringNotContainsString('348 tests / 5601 assertions', $deployment);
     }

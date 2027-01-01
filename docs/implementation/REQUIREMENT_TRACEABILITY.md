@@ -595,3 +595,19 @@ implemented (not available on this machine; not wired). Other remaining items un
   rows updated accordingly (still no formal WCAG 2.2 AA certification claim).
 - Deferred unchanged: formal SEAIT sign-off on deployed HTTPS; `[OPEN]` policy gates
   (Task 6). Branch local only — no merge/push; deployment remains on hold.
+
+## Addendum 25 — Task 5 Branch Full Gate (2027-01-01, branch fix/task5-scroll-regions)
+
+- Full pre-merge gate on `fix/task5-scroll-regions @ 18e1adf` (6 commits ahead of
+  `main @ 05be209`; clean tree): composer audit exit 0; npm audit 0; Pint `--test` exit 0;
+  PHPStan 0 errors; gitleaks 8.30.1 exit 0 (134 commits, 0 leaks); `npm run build` exit 0;
+  full suite **405 passed / 6643 assertions** exit 0 (baseline 405/6639; +4 from the
+  `UatWrapupBatchTest` combobox/focus assertions in `475ea80`); `RouteInventoryTest`
+  4/1575; `bakas_test` restored 18 tables / 28 procedures / 27 EXECUTE grants / 1 sequence
+  UPDATE grant / 0 appender grants / 28 migrations / 0 users / 0 grade_ledger; boundary
+  runtime login `SELECT users` exit 0, `UPDATE ledger_head` / `DELETE users` /
+  `EXEC usp_AppendLedgerEvent` denied Msg 229.
+- Docs-truth count reconciled 405/6639 → 405/6643 in README, SETUP_GUIDE,
+  HUMAN_TESTING_GUIDE, DEPLOYMENT_CHECKLIST and `DocsTruthAutocompleteTest` (historical
+  mentions kept). **Merge-readiness: READY** — no merge/push until approved; deployment
+  on hold. Deferred unchanged: Task 6 SEAIT answers, formal UAT sign-off on deployed HTTPS.

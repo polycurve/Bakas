@@ -552,6 +552,39 @@ Human listening/keyboard pass reported 2027-01-01 (`DECISION_REGISTER.md` #80): 
   `SEAIT-T7-2-HALFUP-V1`. "pending SEAIT confirmation" on the Registrar approved-corrections page
   is kept (it names the approving institution, not a data label).
 
+## Task 5 Branch Full Gate (merge-readiness report, 2027-01-01, branch `fix/task5-scroll-regions`)
+
+Full gate executed on `fix/task5-scroll-regions @ 18e1adf` before merge (6 commits ahead of
+`main @ 05be209`; working tree clean). **No merge/push yet — report only.**
+
+- `composer audit --no-interaction` → exit 0, "No security vulnerability advisories found."
+- `npm audit` → exit 0, "found 0 vulnerabilities".
+- `php vendor/bin/pint --test --format agent` → exit 0, passed.
+- `php vendor/bin/phpstan analyse --no-progress --error-format=raw` → exit 0, 0 errors.
+- `gitleaks detect --source . --redact --verbose` (local binary
+  `C:\laragon\tmp\bakas-strengthening\gitleaks-bin\gitleaks.exe` 8.30.1; not on PATH) →
+  exit 0, 134 commits scanned, ~4 MB, no leaks found.
+- `npm run build` → exit 0, built in ~0.6 s.
+- `php artisan test --compact` → **exit 0, 405 passed / 6643 assertions** (baseline
+  405/6639; +4 assertions from the `UatWrapupBatchTest` combobox + focus-restoration
+  assertions in `475ea80`). Full suite was not affected by the docs count updates below
+  except the docs-truth test, re-run separately.
+- `php artisan test --compact tests/Feature/Security/RouteInventoryTest.php` → 4 passed /
+  1575 assertions, exit 0.
+- `bakas_test` restore: `DB_DATABASE=bakas_test php artisan migrate --env=migration --force`
+  exit 0 (28 migrations); `02_configure_database.sql` exit 0; `03_grant_application_execute.sql`
+  exit 0. Verified counts: **18 tables / 28 procedures / 27 EXECUTE grants / 1 sequence UPDATE
+  grant / 0 appender grants / 28 migrations / 0 users / 0 grade_ledger**.
+- Boundary runtime login (`bakas_app_login`, sqlcmd `-I -b`): `SELECT COUNT(*) FROM dbo.users`
+  exit 0 (0); `UPDATE dbo.ledger_head` denied Msg 229 exit 1; `DELETE FROM dbo.users` denied
+  Msg 229 exit 1; `EXEC dbo.usp_AppendLedgerEvent` denied Msg 229 exit 1.
+- Docs-truth count reconciliation: README.md, SETUP_GUIDE.md, HUMAN_TESTING_GUIDE.md,
+  DEPLOYMENT_CHECKLIST.md, and `DocsTruthAutocompleteTest` pins updated 405/6639 → 405/6643
+  (historical entries kept); `DocsTruthAutocompleteTest` re-run after the edits (see the
+  commit message / traceability Addendum 25).
+- **Merge-readiness: READY** — awaiting approval to merge `fix/task5-scroll-regions` to
+  `main`, push, and watch CI. Deployment remains on hold.
+
 ## Reporting rule
 
 After every stage: update this file, REQUIREMENT_TRACEABILITY.md and DECISION_REGISTER.md,

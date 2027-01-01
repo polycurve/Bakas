@@ -1200,3 +1200,17 @@ Nothing below is resolved by this document; implementation must keep gated items
     navigate browser history (`Alt + Left`). The tester confirmed the quick re-check of both
     fixes on dev `localhost:8000` on 2027-01-01 ("Yes, its done now") — Task 5 is closed.
     Deployment remains on hold per user instruction.
+
+81. **[GATE PASSED — awaiting merge approval] Task 5 branch full pre-merge gate
+    (`fix/task5-scroll-regions @ 18e1adf`, 2027-01-01).** composer audit exit 0; npm audit 0;
+    Pint `--test` exit 0; PHPStan 0 errors; gitleaks 8.30.1 exit 0 (134 commits, 0 leaks);
+    `npm run build` exit 0; full suite **405 passed / 6643 assertions** exit 0 (baseline
+    405/6639; +4 assertions from `UatWrapupBatchTest` combobox/focus assertions in `475ea80`);
+    `RouteInventoryTest` 4/1575; `bakas_test` restored 18 tables / 28 procedures / 27 EXECUTE
+    grants / 1 sequence UPDATE grant / 0 appender grants / 28 migrations / 0 users /
+    0 grade_ledger; boundary runtime login (`bakas_app_login`, `-I -b`): `SELECT users` exit 0,
+    `UPDATE ledger_head` / `DELETE users` / `EXEC usp_AppendLedgerEvent` denied Msg 229.
+    Docs-truth count reconciled 405/6639 → 405/6643 (README, SETUP_GUIDE, HUMAN_TESTING_GUIDE,
+    DEPLOYMENT_CHECKLIST, `DocsTruthAutocompleteTest`; historical mentions kept).
+    **Merge-readiness: READY** — no merge/push until user approval; handbook alignment (Task 6)
+    branches from the new `main` after merge. Deployment remains on hold.
