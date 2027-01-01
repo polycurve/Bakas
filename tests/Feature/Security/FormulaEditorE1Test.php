@@ -59,7 +59,7 @@ class FormulaEditorE1Test extends E1TestCase
             'Component type: Weighted component',
             'data-passing-threshold',
             'Passing threshold: 75.0%',
-            'SEAIT 3.0',
+            '3.0 or better',
             'data-formula-preview',
             'Advanced: read-only definition JSON',
             'data-formula-json-details',

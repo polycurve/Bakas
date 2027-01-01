@@ -73,7 +73,7 @@
                             <th scope="col">Entry state</th>
                             <th scope="col">Mark type</th>
                             <th scope="col">Normalized %</th>
-                            <th scope="col">SEAIT Grade</th>
+                            <th scope="col">Grade</th>
                         </tr>
                     </thead>
                     <tbody>

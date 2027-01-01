@@ -52,7 +52,7 @@
                 <th>Units</th>
                 <th>Mark type</th>
                 <th>Normalized %</th>
-                <th>SEAIT grade</th>
+                <th>Grade</th>
             </tr>
         </thead>
         <tbody>

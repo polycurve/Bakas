@@ -16,7 +16,7 @@
     </p>
 
     <div class="formula-guidance" data-passing-threshold>
-        <span class="formula-guidance-item"><x-icon name="badge-check" :size="16" />Passing threshold: 75.0% and above (SEAIT 3.0 or better)</span>
+        <span class="formula-guidance-item"><x-icon name="badge-check" :size="16" />Passing threshold: 75.0% and above (3.0 or better)</span>
         <span class="formula-guidance-item"><x-icon name="layers" :size="16" />Component type: Weighted component</span>
     </div>
 

@@ -231,7 +231,7 @@ passkey-stepped-up slip revocation. Phone QR scanning still needs a reachable UR
    `APP_URL` and works from any phone.
 4. **Compare box:** open the "Verify online:" URL → expect **Valid** (green), no personal
    data, and the "Printed slip contents" box. Type the slip's printed lines as
-   `SUBJECT_CODE GRADE` — use the **SEAIT grade** column, not Normalized % (for the demo
+   `SUBJECT_CODE GRADE` — use the **Grade** column, not Normalized % (for the demo
    slip: `IT101 1.4`). Compare → **Match**. Change it to `IT101 1.9` → **No match**. The
    submission must be the complete printed set (no missing/extra/duplicate subject codes);
    the box returns only Match/No match and never reveals the stored snapshot.

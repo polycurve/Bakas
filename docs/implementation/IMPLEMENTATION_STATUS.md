@@ -536,6 +536,22 @@ Human listening/keyboard pass reported 2027-01-01 (`DECISION_REGISTER.md` #80): 
   defaults remain in force, synthetic data only, deployment on hold. Pointer added in
   `HUMAN_TESTING_GUIDE.md` Task 6.
 
+## Grade Column Label Rename (2027-01-01, branch `fix/task5-scroll-regions`)
+
+- At the requester's suggestion, the user-visible **"SEAIT Grade"** column header is renamed to
+  plain **"Grade"** (display copy only): instructor gradebook header + mobile `data-label`,
+  instructor submit-review, student grades, student dashboard, and slip PDF (`SEAIT grade` →
+  `Grade`); formula guidance "SEAIT 3.0 or better" → "3.0 or better"; `HUMAN_TESTING_GUIDE.md`
+  compare-box instruction updated to the **Grade** column. "GWA" was rejected for this column
+  (GWA is the cross-subject weighted average, gate 3 pending — a per-subject grade is not a GWA),
+  and "Final Grade" was rejected (collides with the unresolved `SUBMITTED` vs `FINAL` gate 10
+  and would be premature for gradebook draft previews).
+- **Internal names unchanged (intentional):** DB column `seait_grade` + `CK_grade_seait`
+  constraint, `@seait_grade` procedure parameters, ledger payload key `seait_grade` (hashed into
+  the ledger chain — renaming would break verification of existing events), and converter version
+  `SEAIT-T7-2-HALFUP-V1`. "pending SEAIT confirmation" on the Registrar approved-corrections page
+  is kept (it names the approving institution, not a data label).
+
 ## Reporting rule
 
 After every stage: update this file, REQUIREMENT_TRACEABILITY.md and DECISION_REGISTER.md,

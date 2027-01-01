@@ -30,7 +30,7 @@
                     <th scope="col">State</th>
                     <th scope="col">Mark</th>
                     <th scope="col" class="col-num">Normalized %</th>
-                    <th scope="col" class="col-num">SEAIT Grade</th>
+                    <th scope="col" class="col-num">Grade</th>
                     <th scope="col" class="actions-col">History</th>
                 </tr>
             </thead>

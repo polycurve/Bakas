@@ -90,7 +90,7 @@
                                 @endforeach
                                 <th scope="col" class="col-num">Raw %</th>
                                 <th scope="col" class="col-num">Normalized %</th>
-                                <th scope="col" class="col-num">SEAIT Grade</th>
+                                <th scope="col" class="col-num">Grade</th>
                                 <th scope="col" class="actions-col">Actions</th>
                             </tr>
                         </thead>
@@ -163,7 +163,7 @@
                                     @endforeach
                                     <td data-label="Raw %" class="col-num" data-preview-raw>{{ \App\Support\Ui\NumberFormat::rawPercent($enrollment->percentage_raw) }}</td>
                                     <td data-label="Normalized %" class="col-num" data-preview-normalized>{{ \App\Support\Ui\NumberFormat::normalizedPercent($enrollment->percentage_normalized) }}</td>
-                                    <td data-label="SEAIT Grade" class="col-num" data-preview-grade>{{ \App\Support\Ui\NumberFormat::grade($enrollment->seait_grade) }}</td>
+                                    <td data-label="Grade" class="col-num" data-preview-grade>{{ \App\Support\Ui\NumberFormat::grade($enrollment->seait_grade) }}</td>
                                     <td data-label="Actions" class="actions-cell">
                                         @if ($editable)
                                             <form id="{{ $formId }}" method="POST" action="{{ $formAction }}" class="draft-form" data-gradebook-form>
