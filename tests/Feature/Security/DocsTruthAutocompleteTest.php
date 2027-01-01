@@ -142,8 +142,8 @@ class DocsTruthAutocompleteTest extends TestCase
             '[![CI](https://github.com/polycurve/Bakas/actions/workflows/ci.yml/badge.svg)](https://github.com/polycurve/Bakas/actions/workflows/ci.yml)',
             $readme
         );
-        $this->assertStringContainsString('397 tests / 6514 assertions', $readme);
-        $this->assertStringContainsString('93.31%', $readme);
+        $this->assertStringContainsString('405 tests / 6629 assertions', $readme);
+        $this->assertStringContainsString('93.38%', $readme);
         $this->assertStringNotContainsString('351 tests / 5641 assertions', $readme);
         $this->assertStringNotContainsString('pending merge approval', $readme);
 
@@ -152,7 +152,7 @@ class DocsTruthAutocompleteTest extends TestCase
             'docs/implementation/HUMAN_TESTING_GUIDE.md',
         ] as $file) {
             $source = (string) file_get_contents(base_path($file));
-            $this->assertStringContainsString('397 tests / 6514 assertions', $source, $file);
+            $this->assertStringContainsString('405 tests / 6629 assertions', $source, $file);
             $this->assertStringNotContainsString('304 tests / 4083 assertions', $source, $file);
         }
 
@@ -165,11 +165,11 @@ class DocsTruthAutocompleteTest extends TestCase
             }
         }
         $this->assertNotSame('', $nfrLine);
-        $this->assertStringContainsString('397 tests', $nfrLine);
+        $this->assertStringContainsString('405 tests', $nfrLine);
         $this->assertStringNotContainsString('304 tests', $nfrLine);
 
         $deployment = (string) file_get_contents(base_path('docs/implementation/DEPLOYMENT_CHECKLIST.md'));
-        $this->assertStringContainsString('397 tests / 6514 assertions', $deployment);
+        $this->assertStringContainsString('405 tests / 6629 assertions', $deployment);
         $this->assertStringContainsString('28 migrations', $deployment);
         $this->assertStringNotContainsString('348 tests / 5601 assertions', $deployment);
     }

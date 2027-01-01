@@ -2,9 +2,11 @@
 
 Status: deployment **readiness** documentation (Batch E-3.4, 2026-12-26). No production
 deployment is performed by this document. Counts below are the current verified state:
-**397 tests / 6514 assertions**, 18 tables, 28 procedures, 27 EXECUTE grants,
-28 migrations. P0-02 passkey ceremony, human UAT/screen-reader sign-off, and `[OPEN]`
-SEAIT policy gates remain open and are **not** closed by deploying.
+**405 tests / 6629 assertions**, 18 tables, 28 procedures, 27 EXECUTE grants + 1
+sequence UPDATE grant (`dbo.seq_grade_slip_id`), 28 migrations. The dev synthetic
+interactive UAT run (including real Windows Hello passkey ceremony) is recorded; formal
+SEAIT UAT/screen-reader sign-off and `[OPEN]` SEAIT policy gates remain open and are
+**not** closed by deploying.
 
 ## 1. Host prerequisites
 
@@ -55,12 +57,13 @@ window — see above).
    migrations own rollback drops — restore from backup to roll back schema).
 5. Provisioning (sysadmin/migration privileges, passwords via env vars only):
    `01_create_logins.sql` (once per instance) → `02_configure_database.sql` →
-   `03_grant_application_execute.sql` (must end at **27 EXECUTE grants**, appender
-   `usp_AppendLedgerEvent` ungranted; the gate throws if a required procedure is missing).
+   `03_grant_application_execute.sql` (must end at **27 EXECUTE grants + UPDATE on
+   `dbo.seq_grade_slip_id`**, appender `usp_AppendLedgerEvent` ungranted; the gate throws
+   51090 if a required procedure is missing and 51091 if the slip sequence is missing).
 6. Ensure `storage/app/private/evidence/` exists and is writable by the web user
    (evidence files live outside the webroot). `php artisan config:cache` after env is final.
 7. Restart web SAPI; confirm `GET /health` returns `database: ok`.
-8. Smoke checks: staff login + TOTP; passkey area loads (ceremony itself is P0-02);
+8. Smoke checks: staff login + TOTP; passkey area loads (real ceremony recorded in dev UAT 2026-12-30/31; production HTTPS ceremony is part of sign-off);
    instructor gradebook draft save; Registrar slip issue + public verify of the issued link;
    evidence upload shows scan state; notification bell renders; `/registrar/ledger/verify`
    shows valid chain.
@@ -69,7 +72,7 @@ Dev `bakas` sync plan (merge-time, **not performed in E-3**): apply migrations
 `2026_12_26_180000/180001` (E-1), `2026_12_26_180100` (E-2.2 ciphertext column),
 `2026_12_26_180200` (E-2.3 last-seen column + `usp_MarkNotificationsRead`),
 `2026_12_26_180300` (ledger envelope validation) via the
-migration login, then provisioning `02` + `03` (grant gate → 27), then verify
+migration login, then provisioning `02` + `03` (grant gate → 27 EXECUTE grants + 1 sequence UPDATE grant), then verify
 18 tables / 28 procedures / ledger chain still valid.
 
 ## 4. Evidence scanner operator duty (mandatory)
@@ -133,8 +136,8 @@ not downgrade procedures/columns; the database restore is the rollback mechanism
 
 ## 6. Open gates at deploy time (not closed by deployment)
 
-- P0-02 real passkey ceremony (needs HTTPS/secure context + human with authenticator).
-- Human UAT + manual screen-reader audit sign-off.
+- P0-02 passkey ceremony: dev synthetic Windows Hello enrollment + step-up recorded (2026-12-30/31); a production HTTPS ceremony remains part of SEAIT UAT sign-off.
+- Formal SEAIT UAT sign-off + manual screen-reader audit remain pending (dev synthetic interactive UAT run recorded in `DECISION_REGISTER.md`).
 - `[OPEN]` SEAIT policy decisions (see `DECISION_REGISTER.md`) — deploy must not invent them.
 - Coverage percentage: reported by CI pcov artifact and gated on 16 critical
   modules by `scripts/coverage-gate.php` (floors at or below CI run 52479893912

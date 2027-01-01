@@ -82,7 +82,7 @@ $env:DB_DATABASE = 'bakas'
 php artisan migrate --env=migration --force
 ```
 
-This runs 23 migrations: 16 base tables + `passkeys` table (18 physical tables total), 27
+This runs 28 migrations: 16 base tables + `passkeys` table (18 physical tables total), 28
 stored procedures, `session_epoch` / `proposed_component_scores_json` columns and the
 `seq_grade_slip_id` sequence. Verified on a disposable empty database (`DISPOSABLE_DB_DRILL.md`).
 
@@ -99,10 +99,12 @@ foreach ($db in @('bakas', 'bakas_test')) {
 
 `02_configure_database.sql` creates users `bakas_app` / `bakas_migration` and role
 `bakas_application_role`: SELECT + DENY INSERT/UPDATE/DELETE on the 15 business tables, CRUD on
-`password_reset_tokens` and `passkeys`. `03_grant_application_execute.sql` is the 26-procedure
-gate (throws 51090 and grants nothing if any required procedure is missing); it never grants
-internal `dbo.usp_AppendLedgerEvent` and revokes any stale/non-required EXECUTE grants
-(including an accidental appender grant).
+`password_reset_tokens` and `passkeys`. `03_grant_application_execute.sql` is the 27-procedure
+EXECUTE gate (throws 51090 and grants nothing if any required procedure is missing); it never
+grants internal `dbo.usp_AppendLedgerEvent`, revokes any stale/non-required EXECUTE grants
+(including an accidental appender grant), and adds the sole non-procedure grant: `UPDATE` on
+`dbo.seq_grade_slip_id` (grade-slip ID allocation via `SELECT NEXT VALUE FOR`; throws 51091
+if the sequence is missing). Re-run the script on every database after migrations.
 
 ## 7. Web server vhost
 
@@ -114,6 +116,16 @@ restart Apache. Verify:
 curl.exe -s http://bakas.test/health
 # {"status":"ok","app":"BAKAS","database":"ok","time_utc":"..."}
 ```
+
+### Local WebAuthn/passkey testing (localhost)
+
+WebAuthn needs a secure context **and** a domain relying-party ID. Use
+`http://localhost:8000` — not `http://127.0.0.1:8000` (browsers reject an IP-literal RP ID
+with *"This is an invalid domain."*). `config/passkeys.php` derives `relying_party_id`
+(`localhost`) and `allowed_origins` from `APP_URL`, so temporarily set
+`APP_URL=http://localhost:8000` in `.env`, run `php artisan config:clear`, then
+`php artisan serve --host=127.0.0.1 --port=8000`. Passkeys are bound to that RP ID;
+restore `APP_URL` and clear config after testing.
 
 ### Production: cache the configuration (required on Windows/Apache)
 
@@ -152,7 +164,7 @@ password change.
 
 ```powershell
 npm run build                       # Vite assets are required for the full suite (asset tests)
-php artisan test --compact          # 397 tests / 6514 assertions on bakas_test
+php artisan test --compact          # 405 tests / 6629 assertions on bakas_test
 vendor\bin\pint --dirty --format agent
 composer audit
 npm audit

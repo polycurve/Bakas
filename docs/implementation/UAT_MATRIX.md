@@ -75,15 +75,33 @@ default framework ExampleTests were removed in P2-01.
 | NFR-12 Security checklist | Permission boundary, sensitive-key redaction, log-redaction scan (0 `Log::`/`logger(`/`error_log(` in app) | Partial — no formal OWASP ASVS 5.0 audit |
 | Controls needing manual/external work | Malware scanning wired config-gated (`EvidenceScanWiringTest` 5 tests + real Defender proof; `MALWARE_SCANNING.md`), human UAT, SEAIT policy approvals, hidden grading UI check | **Open** (human items) |
 
-## Human UAT checklist (not yet executed — for SEAIT reviewers)
+## Human UAT checklist
+
+**Status 2026-12-31 — dev synthetic UAT run recorded (formal SEAIT reviewer sign-off remains
+open):** executed in dev `bakas` with synthetic data on 2026-12-30/31 following
+`HUMAN_TESTING_GUIDE.md` Tasks 1–4 (evidence, audit ids, ledger hashes and findings are in
+`DECISION_REGISTER.md` #77).
+
+- **1–4 — completed:** term/subject/section + roster; formula + draft + attested TOTP
+  submission; student grades + concern + instructor resolution; correction request +
+  PH/Dean TOTP approvals (distinct `person_key`s) + Registrar **real Windows Hello passkey
+  step-up** apply (not simulated).
+- **5 — partial:** desktop public verify completed (Valid; compare `IT101 1.4` Match /
+  `IT101 1.9` No match; bad token Invalid; optional passkey-stepped-up revoke → Revoked).
+  The phone-camera QR scan was not run because local `APP_URL=http://localhost:8000` is not
+  reachable from a phone; run it on the deployed public HTTPS URL (or LAN-IP override).
+- **6 — partial:** Administrator provisioning (PH/Dean accounts) + MFA reset with passkey
+  step-up completed; Auditor chain/security-events walkthrough and account deactivation were
+  not exercised in this run.
+- **7 — open:** manual keyboard + screen-reader walkthrough at 360px and desktop (Task 5).
 
 1. Registrar creates a real-format term/subject/section and enrolls a synthetic student.
-2. Instructor creates a formula in the UI (JSON component editor) and saves drafts; submit
-   with an authenticator-app TOTP.
+2. Instructor creates a formula in the UI (structured component editor) and saves drafts;
+   submit with an authenticator-app TOTP.
 3. Student views grades, raises a concern, and confirms history shows both ledger events.
-4. Instructor uploads evidence and requests a correction; PH/Dean approve with TOTP (two
+4. Instructor records evidence and requests a correction; PH/Dean approve with TOTP (two
    different `person_key` holders); Registrar completes a **real browser WebAuthn step-up**
-   (HTTPS or localhost; P0-02 human-blocked).
+   (HTTPS or localhost; real Windows Hello ceremony recorded in dev UAT 2026-12-31).
 5. Registrar issues a slip, scans the QR with a phone, confirms the public page shows only
    validity, and compares printed lines.
 6. Auditor verifies chain + views security events; Administrator provisions/deactivates an

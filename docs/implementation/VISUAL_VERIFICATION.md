@@ -544,3 +544,36 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
   audit 0; npm audit 0; pint --test 0; RouteInventoryTest 4/1575; bakas_test
   restored 18/28/27 appender 0 (migrations 28); boundary Msg 229.
   P0-02/UAT/[OPEN] gates remain open.
+
+## Addendum 18 — Interactive UAT Wrap-Up Batch (2026-12-31, branch fix/uat-wrapup)
+
+- Branch `fix/uat-wrapup` from `main` at `64e4b9e` (checkpoint tag
+  `checkpoint/pre-uat-wrapup`); local only, no merge/push/dev sync. Evidence:
+  `C:\laragon\tmp\bakas-uat-wrapup\`.
+- Fixture: `bakas_test` `migrate:fresh --seed` (synthetic demo dataset served on
+  `http://127.0.0.1:8129`, `APP_URL=http://127.0.0.1:8129`, server run with the
+  migration login) plus a fixture add-on creating one OPEN concern ticket and four
+  change requests (PH pending, Dean recommended, Registrar approved, VPAA
+  post-deadline pending) for badge/callout/popover coverage.
+- Changed-page screenshots (18 PNGs, 1280x900 and 390x844 full-page):
+  registrar dashboard (Approved corrections badge), registrar departments (optional
+  parent), registrar slips (searchable Find student filter), registrar change
+  request #3 (Ready to apply callout), registrar notification popover open, PH
+  dashboard (Recommendations badge), PH notification popover open, instructor
+  submit review, instructor concern (OPEN: only In review offered).
+- Accessibility: axe-core 4.12.1 audited those 9 states at 1280x900 and 390x844
+  (18 audit JSONs): **0 violations** across all 18. Incomplete (needs review, not
+  failures): 20 total = 1 `aria-valid-attr-value` per audit (18) from axe 4.12.1's
+  `controlsWithinPopup` pre-check, which always flags `aria-haspopup` +
+  `aria-controls` as needing review (both attributes are required on the
+  notification bell) + 1 `color-contrast` on the two 1280 open-popover audits
+  because the overlay partially overlaps page content (axe cannot compute the
+  underlying background; text uses existing palette tokens). A
+  `scrollable-region-focusable` violation found on the submit-review page at 390
+  (roster table inside a scrollable panel without keyboard access after a viewport
+  resize) was fixed in this batch (table wrapped in `.table-wrap`,
+  `initScrollableRegions()` re-runs on resize); re-captured and re-audited → 0
+  violations.
+- Tests: `UatWrapupBatchTest` 7 tests / 112 assertions (pre-fix 2 passed / 5
+  failed); `PermissionBoundaryTest` runtime-role sequence test (+1 test / +3
+  assertions); full suite 405 passed / 6629 assertions (baseline 397/6514; +8/+115).

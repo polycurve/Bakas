@@ -1059,3 +1059,95 @@ Nothing below is resolved by this document; implementation must keep gated items
     - **Deferred:** GitHub Actions run of the updated workflow awaits push/PR
       approval; P0-02/UAT/[OPEN] and institutional blockers remain open/out of
       scope.
+
+77. **[RESOLVED 2026-12-31 — Interactive UAT executed in dev `bakas` (synthetic) + wrap-up fixes]**
+    Run dates 2026-12-30/31 against dev database `bakas` with synthetic accounts only
+    (`scripts/make-dev-accounts.php` reset admin/registrar/instructor/student; Admin then
+    provisioned `programhead@bakas.test` user 7 and `dean@bakas.test` user 8 with distinct
+    `person_key`s A3455262… / FC2D1579…). `APP_URL` was temporarily pointed at
+    `http://localhost:8000` (WebAuthn RP ID = `localhost`; `127.0.0.1` is rejected by the
+    browser with `"This is an invalid domain."`).
+
+    **Executed flow + evidence (`dbo.audit_logs` ids):**
+    - **Task 1 (P0-02 real ceremony):** Registrar user 4 TOTP + passkey #1 "Windows Hello
+      Laptop" (PASSKEY_REGISTERED success, audit #24, 2026-12-30 06:22:32 UTC); Admin user 3
+      TOTP + passkey #2 "Admin Laptop" (audit #30), then action-bound step-up MFA reset on
+      instructor user 5 (`ADMIN_MFA_RESET`/`MFA_RESET` success audit #31/#32 06:40:16 UTC;
+      passkey `last_used_at` 06:40:14 UTC; zero `PASSKEY_STEPUP_REJECTED` rows). Tester
+      confirmed real **Windows Hello** prompts completed in the browser; audit `user_agent`
+      columns are NULL so the browser product was not captured; method = Windows Hello
+      passkey. Registrar passkey #1 was used again for apply-approved-change (2026-12-31
+      04:40 UTC) and revoke-slip (22:18:06 UTC) step-ups (`last_used_at` updated).
+    - **Task 2:** TOTP enrollment + password+TOTP sign-in + recovery-code login + recovery
+      reuse rejection + TOTP replay rejection confirmed by the tester.
+    - **Task 3:** structure (CCS / 2026-2027-1 / IT101 / IT101-A OPEN, enrollment 1; audit
+      #56–#60) → formula v1 (Quizzes 30 / Outputs 30 / Exams 40) → draft 89/89/89 (raw
+      89.00000000, normalized 89.0, grade 1.9; entry 1) → attested TOTP submission
+      (SHEET_SUBMITTED #67; ledger seq 1 `GRADE_SUBMITTED` hash AE92B77E… matching head) →
+      student 6 first login + concern ticket 1 GRADE_QUERY (TICKET_CREATED #71) →
+      instructor IN_REVIEW then RESOLVED (TICKET_UPDATED #78/#79; grade unchanged 89.0/1.9)
+      → correction request 1 PRE_DEADLINE COMPUTATION_ERROR, proposed 95/95/95 → 95.0/1.4
+      with text evidence reference (REQUEST_CREATED #80) → PH RECOMMEND with TOTP (approval
+      step 1; DECISION_RECORDED #91) → Dean APPROVE with TOTP (approval step 2;
+      DECISION_RECORDED #101; ledger seq 2 `GRADE_CHANGE_APPROVED` hash 5D76048F…) →
+      Registrar passkey step-up apply (APPROVED_CHANGE_APPLIED #104; entry 95/95/95 →
+      95.0/1.4; ledger seq 3 `GRADE_CHANGE_APPLIED` hash 5DB06504…) → slip 1 v1 VALID issued
+      (SLIP_ISSUED #106; ledger seq 4 `SLIP_ISSUED` hash A6FE2E9A…; token ciphertext
+      stored) → Task 4 desktop verify: Valid; compare `IT101 1.4` Match; `IT101 1.9` No
+      match; bad token Invalid; optional revoke slip via passkey step-up → REVOKED
+      (SLIP_REVOKED #109; ledger seq 5 `SLIP_REVOKED` hash 2D0C8E23… matching head). All 5
+      ledger hashes matched `ledger_head`.
+    - Formal SEAIT UAT sign-off on a deployed HTTPS host remains open: this run is dev
+      synthetic evidence and does not close institutional sign-off or `[OPEN]` policy gates.
+
+    **UAT findings fixed in this wrap-up batch (branch `fix/uat-wrapup`, from `main @ 64e4b9e`,
+    checkpoint tag `checkpoint/pre-uat-wrapup`):**
+    1. Departments form marked nullable `parent_department_id` as HTML `required`, blocking
+       the first department (server validation already nullable + `exists`). Fixed view
+       (label "Parent department (optional)", no `required`) + tests.
+    2. Submit-review copy claimed "no draft entries left" while draft entries are what
+       submission locks. Replaced with accurate notes (missing entries block; drafts are
+       locked/submitted) + tests.
+    3. Concern form offered all four statuses from OPEN and the controller hid the
+       procedure's transition error behind a generic message. Now only legal next statuses
+       are offered (OPEN → IN_REVIEW; IN_REVIEW → RESOLVED|CLOSED; terminal read-only);
+       controller pre-validates with explanatory messages and maps procedure THROWs; terminal
+       shows a final-state note + tests.
+    4. Registrar pending notification linked to the read-only `/changes/{id}` page and the
+       sidebar queue had no pending indicator. Added scoped nav pending-action badges (only
+       when count > 0: Registrar Approved corrections, PH Recommendations, Dean Change
+       approvals, VPAA Post-deadline decisions; same scope as the queues, accessible
+       "N pending" label), Registrar pending notification links to Approved corrections, and
+       `/changes/{id}` shows a Registrar "Ready to apply" callout + tests.
+    5. Grade-slip issuance failed under the least-privilege login: `SELECT NEXT VALUE FOR
+       dbo.seq_grade_slip_id` needs UPDATE on the sequence, which provisioning 03 never
+       granted (`Msg 229`; hidden by a generic error; tests ran as owner). Added idempotent
+       `GRANT UPDATE ON OBJECT::[dbo].seq_grade_slip_id TO [bakas_application_role]` with a
+       missing-sequence guard (THROW 51091) to `03_grant_application_execute.sql` + runtime
+       `PermissionBoundaryTest` sequence test, re-ran 03 on dev `bakas` and restored
+       `bakas_test`; removed `target="_blank"` from the issue-slip form (same-tab download;
+       failures stay in place, no duplicate tab) and added a client-side searchable student
+       filter ("Find student", no extra data exposed) + tests.
+    6. Notification bell was an `<a href="/notifications">` that navigated away. Rebuilt as a
+       button + anchored popover (`aria-haspopup="dialog"`, `aria-expanded`,
+       `aria-controls`) with `UserNotifications::previewFor($user, 5)`, header + "See all
+       notifications", 5 latest derived items, empty state, "Mark all as read" when unread >
+       0, Esc/click-outside close with focus return, responsive desktop/390 layout;
+       notification text keeps the no-student-identity/no-grade rule + tests.
+    7. Docs/guide truth: HUMAN_TESTING_GUIDE corrected (localhost + `APP_URL` RP ID, admin
+       passkey enrollment before admin step-up, concern two-step lifecycle, evidence
+       quarantine note, compare-box purpose, password-reset note); UAT results/findings
+       recorded; README coverage 93.31% → 93.38% lines (4429/4743).
+
+    **Policy question recorded (no code change, `[OPEN]`, ties to gate 8):** password reset
+    (`/password/email`) currently works for newly provisioned `must_change_password = 1`
+    accounts and completing it clears the flag; Admin has no "reissue temporary password"
+    action. Email-ownership-as-identity-proof is acceptable only with verified institutional
+    mailboxes; local `MAIL_MAILER=log` (reset links in `storage/logs/laravel.log`) is
+    dev-only. SEAIT decision required.
+
+78. **[OPEN] Password reset for first-login accounts / Admin reissue flow.** See #77 policy
+    note: decide whether accounts with `must_change_password = 1` may use the email reset
+    flow (current default) or must be reissued a temporary password by an Administrator
+    (requires an Admin reissue action that does not exist yet). Until decided, keep the
+    current default and provision only verified institutional email addresses in real use.
