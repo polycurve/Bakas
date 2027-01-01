@@ -1178,11 +1178,24 @@ Nothing below is resolved by this document; implementation must keep gated items
     dev Windows Hello evidence accepted, formal closure still awaits SEAIT sign-off on
     deployed HTTPS.
 
-80. **[OPEN — human-only remainder] Task 5 screen-reader audit.** Automated pre-pass
-    executed 2027-01-01 (branch `fix/task5-scroll-regions`): 38 axe audits (19 screens ×
+80. **[ADDRESSED — pending human re-check of 2 fixes] Task 5 screen-reader audit.** Automated
+    pre-pass executed 2027-01-01 (branch `fix/task5-scroll-regions`): 38 axe audits (19 screens ×
     1280/390) with 1 `landmark-unique` violation found and fixed (`initScrollableRegions`
     unique labels; re-audit 0 violations), focus sweep on 4 key pages with 0 unnamed
-    tabbables, full suite 405/6639. The NVDA/Narrator listening pass itself cannot be
-    automated and remains pending the human tester on dev `localhost:8000` (+ demo
-    decision-form check on :8129); Task 5 (NFR-07 manual portion) must not be claimed
-    complete until that pass is reported. Deployment remains on hold per user instruction.
+    tabbables, full suite 405/6639. Human listening/keyboard pass reported 2027-01-01: Tab order
+    and zoom/360px passed; **2 findings fixed** on `fix/task5-scroll-regions`:
+    1. Registrar → Grade slips: replaced the separate "Find student" search input + Student
+       `<select>` with one accessible searchable Student combobox (`data-searchable-select`,
+       ARIA `role="combobox"` / `role="listbox"`, arrow/Enter/Esc keyboard handling,
+       hidden native `<select name="student_user_id">` preserved for server submission and
+       progressive enhancement, `overflow: visible` on panels containing `.combobox`,
+       capture-phase submit guard for unmatched typed text).
+    2. `Esc` focus restoration: row menus (`details[data-row-menu]`) and `<dialog data-app-modal>`
+       dialogs (including those opened from inside a row menu) now restore focus to the visible
+       trigger (`<summary>` for row menus or the opener button) on close/`Escape` instead of
+       dropping focus to `<body>`; notification bell and command palette already restored focus
+       and were re-verified. `Escape` in an open combobox closes the listbox and keeps focus on
+       the combobox input.
+    Note: `Esc` closes overlays/menus/dialogs and returns focus to their trigger; it does not
+    navigate browser history (`Alt + Left`). Task 5 remains open for the tester's quick re-check
+    of these two fixes before formal closure. Deployment remains on hold per user instruction.

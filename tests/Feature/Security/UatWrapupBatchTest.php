@@ -435,7 +435,7 @@ class UatWrapupBatchTest extends TestCase
         $pending->assertDontSee('data-registrar-apply-callout', false);
     }
 
-    public function test_slip_issue_form_has_searchable_student_filter_and_no_blank_target(): void
+    public function test_slip_issue_form_has_combined_searchable_student_combobox_and_no_blank_target(): void
     {
         $registrar = $this->makeUser('REGISTRAR');
         $termId = $this->makeTerm($registrar);
@@ -445,16 +445,21 @@ class UatWrapupBatchTest extends TestCase
         ]);
 
         $page = $this->getAs($registrar, '/registrar/slips')->assertOk();
-        $page->assertSee('id="issue_student_filter"', false);
-        $page->assertSee('data-student-filter="issue_student_user_id"', false);
-        $page->assertSee('aria-controls="issue_student_user_id"', false);
-        $page->assertSeeText('Find student');
+        $page->assertDontSee('id="issue_student_filter"', false);
+        $page->assertDontSeeText('Find student');
+        $page->assertSee('id="issue_student_user_id"', false);
+        $page->assertSee('name="student_user_id"', false);
+        $page->assertSee('data-searchable-select', false);
         $page->assertSeeText('Picker Target Student (SYN-PICK-001)');
         $page->assertDontSee('target="_blank"', false);
         $page->assertSee('data-loading-download', false);
 
-        $this->assertStringContainsString('data-student-filter', (string) file_get_contents(resource_path('js/app.js')));
-        $this->assertStringContainsString('initStudentFilters', (string) file_get_contents(resource_path('js/app.js')));
+        $js = (string) file_get_contents(resource_path('js/app.js'));
+        $this->assertStringContainsString('data-searchable-select', $js);
+        $this->assertStringContainsString('initSearchableSelects', $js);
+        $this->assertStringContainsString("role', 'combobox'", $js);
+        $this->assertStringContainsString('modalReturnFocus', $js);
+        $this->assertStringContainsString("openMenu.querySelector('summary')", $js);
     }
 
     public function test_notification_bell_opens_preview_popover_with_see_all_and_five_latest_items(): void

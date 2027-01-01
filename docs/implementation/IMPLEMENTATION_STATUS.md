@@ -514,6 +514,15 @@ Automated portion of `HUMAN_TESTING_GUIDE.md` Task 5 executed first (deployment 
 - **Tests/gate:** targeted suites 16/549 PASS (pre-assertion-addition run: FrontendFoundation + DesignPolishV3 + ShellUi); **full suite 405 passed / 6639 assertions** exit 0 (baseline 405/6636; +3); `DocsTruthAutocompleteTest` 4/51 PASS after count updates; Pint passed; `bakas_test` restored 18/28/27 + 1 sequence UPDATE grant / 0 appender / 28 migrations / 0 users / 0 grade_ledger (then re-seeded with demo data for the human pass — restore again before the next gate).
 - **Pending (human-only):** NVDA/Narrator listening pass on dev `localhost:8000` + demo decision-form check — screen-reader announcements cannot be automated. Task 5 is **not** claimed complete until that pass is reported.
 
+## Task 5 Human Audit Follow-Up Fixes (2027-01-01, branch `fix/task5-scroll-regions`)
+
+Human listening/keyboard pass reported 2027-01-01 (`DECISION_REGISTER.md` #80): Tab order and 200% zoom / 360px passed; **2 findings fixed** locally on `fix/task5-scroll-regions` (deployment on hold; no merge/push):
+
+- **Combined searchable Student combobox (`/registrar/slips`):** removed the separate `Find student` search input and enhanced `<select name="student_user_id" data-searchable-select>` into a single accessible combobox (`role="combobox"` / `role="listbox"`, arrow/Enter/Esc handling, hidden native `<select>` preserved for server submission + progressive enhancement, capture-phase submit guard blocking unmatched typed text before loading overlay). CSS added `.page-app section.panel:has(.combobox) { overflow: visible; }` so the open dropdown is never clipped, plus `row-gap: var(--space-3)` on desktop `.form-grid`.
+- **`Escape` focus restoration (`resources/js/app.js`):** row menus (`details[data-row-menu]`) and `<dialog data-app-modal>` modals (including modals opened from inside a row menu) now restore focus to their visible trigger (`<summary>` for row menus or the opener button) on close/`Escape` instead of dropping focus to `<body>`. Notification bell, command palette, and combobox `Escape` handlers were verified live (`Escape` closes overlays/dialogs and returns focus to their trigger; it does not navigate browser history).
+- **Verification:** `npm run build` exit 0; `agent-browser` live checks on `:8129` confirmed bell/palette/row-menu/modal/student-concern/combobox `Escape` behavior, keyboard select, invalid-text submit block, focus sweep (36 tabbables / 0 unnamed), and axe-core **0 violations** closed and open at 1280 and 390; screenshots visually inspected (no clipping); Pint passed; targeted suites **38 passed / 733 assertions** (`UatWrapupBatchTest` + `FrontendFoundationTest` 11/175; `DesignPolishV2Test` + `DesignPolishV3Test` + `StatusPresentationTest` + `DocsTruthAutocompleteTest` 27/558).
+- **Pending:** quick human re-check of the two fixes on dev `localhost:8000` (deployment remains on hold).
+
 ## Reporting rule
 
 After every stage: update this file, REQUIREMENT_TRACEABILITY.md and DECISION_REGISTER.md,

@@ -197,11 +197,11 @@ need TOTP enrollment on first login). Verified end-to-end in the dev synthetic U
    **Apply approved change** once, then **Verify passkey** in the panel and the action
    completes automatically; the Registrar pending notification links straight to this queue)
    → grade becomes 1.4 (ledger `GRADE_CHANGE_APPLIED`).
-10. **Registrar**: Grade slips → use the **Find student** filter above the Student dropdown,
-    select `student@bakas.test` + the term → **Issue grade slip** (PDF downloads in the same
-    tab) → check the QR code and "Verify online" URL. The QR/URL encodes `APP_URL`; on local
-    dev that is `http://localhost:8000` (works on this PC), and once deployed with the public
-    HTTPS `APP_URL` it resolves from any phone.
+10. **Registrar**: Grade slips → use the searchable **Student** combobox (type a name or
+    student number, pick from the dropdown) + the term → **Issue grade slip** (PDF downloads
+    in the same tab) → check the QR code and "Verify online" URL. The QR/URL encodes `APP_URL`;
+    on local dev that is `http://localhost:8000` (works on this PC), and once deployed with the
+    public HTTPS `APP_URL` it resolves from any phone.
 11. Public verify (Task 4).
 
 **Report back:** which steps passed/failed; any confusing screen; exact error text if stuck.

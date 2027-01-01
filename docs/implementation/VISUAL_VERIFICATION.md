@@ -545,7 +545,7 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
   restored 18/28/27 appender 0 (migrations 28); boundary Msg 229.
   P0-02/UAT/[OPEN] gates remain open.
 
-## Addendum 19 — Task 5 Automated Pre-Pass (2027-01-01, branch fix/task5-scroll-regions)
+## Addendum 19 — Task 5 Automated Pre-Pass + Human Audit Fixes (2027-01-01, branch fix/task5-scroll-regions)
 
 - Demo-seeded `bakas_test` served at `http://127.0.0.1:8129` (evidence
   `C:\laragon\tmp\bakas-task5\`): 19 screenshots (1280 full-page) + 38 axe-core 4.12.1
@@ -559,8 +559,19 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
   in `app.js` (`initScrollableRegions`); re-audit clean (region labelled
   "My concerns table").
 - Focus sweep (login/gradebook/PH decision/student concerns): all tabbable elements
-  have accessible names. Human NVDA/Narrator listening pass still pending (Task 5 not
-  claimed complete).
+  have accessible names.
+- Human audit follow-up (2027-01-01): Tab order and zoom/360px passed; 2 findings fixed:
+  1. Combined the separate "Find student" search input + Student `<select>` on
+     `/registrar/slips` into one accessible searchable Student combobox
+     (`data-searchable-select`, `section.panel:has(.combobox) { overflow: visible; }`,
+     `.form-grid` `row-gap`). Screenshots re-captured at 1280 closed, 1280 open, and
+     390 open (no clipping; axe-core **0 violations** closed and open at 1280 + 390);
+     focus sweep 36 tabbable elements / 0 unnamed.
+  2. Restored focus to the visible trigger on `Escape` / close for row menus
+     (`details[data-row-menu]` → `<summary>`) and `<dialog data-app-modal>` modals
+     (including modals opened from a row menu → menu `<summary>`), verified via
+     `agent-browser` on bell, command palette, row menu, registrar modal, and student
+     concern modal (`Escape` on combobox keeps focus on the input).
 
 ## Addendum 18 — Interactive UAT Wrap-Up Batch (2026-12-31, branch fix/uat-wrapup)
 

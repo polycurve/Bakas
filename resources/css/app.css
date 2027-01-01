@@ -335,6 +335,7 @@ button.toggle-button:hover, button[type="button"]:hover {
     border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm);
     overflow-x: auto;
 }
+.page-app section.panel:has(.combobox) { overflow: visible; }
 .page-app .stat-grid { list-style: none; margin: 0 0 var(--space-6) 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3); }
 .page-app .stat-card {
     border: 1px solid var(--border); border-radius: 12px; padding: var(--space-4) 18px;
@@ -844,13 +845,24 @@ button.toggle-button:hover, button[type="button"]:hover {
 .page-head-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .page-head-actions .btn-primary, .page-head-actions a.btn-primary { margin-top: 0; }
 @media (min-width: 900px) {
-    .form-grid { display: grid; grid-template-columns: minmax(150px, 190px) 1fr; column-gap: var(--space-4); align-items: start; max-width: 760px; }
+    .form-grid { display: grid; grid-template-columns: minmax(150px, 190px) 1fr; column-gap: var(--space-4); row-gap: var(--space-3); align-items: start; max-width: 760px; }
     .form-grid > label { grid-column: 1; margin-top: 0; align-self: center; }
-    .form-grid > input, .form-grid > select, .form-grid > textarea, .form-grid > .password-field { grid-column: 2; min-width: 0; }
+    .form-grid > input, .form-grid > select, .form-grid > textarea, .form-grid > .password-field, .form-grid > .combobox { grid-column: 2; min-width: 0; }
     .form-grid > .note, .form-grid > .password-strength, .form-grid > p { grid-column: 2; }
     .form-grid > button[type="submit"] { grid-column: 1 / -1; justify-self: start; }
 }
 .formula-weight-bar { position: sticky; bottom: 8px; z-index: 3; margin-top: var(--space-4); padding: 10px 14px; border: 1px solid var(--brand-100); border-radius: var(--radius-md); background: var(--brand-50); box-shadow: var(--shadow-sm); font-weight: 600; color: var(--brand-800); }
+.page-app .combobox { position: relative; width: 100%; min-width: 0; }
+.page-app .combobox-control { position: relative; display: flex; align-items: center; }
+.page-app .combobox-input { width: 100%; padding-right: 40px; }
+.page-app .combobox-toggle { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted-700); cursor: pointer; }
+.page-app .combobox-toggle:hover { color: var(--brand-800); background: var(--brand-50); }
+.page-app .combobox-listbox { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 40; max-height: 240px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
+.page-app .combobox-listbox[hidden] { display: none; }
+.page-app .combobox-option { display: flex; align-items: center; min-height: 40px; padding: 8px 10px; border-radius: 6px; color: var(--ink-900); font-size: var(--text-sm); line-height: 1.3; cursor: pointer; }
+.page-app .combobox-option:hover, .page-app .combobox-option.is-active { background: var(--brand-50); color: var(--brand-800); }
+.page-app .combobox-option[aria-selected="true"] { font-weight: 600; color: var(--brand-800); box-shadow: inset 3px 0 0 var(--brand-700); background: var(--brand-50); }
+.page-app .combobox-empty { margin: 6px 0 0 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
 .formula-weight-bar[data-valid="true"] { border-color: var(--brand-700); background: var(--status-bg); }
 .formula-weight-bar[data-valid="false"] { border-color: var(--danger-700); background: var(--error-bg); color: var(--danger-700); }
 .formula-history-heading { margin-top: var(--space-8); }

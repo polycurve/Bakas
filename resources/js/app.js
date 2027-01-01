@@ -1105,16 +1105,38 @@
     }
 
     function initModals() {
+        var modalReturnFocus = new WeakMap();
+
+        function restoreModalFocus(dialog) {
+            var returnTarget = modalReturnFocus.get(dialog);
+            modalReturnFocus.delete(dialog);
+            if (returnTarget && document.contains(returnTarget) && typeof returnTarget.focus === 'function') {
+                returnTarget.focus();
+            }
+        }
+
+        document.querySelectorAll('dialog[data-app-modal]').forEach(function (dialog) {
+            dialog.addEventListener('close', function () {
+                restoreModalFocus(dialog);
+            });
+        });
+
         document.addEventListener('click', function (event) {
             var opener = event.target && event.target.closest ? event.target.closest('[data-modal-open]') : null;
             if (opener) {
                 event.preventDefault();
                 var dialog = document.getElementById(opener.getAttribute('data-modal-open'));
                 var menu = opener.closest('details[data-row-menu]');
+                // Closing the row menu hides the button inside it, so restore
+                // focus to the menu's visible <summary> trigger on close/Esc.
+                var returnTarget = menu ? menu.querySelector('summary') : opener;
                 if (menu) {
                     menu.open = false;
                 }
                 if (dialog) {
+                    if (returnTarget) {
+                        modalReturnFocus.set(dialog, returnTarget);
+                    }
                     if (typeof dialog.showModal === 'function') {
                         if (!dialog.open) {
                             dialog.showModal();
@@ -1133,6 +1155,7 @@
                         host.close();
                     } else {
                         host.removeAttribute('open');
+                        restoreModalFocus(host);
                     }
                 }
                 return;
@@ -1140,6 +1163,9 @@
             if (event.target && event.target.matches && event.target.matches('[data-app-modal]')) {
                 if (typeof event.target.close === 'function') {
                     event.target.close();
+                } else {
+                    event.target.removeAttribute('open');
+                    restoreModalFocus(event.target);
                 }
             }
             document.querySelectorAll('details[data-row-menu][open]').forEach(function (openMenu) {
@@ -1150,10 +1176,27 @@
         });
 
         document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') {
-                document.querySelectorAll('details[data-row-menu][open]').forEach(function (openMenu) {
-                    openMenu.open = false;
-                });
+            if (event.key !== 'Escape' || event.defaultPrevented) {
+                return;
+            }
+            if (document.querySelector('dialog[open]') || document.querySelector('[data-confirm-dialog]:not([hidden])')) {
+                return;
+            }
+            var openMenus = document.querySelectorAll('details[data-row-menu][open]');
+            if (openMenus.length === 0) {
+                return;
+            }
+            var active = document.activeElement;
+            var focusTarget = null;
+            openMenus.forEach(function (openMenu) {
+                if (active && openMenu.contains(active)) {
+                    focusTarget = openMenu.querySelector('summary');
+                }
+                openMenu.open = false;
+            });
+            event.preventDefault();
+            if (focusTarget && typeof focusTarget.focus === 'function') {
+                focusTarget.focus();
             }
         });
 
@@ -1292,49 +1335,318 @@
         });
     }
 
-    function initStudentFilters() {
-        var filters = Array.prototype.slice.call(document.querySelectorAll('[data-student-filter]'));
+    function initSearchableSelects() {
+        var selects = Array.prototype.slice.call(document.querySelectorAll('select[data-searchable-select]'));
 
-        filters.forEach(function (filter) {
-            var select = document.getElementById(filter.getAttribute('data-student-filter'));
-
-            if (!select) {
+        selects.forEach(function (select) {
+            if (select.dataset.comboboxEnhanced === '1') {
                 return;
             }
+            select.dataset.comboboxEnhanced = '1';
 
-            var options = Array.prototype.slice.call(select.options);
-            var empty = filter.parentNode ? filter.parentNode.querySelector('[data-student-filter-empty]') : null;
+            var originalId = select.id || 'combobox-' + Math.random().toString(36).slice(2, 8);
+            var listboxId = originalId + '-listbox';
+            var labelEl = document.querySelector('label[for="' + originalId + '"]');
+            var labelText = labelEl ? labelEl.textContent.trim().replace(/\s+/g, ' ') : 'Options';
+            var emptyOption = Array.prototype.find.call(select.options, function (option) {
+                return option.value === '';
+            });
+            var placeholder = select.getAttribute('data-placeholder')
+                || (emptyOption ? emptyOption.textContent.trim() : 'Search…');
+            var emptyMessage = select.getAttribute('data-empty-message') || 'No matching options.';
+            var invalidMessage = select.getAttribute('data-invalid-message') || 'Select an option from the list.';
+            var isRequired = select.required;
+            var ariaInvalid = select.getAttribute('aria-invalid');
+            var ariaDescribedBy = select.getAttribute('aria-describedby');
 
-            function applyFilter() {
-                var query = filter.value.trim().toLowerCase();
+            var options = Array.prototype.slice.call(select.options)
+                .filter(function (option) {
+                    return option.value !== '';
+                })
+                .map(function (option) {
+                    return {
+                        value: option.value,
+                        label: (option.textContent || '').trim().replace(/\s+/g, ' '),
+                    };
+                });
+
+            var wrapper = document.createElement('div');
+            wrapper.className = 'combobox';
+            wrapper.setAttribute('data-combobox', '');
+
+            var control = document.createElement('div');
+            control.className = 'combobox-control';
+
+            var input = document.createElement('input');
+            input.type = 'text';
+            input.id = originalId;
+            input.className = 'combobox-input';
+            input.setAttribute('role', 'combobox');
+            input.setAttribute('autocomplete', 'off');
+            input.setAttribute('aria-autocomplete', 'list');
+            input.setAttribute('aria-expanded', 'false');
+            input.setAttribute('aria-controls', listboxId);
+            input.placeholder = placeholder;
+            if (isRequired) {
+                input.required = true;
+            }
+            if (ariaInvalid) {
+                input.setAttribute('aria-invalid', ariaInvalid);
+            }
+            if (ariaDescribedBy) {
+                input.setAttribute('aria-describedby', ariaDescribedBy);
+            }
+
+            var toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'combobox-toggle';
+            toggle.tabIndex = -1;
+            toggle.setAttribute('aria-hidden', 'true');
+            toggle.innerHTML = '<svg class="icon icon-16" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>';
+
+            var listbox = document.createElement('ul');
+            listbox.id = listboxId;
+            listbox.className = 'combobox-listbox';
+            listbox.setAttribute('role', 'listbox');
+            listbox.setAttribute('aria-label', labelText + ' options');
+            listbox.hidden = true;
+
+            var emptyState = document.createElement('p');
+            emptyState.className = 'combobox-empty note';
+            emptyState.setAttribute('role', 'status');
+            emptyState.setAttribute('aria-live', 'polite');
+            emptyState.textContent = emptyMessage;
+            emptyState.hidden = true;
+
+            var optionNodes = options.map(function (option, index) {
+                var li = document.createElement('li');
+                li.id = originalId + '-option-' + index;
+                li.className = 'combobox-option';
+                li.setAttribute('role', 'option');
+                li.setAttribute('data-value', option.value);
+                li.setAttribute('aria-selected', 'false');
+                li.textContent = option.label;
+                listbox.appendChild(li);
+                return li;
+            });
+
+            select.id = originalId + '-value';
+            select.hidden = true;
+            select.tabIndex = -1;
+            select.required = false;
+            select.removeAttribute('aria-invalid');
+            select.removeAttribute('aria-describedby');
+
+            control.appendChild(input);
+            control.appendChild(toggle);
+            wrapper.appendChild(control);
+            wrapper.appendChild(listbox);
+            wrapper.appendChild(emptyState);
+            select.parentNode.insertBefore(wrapper, select);
+            wrapper.appendChild(select);
+
+            var selectedLabel = '';
+            var activeIndex = -1;
+            var isOpen = false;
+
+            if (select.value !== '') {
+                var initial = options.find(function (option) {
+                    return option.value === select.value;
+                });
+                if (initial) {
+                    selectedLabel = initial.label;
+                    input.value = initial.label;
+                }
+            }
+
+            function syncSelectedAria() {
+                optionNodes.forEach(function (node) {
+                    var selected = select.value !== '' && node.getAttribute('data-value') === select.value;
+                    node.setAttribute('aria-selected', selected ? 'true' : 'false');
+                });
+            }
+
+            function visibleOptionNodes() {
+                return optionNodes.filter(function (node) {
+                    return !node.hidden;
+                });
+            }
+
+            function setActiveIndex(index) {
+                var visible = visibleOptionNodes();
+                optionNodes.forEach(function (node) {
+                    node.classList.remove('is-active');
+                });
+                if (visible.length === 0 || index < 0 || index >= visible.length) {
+                    activeIndex = -1;
+                    input.removeAttribute('aria-activedescendant');
+                    return;
+                }
+                activeIndex = index;
+                var target = visible[index];
+                target.classList.add('is-active');
+                input.setAttribute('aria-activedescendant', target.id);
+                if (target.scrollIntoView) {
+                    target.scrollIntoView({ block: 'nearest' });
+                }
+            }
+
+            function filterOptions(showAll) {
+                var query = showAll ? '' : input.value.trim().toLowerCase();
                 var matches = 0;
 
-                options.forEach(function (option, index) {
-                    if (index === 0) {
-                        return;
-                    }
-
-                    var haystack = (option.textContent || '').toLowerCase();
-                    var match = query === '' || haystack.indexOf(query) !== -1;
-                    option.hidden = !match;
-                    option.disabled = !match;
-
+                optionNodes.forEach(function (node) {
+                    var label = (node.textContent || '').toLowerCase();
+                    var match = query === '' || label.indexOf(query) !== -1;
+                    node.hidden = !match;
                     if (match) {
                         matches++;
                     }
                 });
 
-                if (select.selectedIndex > 0 && select.options[select.selectedIndex].disabled) {
-                    select.selectedIndex = 0;
-                }
-
-                if (empty) {
-                    empty.toggleAttribute('hidden', matches !== 0 || query === '');
-                }
+                emptyState.hidden = matches !== 0;
+                listbox.hidden = !isOpen || matches === 0;
+                return matches;
             }
 
-            filter.addEventListener('input', applyFilter);
-            applyFilter();
+            function openListbox(showAll) {
+                isOpen = true;
+                input.setAttribute('aria-expanded', 'true');
+                filterOptions(showAll === true);
+                syncSelectedAria();
+            }
+
+            function closeListbox() {
+                if (!isOpen && listbox.hidden && emptyState.hidden) {
+                    return;
+                }
+                isOpen = false;
+                listbox.hidden = true;
+                emptyState.hidden = true;
+                input.setAttribute('aria-expanded', 'false');
+                setActiveIndex(-1);
+            }
+
+            function selectOption(node) {
+                var value = node.getAttribute('data-value') || '';
+                var label = (node.textContent || '').trim();
+                select.value = value;
+                selectedLabel = label;
+                input.value = label;
+                input.setCustomValidity('');
+                syncSelectedAria();
+                closeListbox();
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+                input.focus();
+            }
+
+            syncSelectedAria();
+
+            input.addEventListener('input', function () {
+                if (input.value.trim() !== selectedLabel) {
+                    select.value = '';
+                    selectedLabel = '';
+                    syncSelectedAria();
+                }
+                input.setCustomValidity('');
+                isOpen = true;
+                input.setAttribute('aria-expanded', 'true');
+                filterOptions(false);
+                setActiveIndex(-1);
+            });
+
+            input.addEventListener('focus', function () {
+                openListbox(input.value.trim() === '' || input.value.trim() === selectedLabel);
+            });
+
+            input.addEventListener('click', function () {
+                openListbox(input.value.trim() === '' || input.value.trim() === selectedLabel);
+            });
+
+            toggle.addEventListener('mousedown', function (event) {
+                event.preventDefault();
+            });
+
+            toggle.addEventListener('click', function () {
+                if (isOpen) {
+                    closeListbox();
+                } else {
+                    input.focus();
+                    openListbox(true);
+                }
+            });
+
+            listbox.addEventListener('mousedown', function (event) {
+                if (event.target.closest('[role="option"]')) {
+                    event.preventDefault();
+                }
+            });
+
+            listbox.addEventListener('click', function (event) {
+                var option = event.target.closest('[role="option"]');
+                if (option && !option.hidden) {
+                    selectOption(option);
+                }
+            });
+
+            input.addEventListener('keydown', function (event) {
+                var visible = visibleOptionNodes();
+                if (event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    if (!isOpen) {
+                        openListbox(input.value.trim() === '' || input.value.trim() === selectedLabel);
+                        visible = visibleOptionNodes();
+                    }
+                    if (visible.length > 0) {
+                        setActiveIndex(activeIndex < visible.length - 1 ? activeIndex + 1 : 0);
+                    }
+                } else if (event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    if (!isOpen) {
+                        openListbox(input.value.trim() === '' || input.value.trim() === selectedLabel);
+                        visible = visibleOptionNodes();
+                    }
+                    if (visible.length > 0) {
+                        setActiveIndex(activeIndex > 0 ? activeIndex - 1 : visible.length - 1);
+                    }
+                } else if (event.key === 'Enter' && isOpen) {
+                    var target = activeIndex >= 0 ? visible[activeIndex] : (visible.length === 1 ? visible[0] : null);
+                    if (target) {
+                        event.preventDefault();
+                        selectOption(target);
+                    }
+                } else if (event.key === 'Escape' && isOpen) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeListbox();
+                }
+            });
+
+            wrapper.addEventListener('focusout', function (event) {
+                if (!wrapper.contains(event.relatedTarget)) {
+                    closeListbox();
+                }
+            });
+
+            document.addEventListener('click', function (event) {
+                if (isOpen && !wrapper.contains(event.target)) {
+                    closeListbox();
+                }
+            });
+
+            if (select.form) {
+                // Capture phase so invalid combobox text blocks submit before
+                // initLoadingAssurance locks the form and shows the progress bar.
+                select.form.addEventListener('submit', function (event) {
+                    if (select.value === '' && input.value.trim() !== '') {
+                        event.preventDefault();
+                        input.setCustomValidity(invalidMessage);
+                        openListbox(false);
+                        input.reportValidity();
+                        input.focus();
+                    }
+                }, true);
+            }
         });
     }
 
@@ -1348,7 +1660,7 @@
         initSidebar();
         initCommandPalette();
         initNotificationPopover();
-        initStudentFilters();
+        initSearchableSelects();
         initScrollableRegions();
         initModals();
         initRecoveryCodes();
