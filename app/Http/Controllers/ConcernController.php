@@ -39,7 +39,11 @@ class ConcernController extends Controller
 
         abort_unless($isStudentOwner || $canRespond, 403);
 
-        return view('concerns.show', ['ticket' => $row, 'canRespond' => $canRespond]);
+        return view('concerns.show', [
+            'ticket' => $row,
+            'canRespond' => $canRespond,
+            'nextStatuses' => self::nextStatusesFor((string) $row->ticket_status),
+        ]);
     }
 
     public function update(Request $request, int $ticket): RedirectResponse
@@ -48,7 +52,7 @@ class ConcernController extends Controller
             ->join('enrollments as e', 'e.enrollment_id', '=', 'g.enrollment_id')
             ->join('class_sections as s', 's.section_id', '=', 'e.section_id')
             ->where('g.ticket_id', $ticket)
-            ->first(['g.assigned_to', 's.instructor_user_id']);
+            ->first(['g.assigned_to', 'g.ticket_status', 's.instructor_user_id']);
 
         abort_if($row === null, 404);
 
@@ -64,6 +68,18 @@ class ConcernController extends Controller
             'staff_response' => ['nullable', 'string', 'max:3000'],
         ]);
 
+        $currentStatus = (string) $row->ticket_status;
+
+        if (! in_array((string) $validated['ticket_status'], self::nextStatusesFor($currentStatus), true)) {
+            throw ValidationException::withMessages([
+                'ticket_status' => match ($currentStatus) {
+                    'OPEN' => 'Move the concern to In review first; only an in-review concern can be resolved or closed.',
+                    'IN_REVIEW' => 'An in-review concern can only move to Resolved or Closed.',
+                    default => 'This concern is already in a final status; no further status changes are allowed.',
+                },
+            ]);
+        }
+
         try {
             DB::transaction(function () use ($user, $ticket, $validated): void {
                 DB::statement(
@@ -72,10 +88,45 @@ class ConcernController extends Controller
                     [$user->user_id, $ticket, $validated['ticket_status'], $validated['staff_response'] ?? null, null]
                 );
             });
-        } catch (QueryException) {
+        } catch (QueryException $e) {
+            $message = $e->getMessage();
+
+            if (str_contains($message, 'Invalid concern ticket status transition')) {
+                throw ValidationException::withMessages([
+                    'ticket_status' => 'That status change is not allowed from the current ticket status.',
+                ]);
+            }
+
+            if (str_contains($message, 'not authorized to respond to concern tickets')) {
+                throw ValidationException::withMessages([
+                    'ticket_status' => 'You are not authorized to update this concern ticket.',
+                ]);
+            }
+
+            if (str_contains($message, 'Ticket status must be')) {
+                throw ValidationException::withMessages([
+                    'ticket_status' => 'Choose one of the available ticket statuses.',
+                ]);
+            }
+
             throw ValidationException::withMessages(['ticket_status' => 'The concern could not be updated.']);
         }
 
         return redirect()->route('concerns.show', $ticket)->with('status', 'Concern updated.');
+    }
+
+    /**
+     * Legal next statuses for the concern ticket state machine
+     * (OPEN -> IN_REVIEW -> RESOLVED|CLOSED; terminal otherwise).
+     *
+     * @return array<int, string>
+     */
+    private static function nextStatusesFor(string $currentStatus): array
+    {
+        return match ($currentStatus) {
+            'OPEN' => ['IN_REVIEW'],
+            'IN_REVIEW' => ['RESOLVED', 'CLOSED'],
+            default => [],
+        };
     }
 }

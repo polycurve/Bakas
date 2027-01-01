@@ -11,7 +11,7 @@
     $currentUser = auth()->user();
     $currentRoute = request()->route()?->getName();
     $navGroups = \App\Support\Ui\NavigationCatalog::groupsFor($currentUser, $currentRoute);
-    $paletteCommands = \App\Support\Ui\NavigationCatalog::paletteCommands($currentUser);
+    $paletteCommands = \App\Support\Ui\NavigationCatalog::paletteCommands($currentUser, $navGroups);
     $pageMeta = \App\Support\Ui\NavigationCatalog::pageMeta(request());
     $initials = \App\Support\Ui\NavigationCatalog::initials((string) $currentUser->display_name);
 @endphp
@@ -40,7 +40,7 @@
                         <p class="nav-section-label nav-label">{{ $group['label'] }}</p>
                         <div class="nav-items">
                             @foreach ($group['items'] as $item)
-                                <a href="{{ route($item['route']) }}" class="nav-link"@if ($item['active_now']) aria-current="page"@endif title="{{ $item['label'] }}"><x-icon :name="$item['icon']" :size="16" /><span class="nav-label">{{ $item['label'] }}</span></a>
+                                <a href="{{ route($item['route']) }}" class="nav-link"@if ($item['active_now']) aria-current="page"@endif title="{{ $item['label'] }}"><x-icon :name="$item['icon']" :size="16" /><span class="nav-label">{{ $item['label'] }}</span>@if (($item['pending_count'] ?? 0) > 0)<span class="nav-badge" data-nav-badge>{{ $item['pending_count'] > 99 ? '99+' : $item['pending_count'] }}<span class="sr-only"> pending</span></span>@endif</a>
                             @endforeach
                         </div>
                     </div>
@@ -95,14 +95,55 @@
                     <button type="submit" class="search-button" data-loading-label="Searching…">Search</button>
                 </form>
 
-                @php($notificationSummary = app(\App\Support\Notifications\UserNotifications::class)->summaryFor($currentUser))
-                <a class="notification-bell" href="{{ route('notifications.index') }}" data-notification-bell aria-label="Notifications{{ (($notificationSummary['unread_count'] ?? 0) > 0) ? ', '.($notificationSummary['unread_count']).' unread' : '' }}">
-                    <x-icon name="bell" :size="20" />
-                    @if (($notificationSummary['unread_count'] ?? 0) > 0)
-                        <span class="notification-count" data-notification-count>{{ $notificationSummary['unread_count'] > 99 ? '99+' : $notificationSummary['unread_count'] }}</span>
-                    @endif
-                    <span class="sr-only">Notifications</span>
-                </a>
+                @php($notificationPreview = app(\App\Support\Notifications\UserNotifications::class)->previewFor($currentUser, 5))
+                @php($notificationUnread = (int) ($notificationPreview['unread_count'] ?? 0))
+                <div class="notification-menu" data-notification-menu>
+                    <button type="button" class="notification-bell" data-notification-bell data-notification-toggle aria-haspopup="dialog" aria-expanded="false" aria-controls="notification-popover" aria-label="Notifications{{ $notificationUnread > 0 ? ', '.$notificationUnread.' unread' : '' }}">
+                        <x-icon name="bell" :size="20" />
+                        @if ($notificationUnread > 0)
+                            <span class="notification-count" data-notification-count>{{ $notificationUnread > 99 ? '99+' : $notificationUnread }}</span>
+                        @endif
+                        <span class="sr-only">Notifications</span>
+                    </button>
+
+                    <div id="notification-popover" class="notification-popover" role="dialog" aria-label="Recent notifications" data-notification-popover hidden>
+                        <div class="notification-popover-head">
+                            <p class="notification-popover-title">Notifications</p>
+                            <a href="{{ route('notifications.index') }}" class="notification-popover-more" data-notification-see-all>See all notifications</a>
+                        </div>
+
+                        @if (($notificationPreview['items'] ?? []) === [])
+                            <p class="note notification-popover-empty">No notifications yet.</p>
+                        @else
+                            <ul class="notification-popover-list">
+                                @foreach ($notificationPreview['items'] as $item)
+                                    <li class="notification-popover-item{{ $item['is_unread'] ? ' notification-popover-item--unread' : '' }}" data-notification-preview-item data-unread="{{ $item['is_unread'] ? 'true' : 'false' }}">
+                                        <span class="notification-icon" aria-hidden="true"><x-icon :name="$item['icon']" :size="20" /></span>
+                                        <div class="notification-body">
+                                            <p class="notification-title">
+                                                {{ $item['title'] }}
+                                                @if ($item['is_unread'])
+                                                    <span class="badge badge--warning">Unread</span>
+                                                @endif
+                                            </p>
+                                            <p class="note">{{ $item['detail'] }}</p>
+                                            <p class="note"><x-human-date :value="$item['occurred_at_utc']" :relative="true" /></p>
+                                            <p class="notification-action"><a href="{{ $item['url'] }}">Open</a></p>
+                                        </div>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+
+                        @if ($notificationUnread > 0)
+                            <form method="POST" action="{{ route('notifications.read') }}" class="notification-popover-foot" data-notification-popover-read-form>
+                                @csrf
+                                <input type="hidden" name="notifications_read" value="1">
+                                <button type="submit" class="btn-secondary" data-loading-label="Marking as read…"><x-icon name="check-check" :size="16" />Mark all as read</button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
 
                 <button type="button" class="palette-trigger" data-command-palette-open aria-haspopup="dialog" aria-expanded="false" aria-label="Open command palette">
                     <x-icon name="command" :size="16" />

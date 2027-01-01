@@ -22,8 +22,8 @@
         <label for="college_name">College name</label>
         <input id="college_name" name="college_name" type="text" required maxlength="160" @if ($errors->has('college_name')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
-        <label for="parent_department_id">Parent department</label>
-        <select id="parent_department_id" name="parent_department_id" required @if ($errors->has('parent_department_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
+        <label for="parent_department_id">Parent department (optional)</label>
+        <select id="parent_department_id" name="parent_department_id" @if ($errors->has('parent_department_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
             <option value="" disabled {{ old('parent_department_id') === null ? 'selected' : '' }}>— Select parent —</option>
             @foreach ($departments as $d)
                 <option value="{{ $d->department_id }}" @selected(old('parent_department_id') === $d->department_id)>{{ $d->department_code }} — {{ $d->department_name }}</option>

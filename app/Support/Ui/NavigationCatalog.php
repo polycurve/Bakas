@@ -4,6 +4,7 @@ namespace App\Support\Ui;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Single server-side source for the authenticated shell navigation:
@@ -14,7 +15,7 @@ use Illuminate\Http\Request;
 class NavigationCatalog
 {
     /**
-     * @return array<int, array{label: string, items: array<int, array{label: string, route: string, icon: string, active: array<int, string>, active_now: bool}>}>
+     * @return array<int, array{label: string, items: array<int, array{label: string, route: string, icon: string, active: array<int, string>, active_now: bool, pending_count?: int}>}>
      */
     public static function groupsFor(User $user, ?string $currentRoute = null): array
     {
@@ -35,8 +36,11 @@ class NavigationCatalog
 
         $roleGroup = self::roleGroup($user);
         if ($roleGroup !== null) {
+            $pendingCounts = self::pendingActionCounts($user);
+
             foreach ($roleGroup['items'] as $index => $item) {
                 $roleGroup['items'][$index]['active_now'] = self::matches($currentRoute, $item['active']);
+                $roleGroup['items'][$index]['pending_count'] = $pendingCounts[$item['route']] ?? 0;
             }
             $groups[] = $roleGroup;
         }
@@ -128,13 +132,65 @@ class NavigationCatalog
     }
 
     /**
+     * Pending-action counts for the role's decision queues. Only actionable
+     * queue routes with a positive count are returned, so a zero count never
+     * renders a nav badge. Scoping mirrors ChangeQueueController exactly.
+     *
+     * @return array<string, int>
+     */
+    private static function pendingActionCounts(User $user): array
+    {
+        $counts = match ($user->role_code) {
+            'REGISTRAR' => [
+                'registrar.changes.approved' => DB::table('grade_change_requests')
+                    ->where('request_status', 'APPROVED')
+                    ->count(),
+            ],
+            'PROGRAM_HEAD' => [
+                'changes.queues.program-head' => self::preDeadlineQueueCount($user, 'program_head_user_id', 'PENDING'),
+            ],
+            'COLLEGE_DEAN' => [
+                'changes.queues.college-dean' => self::preDeadlineQueueCount($user, 'college_dean_user_id', 'RECOMMENDED'),
+            ],
+            'VPAA' => [
+                'changes.queues.vpaa' => DB::table('grade_change_requests')
+                    ->where('route_type', 'POST_DEADLINE')
+                    ->where('request_status', 'PENDING')
+                    ->count(),
+            ],
+            default => [],
+        };
+
+        return array_filter($counts, static fn (int $count): bool => $count > 0);
+    }
+
+    private static function preDeadlineQueueCount(User $user, string $approverColumn, string $status): int
+    {
+        return DB::table('grade_change_requests as r')
+            ->join('grade_entries as ge', 'ge.grade_entry_id', '=', 'r.grade_entry_id')
+            ->join('enrollments as e', 'e.enrollment_id', '=', 'ge.enrollment_id')
+            ->join('class_sections as s', 's.section_id', '=', 'e.section_id')
+            ->where('r.route_type', 'PRE_DEADLINE')
+            ->where('r.request_status', $status)
+            ->where(function ($query) use ($user, $approverColumn): void {
+                $query->where('s.'.$approverColumn, $user->user_id)
+                    ->orWhere(function ($fallback) use ($user, $approverColumn): void {
+                        $fallback->whereNull('s.'.$approverColumn)
+                            ->where('s.department_id', $user->department_id);
+                    });
+            })
+            ->count();
+    }
+
+    /**
+     * @param  array<int, array{label: string, items: array<int, array{label: string, route: string, icon: string, active: array<int, string>, active_now: bool, pending_count?: int}>}>|null  $groups
      * @return array<int, array{label: string, route: string, icon: string, group: string, keywords: string}>
      */
-    public static function paletteCommands(User $user): array
+    public static function paletteCommands(User $user, ?array $groups = null): array
     {
         $commands = [];
 
-        foreach (self::groupsFor($user) as $group) {
+        foreach ($groups ?? self::groupsFor($user) as $group) {
             foreach ($group['items'] as $item) {
                 $commands[] = [
                     'label' => $item['label'],

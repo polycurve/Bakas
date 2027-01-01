@@ -65,6 +65,7 @@
                     </div>
                 </div>
             @else
+                <div class="table-wrap">
                 <table>
                     <thead>
                         <tr>
@@ -93,12 +94,18 @@
                         @endforeach
                     </tbody>
                 </table>
+                </div>
             @endif
 
-            @if ($missingCount > 0 || $draftCount > 0)
+            @if ($missingCount > 0)
                 <p class="note">
-                    Submission requires a complete roster with no draft entries left.
-                    Missing entries: {{ $missingCount }}; draft entries: {{ $draftCount }}.
+                    Every enrolled student must have a grade entry before submission.
+                    Missing entries: {{ $missingCount }}.
+                </p>
+            @endif
+            @if ($draftCount > 0)
+                <p class="note">
+                    Draft entries will be locked and submitted: {{ $draftCount }}.
                 </p>
             @endif
         </section>

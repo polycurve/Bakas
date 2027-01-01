@@ -19,8 +19,12 @@
             student's previous valid slip for the term.
         </p>
 
-        <form method="POST" action="{{ route('registrar.slips.store') }}" target="_blank" class="form-grid" data-loading-download data-loading-message="Issuing the grade slip and preparing the PDF — please wait.">
+        <form method="POST" action="{{ route('registrar.slips.store') }}" class="form-grid" data-loading-download data-loading-message="Issuing the grade slip and preparing the PDF — please wait.">
             @csrf
+
+            <label for="issue_student_filter">Find student</label>
+            <input id="issue_student_filter" type="search" autocomplete="off" placeholder="Type a name or student number to narrow the list" data-student-filter="issue_student_user_id" aria-controls="issue_student_user_id">
+            <p class="note" data-student-filter-empty hidden>No matching students.</p>
 
             <label for="issue_student_user_id">Student</label>
             <select id="issue_student_user_id" name="student_user_id" required @if ($errors->has('student_user_id')) aria-invalid="true" aria-describedby="form-errors" @endif>

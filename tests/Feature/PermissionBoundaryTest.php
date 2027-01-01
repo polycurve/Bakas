@@ -229,6 +229,18 @@ class PermissionBoundaryTest extends TestCase
         $this->assertNotContains('usp_AppendLedgerEvent', $grants);
     }
 
+    public function test_runtime_role_can_allocate_grade_slip_ids_via_sequence(): void
+    {
+        $permission = DB::connection('sqlsrv_app')->selectOne(
+            "SELECT HAS_PERMS_BY_NAME('dbo.seq_grade_slip_id', 'OBJECT', 'UPDATE') AS can_update"
+        );
+
+        $this->assertSame(1, (int) $permission->can_update);
+
+        $next = DB::connection('sqlsrv_app')->selectOne('SELECT NEXT VALUE FOR dbo.seq_grade_slip_id AS v');
+        $this->assertGreaterThanOrEqual(1, (int) $next->v);
+    }
+
     public function test_runtime_pdo_session_has_quoted_identifier_on_for_filtered_indexes(): void
     {
         $row = DB::connection('sqlsrv_app')->selectOne(

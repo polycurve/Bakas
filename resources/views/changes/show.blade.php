@@ -45,6 +45,14 @@
 
     @include('partials.timezone-note')
 
+    @if (auth()->user()->role_code === 'REGISTRAR' && $changeRequest->request_status === 'APPROVED')
+        <section class="panel" aria-labelledby="registrar-apply-heading" data-registrar-apply-callout>
+            <h2 id="registrar-apply-heading">Ready to apply</h2>
+            <p class="note">This correction is approved. Applying it requires passkey step-up and is done from Approved corrections.</p>
+            <p><a class="btn-secondary" href="{{ route('registrar.changes.approved') }}" data-registrar-apply-link><x-icon name="check-check" :size="16" />Go to Approved corrections</a></p>
+        </section>
+    @endif
+
     @php($evidenceReference = $changeRequest->evidence_reference ?? null)
 
     <h2>Approval history</h2>

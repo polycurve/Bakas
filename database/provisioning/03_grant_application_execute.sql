@@ -10,6 +10,9 @@
 -- granted directly to bakas_application_role).
 -- dbo.usp_AppendLedgerEvent is intentionally NOT in this list and must never be
 -- granted directly to bakas_application_role.
+-- The runtime role also receives UPDATE on dbo.seq_grade_slip_id (SlipService
+-- allocates grade-slip IDs with SELECT NEXT VALUE FOR before calling
+-- usp_IssueGradeSlip) -- the only non-procedure grant.
 
 SET NOCOUNT ON;
 
@@ -106,4 +109,20 @@ BEGIN
 END;
 CLOSE stale_grant_cursor;
 DEALLOCATE stale_grant_cursor;
+GO
+
+-- Grade-slip ID allocation: SlipService issues
+-- SELECT NEXT VALUE FOR dbo.seq_grade_slip_id before calling usp_IssueGradeSlip.
+-- SQL Server requires UPDATE on the sequence object for NEXT VALUE FOR (EXECUTE
+-- on the procedure is not sufficient). This is the only non-procedure grant for
+-- the runtime role and must stay paired with the sequence created by the
+-- 2026_12_24_160002_create_grade_slip_id_sequence migration.
+SET NOCOUNT ON;
+
+IF OBJECT_ID(N'dbo.seq_grade_slip_id', N'SO') IS NULL
+BEGIN
+    ;THROW 51091, 'Do not grant sequence UPDATE: dbo.seq_grade_slip_id is missing.', 1;
+END;
+
+GRANT UPDATE ON OBJECT::[dbo].seq_grade_slip_id TO [bakas_application_role];
 GO

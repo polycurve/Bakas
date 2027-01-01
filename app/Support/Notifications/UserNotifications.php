@@ -37,6 +37,32 @@ class UserNotifications
      */
     public function forUser(User $user): array
     {
+        return $this->feedFor($user, self::LIMIT);
+    }
+
+    /**
+     * Bounded latest-items preview for the topbar notification popover.
+     *
+     * @return array{
+     *     items: array<int, array{key: string, title: string, detail: string, url: string, icon: string, occurred_at_utc: string, is_unread: bool}>,
+     *     unread_count: int,
+     *     last_seen_at_utc: string|null
+     * }
+     */
+    public function previewFor(User $user, int $limit = 5): array
+    {
+        return $this->feedFor($user, max(1, min($limit, self::LIMIT)));
+    }
+
+    /**
+     * @return array{
+     *     items: array<int, array{key: string, title: string, detail: string, url: string, icon: string, occurred_at_utc: string, is_unread: bool}>,
+     *     unread_count: int,
+     *     last_seen_at_utc: string|null
+     * }
+     */
+    private function feedFor(User $user, int $limit): array
+    {
         [$unionSql, $bindings] = $this->eventUnion($user);
         $lastSeen = $this->lastSeenString($user);
 
@@ -44,7 +70,7 @@ class UserNotifications
             "SELECT event_key, occurred_at_utc, sort_id, subject_code, section_code, term_code, extra, url_kind, url_id
              FROM ({$unionSql}) AS events
              ORDER BY occurred_at_utc DESC, sort_id DESC
-             OFFSET 0 ROWS FETCH NEXT ".self::LIMIT.' ROWS ONLY',
+             OFFSET 0 ROWS FETCH NEXT {$limit} ROWS ONLY",
             $bindings
         );
 
@@ -180,7 +206,10 @@ class UserNotifications
             $pendingUrlKind = "'show'";
         } elseif ($role === 'REGISTRAR') {
             $pendingWhere = "r.request_status = 'APPROVED'";
-            $pendingUrlKind = "'show'";
+            // Registrar applies approved corrections from the Approved
+            // corrections queue, so the notification points at the queue
+            // instead of the read-only request detail page.
+            $pendingUrlKind = "'approved_queue'";
         }
 
         $branches[] = "SELECT 'pending_decision' AS event_key,
@@ -412,6 +441,7 @@ class UserNotifications
     {
         return match ($kind) {
             'show' => route('changes.show', $urlId),
+            'approved_queue' => route('registrar.changes.approved'),
             'queue_ph' => route('changes.queues.program-head'),
             'queue_dean' => route('changes.queues.college-dean'),
             'submission' => $user->role_code === 'INSTRUCTOR'
