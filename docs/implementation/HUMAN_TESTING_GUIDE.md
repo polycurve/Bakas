@@ -3,7 +3,7 @@
 Date: 2026-12-26 (updated 2026-12-31 after the dev synthetic interactive UAT run). These are
 the remaining tasks that **require a human** (an authenticator, a screen reader, institutional
 approval decisions, a second host). Everything else is automated and green
-(`php artisan test --compact` — 405 tests / 6629 assertions; the local gate `scripts/ci.ps1`
+(`php artisan test --compact` — 405 tests / 6636 assertions; the local gate `scripts/ci.ps1`
 runs the same checks plus build, audits, restore and browser smoke).
 
 An interactive UAT run in dev `bakas` with synthetic data on 2026-12-30/31 exercised Task 1

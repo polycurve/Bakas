@@ -2,7 +2,7 @@
 
 Status: deployment **readiness** documentation (Batch E-3.4, 2026-12-26). No production
 deployment is performed by this document. Counts below are the current verified state:
-**405 tests / 6629 assertions**, 18 tables, 28 procedures, 27 EXECUTE grants + 1
+**405 tests / 6636 assertions**, 18 tables, 28 procedures, 27 EXECUTE grants + 1
 sequence UPDATE grant (`dbo.seq_grade_slip_id`), 28 migrations. The dev synthetic
 interactive UAT run (including real Windows Hello passkey ceremony) is recorded; formal
 SEAIT UAT/screen-reader sign-off and `[OPEN]` SEAIT policy gates remain open and are

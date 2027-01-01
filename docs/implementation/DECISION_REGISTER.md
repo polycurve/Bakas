@@ -1159,3 +1159,21 @@ Nothing below is resolved by this document; implementation must keep gated items
     `spomky-labs/cbor-php` PKSA-mrw2-86qh-r9n4 (installed 3.5.0; published 16:28 UTC) was
     patched lockfile-only to 3.5.2 (`0a547a0`; `composer.json` unchanged, `^3.4` constraint);
     no ignore rule added; `composer audit` now clean.
+
+79. **[RESOLVED 2027-01-01 — CI Slip PDF failure root-caused + fixed] (branch `fix/ci-slip-pdf-extraction`)
+    CI run 53079664629 attempt 1 on `main @ b6b3276` failed
+    `SlipPdfCompletenessE2Test` at "student status watermark" (expected `SUPERSEDED` in
+    extracted text). Evidence (`C:\laragon\tmp\bakas-ci-slip\`): probe PDFs rendered via
+    `SlipService::renderPdf` contain the watermark in the content stream for all states;
+    at 44pt `SUPERSEDED - SLIP #1` wraps across TJ operations (`SUPERSEDED - SLIP` / `#1`)
+    while `VALID`/`REVOKED` fit one line, and the old helper (whole-PDF regex + NUL-strip)
+    searches raw operator bytes, so platform font-metric chunk splits break it. CI rerun
+    attempt 2 on the same commit passed fully (`OK (405 tests, 6629 assertions)`, lines
+    93.06% (4480/4814), coverage gate green), proving non-deterministic extraction
+    brittleness rather than missing Linux rendering. Fix: proper TJ/Tj extraction
+    (linear `/Length` stream scan, decompression, literal/hex decoding, UTF-16BE +
+    Windows-1252) in both PDF test helpers, watermark-specific compact assertions
+    (`<STATUS>SLIP#<id>`), and watermark font-size 44pt → 36pt. Focused test 10/10 PASS;
+    full suite 405/6636; gate green (see IMPLEMENTATION_STATUS). P0-02 status unchanged:
+    dev Windows Hello evidence accepted, formal closure still awaits SEAIT sign-off on
+    deployed HTTPS.

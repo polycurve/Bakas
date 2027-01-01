@@ -164,7 +164,7 @@ password change.
 
 ```powershell
 npm run build                       # Vite assets are required for the full suite (asset tests)
-php artisan test --compact          # 405 tests / 6629 assertions on bakas_test
+php artisan test --compact          # 405 tests / 6636 assertions on bakas_test
 vendor\bin\pint --dirty --format agent
 composer audit
 npm audit
