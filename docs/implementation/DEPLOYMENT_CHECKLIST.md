@@ -60,6 +60,10 @@ window — see above).
    `03_grant_application_execute.sql` (must end at **27 EXECUTE grants + UPDATE on
    `dbo.seq_grade_slip_id`**, appender `usp_AppendLedgerEvent` ungranted; the gate throws
    51090 if a required procedure is missing and 51091 if the slip sequence is missing).
+   **Existing databases after a code update:** re-run `03_grant_application_execute.sql`
+   (idempotent) so `bakas_application_role` receives the `UPDATE` grant on
+   `dbo.seq_grade_slip_id`; without it, grade-slip issuance fails with `Msg 229` under the
+   runtime login.
 6. Ensure `storage/app/private/evidence/` exists and is writable by the web user
    (evidence files live outside the webroot). `php artisan config:cache` after env is final.
 7. Restart web SAPI; confirm `GET /health` returns `database: ok`.
