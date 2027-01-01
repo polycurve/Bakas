@@ -521,7 +521,9 @@ Human listening/keyboard pass reported 2027-01-01 (`DECISION_REGISTER.md` #80): 
 - **Combined searchable Student combobox (`/registrar/slips`):** removed the separate `Find student` search input and enhanced `<select name="student_user_id" data-searchable-select>` into a single accessible combobox (`role="combobox"` / `role="listbox"`, arrow/Enter/Esc handling, hidden native `<select>` preserved for server submission + progressive enhancement, capture-phase submit guard blocking unmatched typed text before loading overlay). CSS added `.page-app section.panel:has(.combobox) { overflow: visible; }` so the open dropdown is never clipped, plus `row-gap: var(--space-3)` on desktop `.form-grid`.
 - **`Escape` focus restoration (`resources/js/app.js`):** row menus (`details[data-row-menu]`) and `<dialog data-app-modal>` modals (including modals opened from inside a row menu) now restore focus to their visible trigger (`<summary>` for row menus or the opener button) on close/`Escape` instead of dropping focus to `<body>`. Notification bell, command palette, and combobox `Escape` handlers were verified live (`Escape` closes overlays/dialogs and returns focus to their trigger; it does not navigate browser history).
 - **Verification:** `npm run build` exit 0; `agent-browser` live checks on `:8129` confirmed bell/palette/row-menu/modal/student-concern/combobox `Escape` behavior, keyboard select, invalid-text submit block, focus sweep (36 tabbables / 0 unnamed), and axe-core **0 violations** closed and open at 1280 and 390; screenshots visually inspected (no clipping); Pint passed; targeted suites **38 passed / 733 assertions** (`UatWrapupBatchTest` + `FrontendFoundationTest` 11/175; `DesignPolishV2Test` + `DesignPolishV3Test` + `StatusPresentationTest` + `DocsTruthAutocompleteTest` 27/558).
-- **Pending:** quick human re-check of the two fixes on dev `localhost:8000` (deployment remains on hold).
+- **Closed:** the tester confirmed the quick human re-check of the two fixes on dev
+  `localhost:8000` on 2027-01-01 ("Yes, its done now"). Task 5 is complete (deployment remains
+  on hold; no merge/push).
 
 ## Reporting rule
 

@@ -1178,7 +1178,7 @@ Nothing below is resolved by this document; implementation must keep gated items
     dev Windows Hello evidence accepted, formal closure still awaits SEAIT sign-off on
     deployed HTTPS.
 
-80. **[ADDRESSED — pending human re-check of 2 fixes] Task 5 screen-reader audit.** Automated
+80. **[COMPLETE — human re-check confirmed 2027-01-01] Task 5 screen-reader audit.** Automated
     pre-pass executed 2027-01-01 (branch `fix/task5-scroll-regions`): 38 axe audits (19 screens ×
     1280/390) with 1 `landmark-unique` violation found and fixed (`initScrollableRegions`
     unique labels; re-audit 0 violations), focus sweep on 4 key pages with 0 unnamed
@@ -1197,5 +1197,6 @@ Nothing below is resolved by this document; implementation must keep gated items
        and were re-verified. `Escape` in an open combobox closes the listbox and keeps focus on
        the combobox input.
     Note: `Esc` closes overlays/menus/dialogs and returns focus to their trigger; it does not
-    navigate browser history (`Alt + Left`). Task 5 remains open for the tester's quick re-check
-    of these two fixes before formal closure. Deployment remains on hold per user instruction.
+    navigate browser history (`Alt + Left`). The tester confirmed the quick re-check of both
+    fixes on dev `localhost:8000` on 2027-01-01 ("Yes, its done now") — Task 5 is closed.
+    Deployment remains on hold per user instruction.

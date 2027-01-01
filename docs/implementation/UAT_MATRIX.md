@@ -93,7 +93,9 @@ open):** executed in dev `bakas` with synthetic data on 2026-12-30/31 following
 - **6 — partial:** Administrator provisioning (PH/Dean accounts) + MFA reset with passkey
   step-up completed; Auditor chain/security-events walkthrough and account deactivation were
   not exercised in this run.
-- **7 — open:** manual keyboard + screen-reader walkthrough at 360px and desktop (Task 5).
+- **7 — completed 2027-01-01:** manual keyboard + screen-reader walkthrough at 360px and
+  desktop (Task 5, `DECISION_REGISTER.md` #80); both follow-up fixes (combined Student
+  combobox, `Escape` focus restoration) re-checked by the tester on dev `localhost:8000`.
 
 1. Registrar creates a real-format term/subject/section and enrolls a synthetic student.
 2. Instructor creates a formula in the UI (structured component editor) and saves drafts;

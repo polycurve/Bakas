@@ -572,6 +572,8 @@ clean; `bakas_test` restored (18 tables / 27 procedures, 26 EXECUTE grants).
      (including modals opened from a row menu → menu `<summary>`), verified via
      `agent-browser` on bell, command palette, row menu, registrar modal, and student
      concern modal (`Escape` on combobox keeps focus on the input).
+- Closure (2027-01-01): the tester confirmed the quick re-check of both fixes on dev
+  `localhost:8000` ("Yes, its done now") — Task 5 is complete.
 
 ## Addendum 18 — Interactive UAT Wrap-Up Batch (2026-12-31, branch fix/uat-wrapup)
 

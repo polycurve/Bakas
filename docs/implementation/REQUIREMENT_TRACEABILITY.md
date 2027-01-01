@@ -40,8 +40,8 @@ handling and tests work together (implementation prompt §6, Stage 10).
 | NFR-03 | Integrity | Grade mutation + ledger append atomic | Verified by tests (GradeSubmissionTest, GradeChangeWorkflowTest) |
 | NFR-04 | Confidentiality | No cross-student access | Verified by ownership/403 tests (Stage8, Instructor, Auth suites) |
 | NFR-05 | Authentication | Staff password+TOTP; action-bound passkey for high-risk ops | Implemented server-side (TOTP + one-use step-up markers) + WebAuthn ceremony JS (`public/js/passkey-ceremony.js`); real Windows Hello enrollment + action-bound step-up executed in dev synthetic UAT 2026-12-30/31 (`DECISION_REGISTER #77`); formal SEAIT sign-off pending |
-| NFR-06 | Usability | Keyboard-operable, visible labels/errors, no color-only meaning | Static scan + C-2/P2-06: human status labels/badges, destructive confirmations, aria-current nav, skip link, aria-invalid/aria-describedby form errors; Sprint D 0b browser smoke content assertions + 23-page axe-core pass (0 violations); no manual screen-reader audit |
-| NFR-07 | Accessibility | Aim WCAG 2.2 AA; no claim without measurement | Partial — automated axe-core 4.12.1 pass on 23 pages (0 violations/0 incomplete) and static improvements; **no WCAG 2.2 AA claim or manual screen-reader audit** |
+| NFR-06 | Usability | Keyboard-operable, visible labels/errors, no color-only meaning | Static scan + C-2/P2-06: human status labels/badges, destructive confirmations, aria-current nav, skip link, aria-invalid/aria-describedby form errors; Sprint D 0b browser smoke content assertions + 23-page axe-core pass (0 violations); manual keyboard/screen-reader audit completed 2027-01-01 (Task 5, `DECISION_REGISTER #80`) |
+| NFR-07 | Accessibility | Aim WCAG 2.2 AA; no claim without measurement | Partial — automated axe-core 4.12.1 pass on 23 pages (0 violations/0 incomplete), extended Task 5 pre-pass (38 audits, 0 violations after landmark fix), static improvements, and manual NVDA/Narrator + keyboard audit with both follow-up fixes re-checked by the tester on dev `localhost:8000` 2027-01-01 (Task 5 complete); **no formal WCAG 2.2 AA certification claim** |
 | NFR-08 | Maintainability | Thin controllers, services/policies, migrations, tests | Implemented - domain services + `UserPolicy`/documented authorization equivalent; 405 tests; Pint + PHPStan level 5 passed |
 | NFR-09 | Compatibility | Edge/Chrome; responsive from 360px | Partial — viewport meta + responsive CSS via Vite app.css; browser smoke (content assertions, screenshots) run locally; no automated browser-rendering suite in CI |
 | NFR-10 | Scalability | Synthetic targets: 10k students, 1k sections, 100k grade events, 1M audit events | **Not tested** |
@@ -585,3 +585,13 @@ implemented (not available on this machine; not wired). Other remaining items un
 - Human audit follow-up (2027-01-01): Tab order and zoom/360px reported OK; 2 findings fixed: (1) `/registrar/slips` separate "Find student" filter + Student `<select>` combined into one accessible searchable Student combobox (`data-searchable-select`, progressive enhancement over hidden `<select name="student_user_id">`, `overflow: visible` on `.panel:has(.combobox)`, axe 0 violations closed/open @1280 & @390, 36/0 unnamed tabbables); (2) `Escape` / close focus restoration for `details[data-row-menu]` and `<dialog data-app-modal>` (including modals opened from a row menu → menu `<summary>`), verified live alongside bell, command palette, and combobox `Escape`.
 - Tests (follow-up): targeted suites **38 passed / 733 assertions** (`UatWrapupBatchTest` + `FrontendFoundationTest` 11/175; `DesignPolishV2Test` + `DesignPolishV3Test` + `StatusPresentationTest` + `DocsTruthAutocompleteTest` 27/558); prior full-suite baseline **405 passed / 6639 assertions** (`FrontendFoundationTest` +3) (`DECISION_REGISTER #80`).
 - Deferred unchanged: quick human re-check of the two Task 5 fixes; formal SEAIT sign-off on deployed HTTPS; `[OPEN]` policy gates. Branch local only.
+
+## Addendum 24 — Task 5 Closure (2027-01-01, branch fix/task5-scroll-regions)
+
+- The tester confirmed the quick human re-check of both Task 5 fixes on dev `localhost:8000`
+  on 2027-01-01 ("Yes, its done now"): the combined searchable Student combobox on
+  `/registrar/slips` and `Escape` focus restoration to the visible trigger (menu `<summary>`
+  or opener button). Task 5 (manual screen-reader/keyboard audit) is complete; NFR-06/NFR-07
+  rows updated accordingly (still no formal WCAG 2.2 AA certification claim).
+- Deferred unchanged: formal SEAIT sign-off on deployed HTTPS; `[OPEN]` policy gates
+  (Task 6). Branch local only — no merge/push; deployment remains on hold.

@@ -9,11 +9,12 @@ runs the same checks plus build, audits, restore and browser smoke).
 An interactive UAT run in dev `bakas` with synthetic data on 2026-12-30/31 exercised Task 1
 (real Windows Hello passkey registration + action-bound step-ups), Task 2, Task 3 (the full
 workflow), and Task 4 (public verify/revoke); results, evidence and findings are recorded in
-`DECISION_REGISTER.md` #77 and `IMPLEMENTATION_STATUS.md`. **Remaining open here:** Task 5
-manual screen-reader/keyboard audit, Task 6 SEAIT policy decisions, the formal SEAIT UAT
+`DECISION_REGISTER.md` #77 and `IMPLEMENTATION_STATUS.md`. Task 5 (manual
+screen-reader/keyboard audit) completed 2027-01-01 — see `DECISION_REGISTER.md` #80.
+**Remaining open here:** Task 6 SEAIT policy decisions, the formal SEAIT UAT
 sign-off on the deployed HTTPS host, and optional Task 7 infrastructure items.
 
-Work top to bottom; Task 5 and Task 6 are the human/institutional items still open.
+Work top to bottom; Task 6 is the human/institutional item still open.
 
 ## Before you start (5 minutes)
 
@@ -242,7 +243,12 @@ passkey-stepped-up slip revocation. Phone QR scanning still needs a reachable UR
 
 ---
 
-## Task 5 — Screen-reader and keyboard audit (manual)
+## Task 5 — Screen-reader and keyboard audit (manual) — COMPLETE 2027-01-01
+
+Completed 2027-01-01 (`DECISION_REGISTER.md` #80): human Tab-order/zoom/360px pass plus the
+two follow-up fixes (combined searchable Student combobox on `/registrar/slips`; `Escape`
+focus restoration to the visible trigger) re-checked by the tester on dev `localhost:8000`
+("Yes, its done now"). The steps below are retained as the audit record.
 
 Automated checks already pass (`agent-browser` axe-core 4.12.1: 0 violations/0 incomplete on
 23 pages — login, public verify, eight role dashboards and key screens; run the extended
