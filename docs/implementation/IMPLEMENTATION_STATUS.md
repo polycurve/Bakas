@@ -525,6 +525,17 @@ Human listening/keyboard pass reported 2027-01-01 (`DECISION_REGISTER.md` #80): 
   `localhost:8000` on 2027-01-01 ("Yes, its done now"). Task 5 is complete (deployment remains
   on hold; no merge/push).
 
+## Task 6 SEAIT Decision Brief (2027-01-01, branch `fix/task5-scroll-regions`)
+
+- The requester confirmed they are a SEAIT student and cannot answer the Task 6 institutional
+  policy items. Prepared `docs/implementation/SEAIT_DECISION_BRIEF.md`: a ready-to-send brief
+  for the Registrar / Privacy Officer / SEAIT reviewers covering all 11 Task 6 questions (gates
+  1–10 + `#78` password reset) — each with the question, current BAKAS default, options/impact,
+  and a name/signature/date decision line — plus the separate formal UAT sign-off on the
+  deployed HTTPS host. Status: **DRAFT — awaiting SEAIT answers**; nothing is marked approved,
+  defaults remain in force, synthetic data only, deployment on hold. Pointer added in
+  `HUMAN_TESTING_GUIDE.md` Task 6.
+
 ## Reporting rule
 
 After every stage: update this file, REQUIREMENT_TRACEABILITY.md and DECISION_REGISTER.md,

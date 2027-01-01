@@ -274,7 +274,11 @@ screen-reader pass:
 ## Task 6 — SEAIT policy decisions (needed before any real-data use)
 
 These are recorded `[OPEN]` in `docs/implementation/DECISION_REGISTER.md`; BAKAS uses
-conservative defaults until SEAIT answers. Each needs a decision owner + written answer:
+conservative defaults until SEAIT answers. Each needs a decision owner + written answer.
+A ready-to-send version of these questions — current default, options, impact, and a
+sign-off line per item, for forwarding to the Registrar / Privacy Officer — is in
+`docs/implementation/SEAIT_DECISION_BRIEF.md` (prepared 2027-01-01; the requester is a
+SEAIT student and cannot answer these institutional items):
 
 1. **"Final approval" / step-up (gate 1):** is Registrar passkey step-up (apply correction,
    revoke slip) + Admin MFA reset acceptable as the high-assurance action, with Program
