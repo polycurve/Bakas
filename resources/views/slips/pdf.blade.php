@@ -14,7 +14,7 @@
         .meta td { border: none; padding: 1pt 0; font-size: 11pt; }
         .footer { margin-top: 16pt; font-size: 8pt; color: #666666; border-top: 1px solid #cccccc; padding-top: 6pt; }
         code { font-family: DejaVu Sans Mono, monospace; font-size: 8pt; word-break: break-all; }
-        .watermark { position: absolute; top: 150pt; left: 0; width: 100%; text-align: center; font-size: 44pt; font-weight: bold; color: #1F6B4C; opacity: 0.12; }
+        .watermark { position: absolute; top: 150pt; left: 0; width: 100%; text-align: center; font-size: 36pt; font-weight: bold; color: #1F6B4C; opacity: 0.12; }
         .status-banner { border: 2pt solid #1F6B4C; background-color: #EEF5F0; padding: 8pt 10pt; margin: 0 0 12pt 0; font-size: 12pt; font-weight: bold; color: #123B2A; }
         .status-banner .slip-number { font-size: 10pt; font-weight: normal; }
         .completeness { border: 1px solid #999999; background-color: #f7f7f7; padding: 8pt 10pt; margin-top: 12pt; }

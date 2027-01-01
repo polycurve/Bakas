@@ -36,22 +36,273 @@ class DesignPolishV3Test extends TestCase
         return User::factory()->create(array_merge($defaults, $attributes));
     }
 
+    /**
+     * Extract the text shown by TJ/Tj operators from Dompdf content streams.
+     *
+     * Dompdf (Cezpdf) writes Unicode-font text as UTF-16BE literal strings and
+     * may split a logical line (e.g. the large watermark) across several
+     * TJ operations depending on platform font metrics, so the previous
+     * whole-stream regex + NUL-strip search was brittle (CI failure on
+     * SUPERSEDED while Windows passed). This parser walks each stream
+     * linearly (using the declared /Length when present), decompresses it,
+     * then decodes only the strings that are actually shown (TJ/Tj),
+     * handling literal escapes, balanced parentheses and hex strings.
+     */
     private function pdfText(string $pdf): string
     {
         $text = '';
-        if (preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $matches) !== false) {
-            foreach ($matches[1] as $raw) {
-                $decoded = @gzuncompress($raw);
-                if ($decoded === false) {
-                    $decoded = @gzinflate($raw);
+
+        foreach ($this->pdfStreams($pdf) as $raw) {
+            $decoded = @gzuncompress($raw);
+
+            if ($decoded === false) {
+                $decoded = @gzinflate($raw);
+            }
+
+            $decodedText = $decoded === false ? $raw : $decoded;
+            $text .= $this->pdfShownText($decodedText);
+        }
+
+        return $text;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function pdfStreams(string $pdf): array
+    {
+        $streams = [];
+        $offset = 0;
+        $total = strlen($pdf);
+
+        while ($offset < $total) {
+            $lf = strpos($pdf, "\nstream\n", $offset);
+            $crlf = strpos($pdf, "\nstream\r\n", $offset);
+
+            if ($lf === false && $crlf === false) {
+                break;
+            }
+
+            $isCrlf = $crlf !== false && ($lf === false || $crlf < $lf);
+            $keywordPos = $isCrlf ? $crlf : $lf;
+            $dataStart = $keywordPos + ($isCrlf ? 9 : 8);
+
+            $declaredLength = null;
+            $headerStart = max($offset, $keywordPos - 1024);
+            $header = substr($pdf, $headerStart, $keywordPos - $headerStart);
+
+            if (preg_match_all('/\/Length\s+(\d+)/', $header, $lengthMatches) !== false && $lengthMatches[1] !== []) {
+                $declaredLength = (int) end($lengthMatches[1]);
+            }
+
+            if ($declaredLength !== null && $declaredLength >= 0 && $dataStart + $declaredLength <= $total) {
+                $streams[] = substr($pdf, $dataStart, $declaredLength);
+                $offset = $dataStart + $declaredLength;
+            } else {
+                $endPos = strpos($pdf, "\nendstream", $dataStart);
+
+                if ($endPos === false) {
+                    break;
                 }
-                // Dompdf encodes text as UTF-16BE-style strings with NULs between
-                // ASCII characters; stripping NULs makes operators searchable.
-                $text .= str_replace("\0", '', $decoded === false ? $raw : $decoded)."\n";
+
+                $streams[] = substr($pdf, $dataStart, $endPos - $dataStart);
+                $offset = $endPos + 10;
+            }
+        }
+
+        return $streams;
+    }
+
+    private function pdfShownText(string $stream): string
+    {
+        $text = '';
+        $pending = [];
+        $i = 0;
+        $total = strlen($stream);
+
+        while ($i < $total) {
+            $char = $stream[$i];
+
+            if ($char === '%') {
+                while ($i < $total && $stream[$i] !== "\n" && $stream[$i] !== "\r") {
+                    $i++;
+                }
+
+                continue;
+            }
+
+            if ($char === '(') {
+                [$bytes, $i] = $this->pdfLiteralString($stream, $i);
+                $pending[] = $this->pdfDecodeString($bytes);
+
+                continue;
+            }
+
+            if ($char === '<') {
+                if (($stream[$i + 1] ?? '') === '<') {
+                    $i += 2;
+
+                    continue;
+                }
+
+                [$bytes, $i] = $this->pdfHexString($stream, $i);
+                $pending[] = $this->pdfDecodeString($bytes);
+
+                continue;
+            }
+
+            if ($char === '/') {
+                $i++;
+                while ($i < $total && ! ctype_space($stream[$i]) && ! str_contains('()<>[]{}/%', $stream[$i])) {
+                    $i++;
+                }
+
+                continue;
+            }
+
+            if (ctype_space($char) || str_contains('[]{}>)', $char)) {
+                $i++;
+
+                continue;
+            }
+
+            $start = $i;
+            while ($i < $total && ! ctype_space($stream[$i]) && ! str_contains('()<>[]{}/%', $stream[$i])) {
+                $i++;
+            }
+
+            if ($i === $start) {
+                $i++;
+
+                continue;
+            }
+
+            $token = substr($stream, $start, $i - $start);
+
+            if ($token === 'TJ' || $token === 'Tj') {
+                if ($pending !== []) {
+                    $text .= implode('', $pending).' ';
+                    $pending = [];
+                }
+            } elseif (preg_match('/[A-Za-z\'"]/', $token) === 1) {
+                $pending = [];
             }
         }
 
         return $text;
+    }
+
+    /**
+     * @return array{0: string, 1: int}
+     */
+    private function pdfLiteralString(string $stream, int $offset): array
+    {
+        $bytes = '';
+        $depth = 1;
+        $i = $offset + 1;
+        $total = strlen($stream);
+
+        while ($i < $total && $depth > 0) {
+            $char = $stream[$i];
+
+            if ($char === '\\') {
+                $next = $stream[$i + 1] ?? '';
+
+                if ($next === '') {
+                    $i++;
+
+                    break;
+                }
+
+                if ($next >= '0' && $next <= '7') {
+                    $octal = $next;
+                    $consumed = 1;
+                    while ($consumed < 3 && isset($stream[$i + 1 + $consumed]) && $stream[$i + 1 + $consumed] >= '0' && $stream[$i + 1 + $consumed] <= '7') {
+                        $octal .= $stream[$i + 1 + $consumed];
+                        $consumed++;
+                    }
+                    $bytes .= chr(octdec($octal) % 256);
+                    $i += 1 + $consumed;
+
+                    continue;
+                }
+
+                $bytes .= match ($next) {
+                    'n' => "\n",
+                    'r' => "\r",
+                    't' => "\t",
+                    'b' => "\x08",
+                    'f' => "\x0C",
+                    "\r", "\n" => '',
+                    default => $next,
+                };
+                $i += $next === "\r" && (($stream[$i + 2] ?? '') === "\n") ? 3 : 2;
+
+                continue;
+            }
+
+            if ($char === '(') {
+                $depth++;
+                $bytes .= $char;
+                $i++;
+
+                continue;
+            }
+
+            if ($char === ')') {
+                $depth--;
+                $i++;
+
+                if ($depth > 0) {
+                    $bytes .= $char;
+                }
+
+                continue;
+            }
+
+            $bytes .= $char;
+            $i++;
+        }
+
+        return [$bytes, $i];
+    }
+
+    /**
+     * @return array{0: string, 1: int}
+     */
+    private function pdfHexString(string $stream, int $offset): array
+    {
+        $hex = '';
+        $i = $offset + 1;
+        $total = strlen($stream);
+
+        while ($i < $total && $stream[$i] !== '>') {
+            if (ctype_xdigit($stream[$i])) {
+                $hex .= $stream[$i];
+            }
+            $i++;
+        }
+
+        if ((strlen($hex) % 2) === 1) {
+            $hex .= '0';
+        }
+
+        return [hex2bin($hex) ?: '', min($i + 1, $total)];
+    }
+
+    private function pdfDecodeString(string $bytes): string
+    {
+        if (str_starts_with($bytes, "\xFE\xFF")) {
+            return mb_convert_encoding(substr($bytes, 2), 'UTF-8', 'UTF-16BE');
+        }
+
+        if (str_contains($bytes, "\0")) {
+            $evenLength = strlen($bytes) - (strlen($bytes) % 2);
+
+            return mb_convert_encoding(substr($bytes, 0, $evenLength), 'UTF-8', 'UTF-16BE');
+        }
+
+        return mb_convert_encoding($bytes, 'UTF-8', 'Windows-1252');
     }
 
     public function test_form_width_classes_cover_account_security_issue_slip_create_user_and_auth_forms(): void
