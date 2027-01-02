@@ -26,3 +26,10 @@ paths = [
     'tests/Feature/Security/PasswordPolicyTest\.php$',
     'tests/Unit/TotpCompatibilityTest\.php$',
 ]
+
+# Synthetic test fixture: fixed Dean TOTP secret in ExcelGradebookC3Test
+# (maker-checker exemption workflow vector, distinct from the inherited
+# instructor test secret). Not a credential.
+[[allowlists]]
+description = "Synthetic Dean TOTP test fixture (ExcelGradebookC3Test)"
+regexes = ['KRSXG5CTMVRXEZLU']
