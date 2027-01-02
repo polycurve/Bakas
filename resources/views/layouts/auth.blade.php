@@ -6,7 +6,7 @@
     <title>@yield('title', config('app.name', 'BAKAS'))</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="page-auth">
+<body class="page-auth @yield('body-class')">
     @include('partials.loading-assurance')
     <div class="auth-shell">
         <aside class="auth-brand" aria-label="About BAKAS">
@@ -20,7 +20,7 @@
             <p class="brand-tagline">Tamper-evident grade management and verification</p>
             <p class="brand-lede">
                 Grades move through approved formulas, attested submission and multi-person correction
-                approvals — and every decision is sealed into a verifiable ledger.
+                approvals, and every decision is sealed into a verifiable ledger.
             </p>
 
             <ul class="brand-points">
@@ -34,7 +34,7 @@
                 </li>
                 <li>
                     <x-icon name="check" :size="16" />
-                    <span>Public slip checks reveal validity — never personal data</span>
+                    <span>Public slip checks reveal validity, never personal data</span>
                 </li>
             </ul>
 

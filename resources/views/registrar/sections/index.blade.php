@@ -15,23 +15,23 @@
 
         <label for="term_id">Term</label>
         <select id="term_id" name="term_id" required @if ($errors->has('term_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
-            <option value="" disabled {{ old('term_id') === null ? 'selected' : '' }}>— Select term —</option>
+            <option value="" disabled {{ old('term_id') === null ? 'selected' : '' }}>Select term</option>
             @foreach ($terms as $t)
-                <option value="{{ $t->term_id }}" @selected(old('term_id') === $t->term_id)>{{ $t->term_code }} — {{ $t->semester_name }}</option>
+                <option value="{{ $t->term_id }}" @selected(old('term_id') === $t->term_id)>{{ $t->term_code }}: {{ $t->semester_name }}</option>
             @endforeach
         </select>
 
         <label for="subject_id">Subject</label>
         <select id="subject_id" name="subject_id" required @if ($errors->has('subject_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
-            <option value="" disabled {{ old('subject_id') === null ? 'selected' : '' }}>— Select subject —</option>
+            <option value="" disabled {{ old('subject_id') === null ? 'selected' : '' }}>Select subject</option>
             @foreach ($subjects as $s)
-                <option value="{{ $s->subject_id }}" @selected(old('subject_id') === $s->subject_id)>{{ $s->subject_code }} — {{ $s->subject_title }}</option>
+                <option value="{{ $s->subject_id }}" @selected(old('subject_id') === $s->subject_id)>{{ $s->subject_code }}: {{ $s->subject_title }}</option>
             @endforeach
         </select>
 
         <label for="department_id">Department</label>
         <select id="department_id" name="department_id" required @if ($errors->has('department_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
-            <option value="" disabled {{ old('department_id') === null ? 'selected' : '' }}>— Select department —</option>
+            <option value="" disabled {{ old('department_id') === null ? 'selected' : '' }}>Select department</option>
             @foreach ($departments as $d)
                 <option value="{{ $d->department_id }}" @selected(old('department_id') === $d->department_id)>{{ $d->department_code }}</option>
             @endforeach
@@ -42,7 +42,7 @@
 
         <label for="instructor_user_id">Instructor</label>
         <select id="instructor_user_id" name="instructor_user_id" required @if ($errors->has('instructor_user_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
-            <option value="" disabled {{ old('instructor_user_id') === null ? 'selected' : '' }}>— Select instructor —</option>
+            <option value="" disabled {{ old('instructor_user_id') === null ? 'selected' : '' }}>Select instructor</option>
             @foreach ($instructors as $i)
                 <option value="{{ $i->user_id }}" @selected(old('instructor_user_id') === $i->user_id)>{{ $i->display_name }} ({{ $i->email }})</option>
             @endforeach
@@ -50,7 +50,7 @@
 
         <label for="program_head_user_id">Program head</label>
         <select id="program_head_user_id" name="program_head_user_id" @if ($errors->has('program_head_user_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
-            <option value="" {{ old('program_head_user_id') === null ? 'selected' : '' }}>— Select —</option>
+            <option value="" {{ old('program_head_user_id') === null ? 'selected' : '' }}>Select</option>
             @foreach ($programHeads as $p)
                 <option value="{{ $p->user_id }}" @selected(old('program_head_user_id') === $p->user_id)>{{ $p->display_name }} ({{ $p->email }})</option>
             @endforeach
@@ -58,7 +58,7 @@
 
         <label for="college_dean_user_id">College dean</label>
         <select id="college_dean_user_id" name="college_dean_user_id" @if ($errors->has('college_dean_user_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
-            <option value="" {{ old('college_dean_user_id') === null ? 'selected' : '' }}>— Select —</option>
+            <option value="" {{ old('college_dean_user_id') === null ? 'selected' : '' }}>Select</option>
             @foreach ($deans as $d)
                 <option value="{{ $d->user_id }}" @selected(old('college_dean_user_id') === $d->user_id)>{{ $d->display_name }} ({{ $d->email }})</option>
             @endforeach
@@ -133,30 +133,30 @@
     @endif
 
     @foreach ($sections as $section)
-        <x-app-modal id="edit-section-{{ $section->section_id }}" :title="'Edit section — '.$section->section_code">
-            <form method="POST" action="{{ route('registrar.sections.update', $section->section_id) }}" data-loading-message="Saving the section — please wait.">
+        <x-app-modal id="edit-section-{{ $section->section_id }}" :title="'Edit section: '.$section->section_code">
+            <form method="POST" action="{{ route('registrar.sections.update', $section->section_id) }}" data-loading-message="Saving the section, please wait.">
                 @method('PATCH')
                 @csrf
 
                 <label for="term_id_{{ $section->section_id }}">Term</label>
                 <select id="term_id_{{ $section->section_id }}" name="term_id" required @if ($errors->has('term_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                    <option value="" {{ old('term_id') === null ? 'selected' : '' }}>— Select term —</option>
+                    <option value="" {{ old('term_id') === null ? 'selected' : '' }}>Select term</option>
                     @foreach ($terms as $t)
-                        <option value="{{ $t->term_id }}" @selected(old('term_id', $section->term_id) == $t->term_id)>{{ $t->term_code }} — {{ $t->semester_name }}</option>
+                        <option value="{{ $t->term_id }}" @selected(old('term_id', $section->term_id) == $t->term_id)>{{ $t->term_code }}: {{ $t->semester_name }}</option>
                     @endforeach
                 </select>
 
                 <label for="subject_id_{{ $section->section_id }}">Subject</label>
                 <select id="subject_id_{{ $section->section_id }}" name="subject_id" required @if ($errors->has('subject_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                    <option value="" {{ old('subject_id') === null ? 'selected' : '' }}>— Select subject —</option>
+                    <option value="" {{ old('subject_id') === null ? 'selected' : '' }}>Select subject</option>
                     @foreach ($subjects as $s)
-                        <option value="{{ $s->subject_id }}" @selected(old('subject_id', $section->subject_id) == $s->subject_id)>{{ $s->subject_code }} — {{ $s->subject_title }}</option>
+                        <option value="{{ $s->subject_id }}" @selected(old('subject_id', $section->subject_id) == $s->subject_id)>{{ $s->subject_code }}: {{ $s->subject_title }}</option>
                     @endforeach
                 </select>
 
                 <label for="department_id_{{ $section->section_id }}">Department</label>
                 <select id="department_id_{{ $section->section_id }}" name="department_id" required @if ($errors->has('department_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                    <option value="" {{ old('department_id') === null ? 'selected' : '' }}>— Select department —</option>
+                    <option value="" {{ old('department_id') === null ? 'selected' : '' }}>Select department</option>
                     @foreach ($departments as $d)
                         <option value="{{ $d->department_id }}" @selected(old('department_id', $section->department_id) == $d->department_id)>{{ $d->department_code }}</option>
                     @endforeach
@@ -164,7 +164,7 @@
 
                 <label for="instructor_user_id_{{ $section->section_id }}">Instructor</label>
                 <select id="instructor_user_id_{{ $section->section_id }}" name="instructor_user_id" required @if ($errors->has('instructor_user_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                    <option value="" {{ old('instructor_user_id') === null ? 'selected' : '' }}>— Select instructor —</option>
+                    <option value="" {{ old('instructor_user_id') === null ? 'selected' : '' }}>Select instructor</option>
                     @foreach ($instructors as $i)
                         <option value="{{ $i->user_id }}" @selected(old('instructor_user_id', $section->instructor_user_id) == $i->user_id)>{{ $i->display_name }} ({{ $i->email }})</option>
                     @endforeach
@@ -172,7 +172,7 @@
 
                 <label for="program_head_user_id_{{ $section->section_id }}">Program head</label>
                 <select id="program_head_user_id_{{ $section->section_id }}" name="program_head_user_id" @if ($errors->has('program_head_user_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                    <option value="" {{ old('program_head_user_id') === null ? 'selected' : '' }}>— Select —</option>
+                    <option value="" {{ old('program_head_user_id') === null ? 'selected' : '' }}>Select</option>
                     @foreach ($programHeads as $p)
                         <option value="{{ $p->user_id }}" @selected(old('program_head_user_id', $section->program_head_user_id) == $p->user_id)>{{ $p->display_name }} ({{ $p->email }})</option>
                     @endforeach
@@ -180,7 +180,7 @@
 
                 <label for="college_dean_user_id_{{ $section->section_id }}">College dean</label>
                 <select id="college_dean_user_id_{{ $section->section_id }}" name="college_dean_user_id" @if ($errors->has('college_dean_user_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                    <option value="" {{ old('college_dean_user_id') === null ? 'selected' : '' }}>— Select —</option>
+                    <option value="" {{ old('college_dean_user_id') === null ? 'selected' : '' }}>Select</option>
                     @foreach ($deans as $d)
                         <option value="{{ $d->user_id }}" @selected(old('college_dean_user_id', $section->college_dean_user_id) == $d->user_id)>{{ $d->display_name }} ({{ $d->email }})</option>
                     @endforeach

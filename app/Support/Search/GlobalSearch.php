@@ -108,7 +108,7 @@ class GlobalSearch
         return $query->get()->map(function (object $row) use ($user): array {
             return [
                 'label' => (string) $row->section_code,
-                'context' => trim($row->subject_code.' — '.$row->subject_title.' · '.$row->term_code),
+                'context' => trim($row->subject_code.': '.$row->subject_title.' · '.$row->term_code),
                 'url' => $this->sectionUrl($user, (int) $row->section_id),
             ];
         })->all();

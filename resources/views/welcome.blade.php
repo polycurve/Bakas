@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>BAKAS — Tamper-Evident Grade Management and Verification</title>
+    <title>BAKAS: Tamper-Evident Grade Management and Verification</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="page-public">
@@ -33,7 +33,7 @@
             <h1 id="hero-heading">Grades you can verify. Changes you can trace.</h1>
             <p>
                 BAKAS carries academic grades from approved grading formulas through attested submission
-                and multi-person correction approvals — sealing every decision into a hash-chained ledger
+                and multi-person correction approvals, sealing every decision into a hash-chained ledger
                 and issuing signed grade slips that anyone can verify.
             </p>
             <div class="hero-actions">
@@ -63,7 +63,7 @@
                 <h2>Multi-person corrections</h2>
                 <p>Submitted grades cannot be edited directly. Corrections need an instructor request,
                    independent Program Head and College Dean approval (or VPAA after the deadline),
-                   and a Registrar to apply them — nobody approves their own request.</p>
+                   and a Registrar to apply them; nobody approves their own request.</p>
             </article>
 
             <article class="feature">
@@ -72,7 +72,7 @@
                 </span>
                 <h2>Verifiable grade slips</h2>
                 <p>The Registrar issues signed PDF slips with a QR code. Anyone can check a slip's status
-                   publicly — Valid, Superseded, Revoked or Invalid — without exposing names, student
+                   publicly (Valid, Superseded, Revoked or Invalid) without exposing names, student
                    numbers or grades.</p>
             </article>
         </section>
@@ -110,7 +110,7 @@
 
     <footer class="site-footer">
         <div class="footer-inner">
-            <span>BAKAS — Tamper-Evident Grade Management and Verification System</span>
+            <span>BAKAS: Tamper-Evident Grade Management and Verification System</span>
             <span>Institutional prototype · synthetic data only · not government- or school-certified</span>
         </div>
     </footer>

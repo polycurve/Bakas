@@ -1,7 +1,7 @@
 @php($strengthFieldId = $strengthFieldId ?? 'password')
 <div class="password-strength" data-password-strength data-for="{{ $strengthFieldId }}" data-min-length="15">
     <div class="password-strength-track" aria-hidden="true"><span data-password-strength-bar></span></div>
-    <p class="note" data-password-strength-text aria-live="polite">Weak — At least 15 characters required.</p>
+    <p class="note" data-password-strength-text aria-live="polite">Weak: At least 15 characters required.</p>
     <p class="note password-strength-summary" data-password-strength-summary aria-live="polite">0 of 5 password tips met</p>
     <ul class="password-rules password-rules--required">
         <li data-rule="length" data-password-tip="length" data-met="false">

@@ -57,8 +57,7 @@
                                 @if ($section->at_risk && $section->late_submitted_count === 0)
                                     Drafts remain past deadline
                                 @endif
-                                @if (! $section->at_risk)
-                                    —
+                                @if (! $section->at_risk):
                                 @endif
                             </td>
                         </tr>

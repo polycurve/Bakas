@@ -5,12 +5,16 @@
 @section('content')
     <h1>Grade concern #{{ $ticket->ticket_id }}</h1>
 
+    @if ($isMasked ?? false)
+        <p class="note queue-context" data-privacy-mask-note><x-icon name="shield-check" :size="16" />Student names and numbers are masked in Program Head views for privacy.</p>
+    @endif
+
     <dl class="meta">
         <dt>Student</dt>
         <dd>{{ $ticket->student_name }}</dd>
 
         <dt>Subject/Section/Term</dt>
-        <dd>{{ $ticket->subject_code }} {{ $ticket->section_code }} — {{ $ticket->term_code }}</dd>
+        <dd>{{ $ticket->subject_code }} {{ $ticket->section_code }} · {{ $ticket->term_code }}</dd>
 
         <dt>Category</dt>
         <dd><x-status-badge kind="concern_category" :value="$ticket->category" /></dd>
@@ -62,6 +66,8 @@
 
     @if (auth()->user()->role_code === 'STUDENT')
         <p><a href="{{ route('student.concerns.index') }}">My concerns</a></p>
+    @elseif (in_array(auth()->user()->role_code, \App\Http\Controllers\ConcernController::STAFF_LIST_ROLES, true))
+        <p><a href="{{ route('concerns.index') }}">Back to concerns</a></p>
     @else
         <p><a href="{{ route('dashboard') }}">Back to dashboard</a></p>
     @endif

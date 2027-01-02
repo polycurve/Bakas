@@ -10,7 +10,7 @@
         </div>
     </div>
 
-    <form method="POST" action="{{ route('admin.users.store') }}" class="form-grid" data-loading-message="Creating the user account — please wait.">
+    <form method="POST" action="{{ route('admin.users.store') }}" class="form-grid" data-loading-message="Creating the user account, please wait.">
         @csrf
 
         <label for="email">Email address</label>

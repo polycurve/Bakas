@@ -38,8 +38,8 @@
                 @foreach ($sections as $section)
                     <tr>
                         <td class="col-nowrap">{{ $section->term_code }}</td>
-                        <td class="col-title" title="{{ $section->subject_code }} — {{ $section->subject_title }}">{{ $section->subject_code }} — {{ $section->subject_title }}</td>
-                        <td class="col-nowrap">{{ $section->section_code }}</td>
+                        <td class="col-title" title="{{ $section->subject_code }}: {{ $section->subject_title }}">{{ $section->subject_code }}: {{ $section->subject_title }}</td>
+                        <td class="col-nowrap"><a class="table-row-link" href="{{ route('instructor.sections.gradebook', $section->section_id) }}">{{ $section->section_code }}</a></td>
                         <td><x-status-badge kind="section_status" :value="$section->section_status" /></td>
                         <td><x-status-badge kind="grade_sheet_state" :value="$section->grade_sheet_state" /></td>
                         <td class="col-date"><x-human-date :value="$section->grade_submission_deadline_utc" :relative="true" /></td>

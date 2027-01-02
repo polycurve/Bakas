@@ -17,13 +17,13 @@
     <div class="page-head">
         <div>
             @if (isset($section))
-                <h1>Grade formula — {{ $sectionLabel }} ({{ $section->term_code }})</h1>
+                <h1>Grade formula: {{ $sectionLabel }} ({{ $section->term_code }})</h1>
             @else
                 <h1>Grade formula versions</h1>
             @endif
             <p class="page-subtitle">
                 Conversion assumption: ROUND_HALF_UP to one decimal (tentative; Registrar confirmation pending).
-                A formula version locks once any grade using it is saved or submitted — create a new version instead of
+                A formula version locks once any grade using it is saved or submitted. Create a new version instead of
                 editing a locked one. Component weights must total exactly 100.00%.
             </p>
         </div>
@@ -82,14 +82,14 @@
             <span class="empty-icon" aria-hidden="true"><x-icon name="list-checks" :size="24" /></span>
             <div>
                 <p class="empty-title">No formula versions yet.</p>
-                <p class="note">Create the first version above — weights must total exactly 100.00%.</p>
+                <p class="note">Create the first version above. Weights must total exactly 100.00%.</p>
             </div>
         </div>
     @endif
 
     @if (isset($versions))
         @foreach ($versions as $version)
-            <h2>Version {{ $version->version_no }} — {{ $version->formula_name }}</h2>
+            <h2>Version {{ $version->version_no }}: {{ $version->formula_name }}</h2>
 
             <p>{{ $version->is_active ? 'Active' : 'Inactive' }} · {{ $version->locked_at_utc ? 'Locked' : 'Editable' }}</p>
 

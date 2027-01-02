@@ -6,7 +6,7 @@
     <div class="page-head">
         <div>
             <h1>My grade slips</h1>
-            <p class="page-subtitle">Signed grade slips issued to you per term — download the PDF to verify it anywhere.</p>
+            <p class="page-subtitle">Signed grade slips issued to you per term. Download the PDF to verify it anywhere.</p>
         </div>
     </div>
 

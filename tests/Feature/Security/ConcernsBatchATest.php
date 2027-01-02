@@ -410,7 +410,7 @@ class ConcernsBatchATest extends TestCase
         $page->assertOk();
         $page->assertSee('class="page-head"', false);
         $page->assertSee('class="panel"', false);
-        $page->assertSeeText('Grade formula — IT101-A (');
+        $page->assertSeeText('Grade formula: IT101-A (');
         $page->assertDontSeeText('IT101 IT101-A');
         $page->assertSee('value="IT101-A Grade Formula"', false);
     }
@@ -485,17 +485,17 @@ class ConcernsBatchATest extends TestCase
     public function test_password_meter_and_css_spacing_updates_are_present(): void
     {
         $js = (string) file_get_contents(resource_path('js/app.js'));
-        $this->assertStringNotContainsString("label + ' — at least 15 characters met.'", $js);
+        $this->assertStringNotContainsString("label + ': at least 15 characters met.'", $js);
         $this->assertStringContainsString('Meets the 15-character minimum', $js);
         $this->assertStringContainsString('initCopyButtons', $js);
         $this->assertStringContainsString('data-recovery-ack-form', $js);
 
         $partial = (string) file_get_contents(resource_path('views/partials/password-strength.blade.php'));
-        $this->assertStringContainsString('Weak — At least 15 characters required.', $partial);
+        $this->assertStringContainsString('Weak: At least 15 characters required.', $partial);
 
         $css = (string) file_get_contents(resource_path('css/app.css'));
         $this->assertStringContainsString('.table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3);', $css);
         $this->assertStringContainsString('.page-head-actions { display: flex; flex-wrap: wrap; gap: var(--space-3);', $css);
-        $this->assertStringContainsString('padding: 4px; margin: -4px;', $css);
+        $this->assertStringContainsString('outline-offset: -2px;', $css);
     }
 }

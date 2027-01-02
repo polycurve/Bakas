@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Section roster — BAKAS')
+@section('title', 'Section roster · BAKAS')
 
 @section('content')
     <div class="page-head">
         <div>
-            <h1>Roster — {{ $section->section_code }}</h1>
-            <p class="page-subtitle">Subject: {{ $section->subject_code }} — Term: {{ $section->term_code }}</p>
+            <h1>Roster: {{ $section->section_code }}</h1>
+            <p class="page-subtitle">Subject: {{ $section->subject_code }} · Term: {{ $section->term_code }}</p>
         </div>
     </div>
 
@@ -14,12 +14,12 @@
         <p>Instructor: {{ $section->instructor_name }}</p>
     @endif
 
-    <form method="POST" action="{{ route('registrar.sections.enrollments.store', $section->section_id) }}" class="form-narrow" data-loading-message="Adding the student to the roster — please wait.">
+    <form method="POST" action="{{ route('registrar.sections.enrollments.store', $section->section_id) }}" class="form-narrow" data-loading-message="Adding the student to the roster, please wait.">
         @csrf
 
         <label for="student_user_id">Student</label>
-        <select id="student_user_id" name="student_user_id" required @if ($errors->has('student_user_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
-            <option value="" disabled {{ old('student_user_id') === null ? 'selected' : '' }}>— Select student —</option>
+        <select id="student_user_id" name="student_user_id" required data-searchable-select data-placeholder="Search by name or student number…" data-empty-message="No matching students." data-invalid-message="Select a student from the list." @if ($errors->has('student_user_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
+            <option value="">Select student</option>
             @foreach ($students as $s)
                 <option value="{{ $s->user_id }}" @selected(old('student_user_id') === $s->user_id)>{{ $s->display_name }} ({{ $s->student_number }})</option>
             @endforeach
@@ -79,8 +79,8 @@
     @endif
 
     @foreach ($enrollments as $enrollment)
-        <x-app-modal id="edit-enrollment-{{ $enrollment->enrollment_id }}" :title="'Change status — '.$enrollment->display_name">
-            <form method="POST" action="{{ route('registrar.sections.enrollments.update', [$section->section_id, $enrollment->enrollment_id]) }}" data-loading-message="Updating the enrollment — please wait.">
+        <x-app-modal id="edit-enrollment-{{ $enrollment->enrollment_id }}" :title="'Change status: '.$enrollment->display_name">
+            <form method="POST" action="{{ route('registrar.sections.enrollments.update', [$section->section_id, $enrollment->enrollment_id]) }}" data-loading-message="Updating the enrollment, please wait.">
                 @method('PATCH')
                 @csrf
 

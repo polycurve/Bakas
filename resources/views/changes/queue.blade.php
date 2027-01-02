@@ -41,9 +41,9 @@
             <tbody>
                 @foreach ($requests as $r)
                     <tr>
-                        <td class="col-nowrap">#{{ $r->change_request_id }}</td>
+                        <td class="col-nowrap">@if ($r->unassigned_approver)#{{ $r->change_request_id }}@else<a class="table-row-link" href="{{ route('changes.show', $r->change_request_id) }}">#{{ $r->change_request_id }}</a>@endif</td>
                         <td>{{ $r->student_name }} ({{ $r->student_number ?? '—' }})</td>
-                        <td class="col-nowrap">{{ $r->subject_code }} {{ $r->section_code }} — {{ $r->term_code }}</td>
+                        <td class="col-nowrap">{{ $r->subject_code }} {{ $r->section_code }}: {{ $r->term_code }}</td>
                         <td><x-status-badge kind="route" :value="$r->route_type" /></td>
                         <td><x-status-badge kind="change_status" :value="$r->request_status" /></td>
                         <td class="col-nowrap"><x-human-date :value="$r->requested_at_utc" :relative="true" /></td>

@@ -64,7 +64,7 @@
             @foreach ($data['recent_slips'] as $slip)
                 <li>
                     <x-icon name="scroll-text" :size="16" />
-                    <span><strong>{{ $slip->student_name }}</strong> — {{ $slip->term_code }} v{{ $slip->version_no }}</span>
+                    <span><strong>{{ $slip->student_name }}</strong> · {{ $slip->term_code }} v{{ $slip->version_no }}</span>
                     <x-status-badge kind="slip_status" :value="$slip->slip_status" />
                     <span class="recent-time"><x-human-date :value="$slip->issued_at_utc" :relative="true" /></span>
                 </li>

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Terms — BAKAS')
+@section('title', 'Terms · BAKAS')
 
 @section('content')
     <div class="page-head">
@@ -10,7 +10,7 @@
         </div>
     </div>
 
-    <form method="POST" action="{{ route('registrar.terms.store') }}" class="form-narrow" data-loading-message="Adding the term — please wait.">
+    <form method="POST" action="{{ route('registrar.terms.store') }}" class="form-narrow" data-loading-message="Adding the term, please wait.">
         @csrf
 
         <label for="term_code">Term code</label>
@@ -85,15 +85,15 @@
     @endif
 
     @foreach ($terms as $term)
-        <x-app-modal id="edit-term-{{ $term->term_id }}" :title="'Edit term — '.$term->term_code">
-            <form method="POST" action="{{ route('registrar.terms.update', $term->term_id) }}" data-loading-message="Saving the term — please wait.">
+        <x-app-modal id="edit-term-{{ $term->term_id }}" :title="'Edit term: '.$term->term_code">
+            <form method="POST" action="{{ route('registrar.terms.update', $term->term_id) }}" data-loading-message="Saving the term, please wait.">
                 @method('PATCH')
                 @csrf
 
                 <input type="hidden" name="term_code" value="{{ old('term_code', $term->term_code) }}">
                 <input type="hidden" name="academic_year" value="{{ old('academic_year', $term->academic_year) }}">
                 <input type="hidden" name="semester_name" value="{{ old('semester_name', $term->semester_name) }}">
-                <p class="note">{{ $term->academic_year }} — {{ $term->semester_name }}</p>
+                <p class="note">{{ $term->academic_year }}: {{ $term->semester_name }}</p>
 
                 <label for="starts_on_{{ $term->term_id }}">Starts</label>
                 <input type="date" id="starts_on_{{ $term->term_id }}" name="starts_on"

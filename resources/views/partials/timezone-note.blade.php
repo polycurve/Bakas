@@ -1,1 +1,1 @@
-<p class="note timezone-note" data-timezone-note><x-icon name="clock" :size="16" />Times are shown in Philippine Time (UTC+8) — Asia/Manila; BAKAS stores UTC. Hover or focus a time for its exact UTC value.</p>
+<p class="note timezone-note" data-timezone-note><x-icon name="clock" :size="16" />Times are shown in Philippine Time (UTC+8), Asia/Manila; BAKAS stores UTC. Hover or focus a time for its exact UTC value.</p>

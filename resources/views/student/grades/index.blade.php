@@ -6,7 +6,7 @@
     <div class="page-head">
         <div>
             <h1>My grades</h1>
-            <p class="page-subtitle">Submitted or final grades for your enrollments only — drafts and other students are never shown.</p>
+            <p class="page-subtitle">Submitted or final grades for your enrollments only. Drafts and other students are never shown.</p>
         </div>
     </div>
 
@@ -37,7 +37,7 @@
             <tbody>
                 @foreach ($entries as $entry)
                     <tr>
-                        <td class="col-title" title="{{ $entry->subject_code }} — {{ $entry->subject_title }}">{{ $entry->subject_code }} — {{ $entry->subject_title }}</td>
+                        <td class="col-title" title="{{ $entry->subject_code }}: {{ $entry->subject_title }}">{{ $entry->subject_code }}: {{ $entry->subject_title }}</td>
                         <td class="col-nowrap">{{ $entry->term_code }}</td>
                         <td class="col-nowrap">{{ $entry->section_code }}</td>
                         <td><x-status-badge kind="entry_state" :value="$entry->entry_state" /></td>

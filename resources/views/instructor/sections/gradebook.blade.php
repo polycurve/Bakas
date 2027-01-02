@@ -5,7 +5,7 @@
 @section('content')
     <div class="page-head">
         <div>
-            <h1>Gradebook — {{ $section->subject_code }} {{ $section->section_code }} ({{ $section->term_code }})</h1>
+            <h1>Gradebook: {{ $section->subject_code }} {{ $section->section_code }} ({{ $section->term_code }})</h1>
             <p class="page-subtitle">Draft grading only. Submitted grades are locked and require the grade-change workflow.</p>
         </div>
     </div>
@@ -74,7 +74,7 @@
 
                 @if (! ($sectionLocked ?? false))
                     <p class="autosave-status" data-autosave-indicator data-state="idle" role="status" aria-live="polite">
-                        <x-icon name="save" :size="16" /><span data-autosave-text>Autosave ready — edits save after you pause</span>
+                        <x-icon name="save" :size="16" /><span data-autosave-text>Autosave ready. Edits save after you pause</span>
                     </p>
                 @endif
 
@@ -89,7 +89,7 @@
                                     <th scope="col">{{ $component['label'] }} <span class="th-sub">{{ \App\Support\Ui\NumberFormat::weight($component['weight_percent']) }} · max {{ \App\Support\Ui\NumberFormat::decimal($component['maximum_score'], 2) }}</span></th>
                                 @endforeach
                                 <th scope="col" class="col-num">Raw %</th>
-                                <th scope="col" class="col-num">Normalized %</th>
+                                <th scope="col" class="col-num" title="Normalized percentage">Norm. %</th>
                                 <th scope="col" class="col-num">Grade</th>
                                 <th scope="col" class="actions-col">Actions</th>
                             </tr>
@@ -173,13 +173,15 @@
                                                 <span class="autosave-note">Autosaves after edits</span>
                                             </form>
                                         @elseif ($enrollment->entry_state !== null)
-                                            <span class="locked-label">Locked <x-status-badge kind="entry_state" :value="$enrollment->entry_state" /></span>
+                                            <div class="gradebook-locked-actions">
+                                                <span class="locked-label">Locked <x-status-badge kind="entry_state" :value="$enrollment->entry_state" /></span>
 
-                                            @if (in_array($enrollment->entry_state, ['SUBMITTED', 'FINAL'], true) && $enrollment->grade_entry_id)
-                                                <x-row-actions>
-                                                    <button type="button" class="row-menu-item" data-modal-open="correction-dialog-{{ $enrollment->enrollment_id }}"><x-icon name="pencil" :size="16" />Request correction</button>
-                                                </x-row-actions>
-                                            @endif
+                                                @if (in_array($enrollment->entry_state, ['SUBMITTED', 'FINAL'], true) && $enrollment->grade_entry_id)
+                                                    <x-row-actions>
+                                                        <button type="button" class="row-menu-item" data-modal-open="correction-dialog-{{ $enrollment->enrollment_id }}"><x-icon name="pencil" :size="16" />Request correction</button>
+                                                    </x-row-actions>
+                                                @endif
+                                            </div>
                                         @else
                                             <span>Create a formula to encode grades.</span>
                                         @endif
@@ -192,8 +194,8 @@
 
                 @foreach ($enrollments as $enrollment)
                     @if (in_array($enrollment->entry_state, ['SUBMITTED', 'FINAL'], true) && $enrollment->grade_entry_id)
-                        <x-app-modal id="correction-dialog-{{ $enrollment->enrollment_id }}" :title="'Request correction — '.$enrollment->display_name">
-                    <form method="POST" enctype="multipart/form-data" action="{{ route('instructor.change-requests.store', $enrollment->grade_entry_id) }}" data-loading-message="Submitting the correction request — please wait.">
+                        <x-app-modal id="correction-dialog-{{ $enrollment->enrollment_id }}" :title="'Request correction: '.$enrollment->display_name">
+                    <form method="POST" enctype="multipart/form-data" action="{{ route('instructor.change-requests.store', $enrollment->grade_entry_id) }}" data-loading-message="Submitting the correction request, please wait.">
                                                                             @csrf
                     
                                                                             <label for="reason_code_{{ $enrollment->enrollment_id }}">Reason code</label>

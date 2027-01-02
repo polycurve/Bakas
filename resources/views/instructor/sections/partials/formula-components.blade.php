@@ -41,7 +41,7 @@
     <button type="button" data-add-component><x-icon name="plus" :size="16" />Add component</button>
 </div>
 
-<p role="status" class="formula-weight-bar" data-weight-total aria-live="polite">Total weight: —</p>
+<p role="status" class="formula-weight-bar" data-weight-total aria-live="polite">Total weight: None</p>
 
 <details class="formula-json-preview" data-formula-json-details>
     <summary><x-icon name="file-text" :size="16" />Advanced: read-only definition JSON</summary>

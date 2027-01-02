@@ -60,7 +60,7 @@
             @foreach ($data['attention_accounts'] as $account)
                 <li>
                     <x-icon name="user-round" :size="16" />
-                    <span><strong>{{ $account->display_name }}</strong> — {{ $account->email }}</span>
+                    <span><strong>{{ $account->display_name }}</strong> · {{ $account->email }}</span>
                     <x-status-badge kind="role" :value="$account->role_code" />
                     @if ($account->must_change_password)
                         <x-status-badge kind="password_change" value="REQUIRED" />

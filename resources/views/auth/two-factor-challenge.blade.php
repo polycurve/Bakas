@@ -5,7 +5,7 @@
 @section('content')
     <h1>Two-factor verification</h1>
 
-    <form method="POST" action="{{ route('two-factor-challenge.store') }}" class="form-narrow" data-loading-message="Checking your verification code — please wait.">
+    <form method="POST" action="{{ route('two-factor-challenge.store') }}" class="form-narrow" data-loading-message="Checking your verification code, please wait.">
         @csrf
 
         <label for="code">Authentication code</label>

@@ -6,7 +6,7 @@
     <div class="page-head">
         <div>
             <h1>My grade concerns</h1>
-            <p class="page-subtitle">Ask about a grade in one of your sections — responses never change grades directly.</p>
+            <p class="page-subtitle">Ask about a grade in one of your sections. Responses never change grades directly.</p>
         </div>
     </div>
 
@@ -33,7 +33,7 @@
                 <tbody>
                     @foreach ($enrollments as $enrollment)
                         <tr>
-                            <td>{{ $enrollment->subject_code }} {{ $enrollment->section_code }} — {{ $enrollment->term_code }}</td>
+                            <td>{{ $enrollment->subject_code }} {{ $enrollment->section_code }} · {{ $enrollment->term_code }}</td>
                             <td class="actions-cell">
                                 <x-row-actions>
                                     <button type="button" class="row-menu-item" data-modal-open="open-concern-{{ $enrollment->enrollment_id }}"><x-icon name="message-square" :size="16" />Open concern</button>
@@ -46,9 +46,9 @@
             </div>
 
             @foreach ($enrollments as $enrollment)
-                <x-app-modal id="open-concern-{{ $enrollment->enrollment_id }}" :title="'Open a concern — '.$enrollment->subject_code.' '.$enrollment->section_code">
+                <x-app-modal id="open-concern-{{ $enrollment->enrollment_id }}" :title="'Open a concern: '.$enrollment->subject_code.' '.$enrollment->section_code">
                     <p class="note">{{ $enrollment->term_code }}. Responses cannot change grades; corrections use the grade-change workflow.</p>
-                    <form method="POST" action="{{ route('student.concerns.store', $enrollment->enrollment_id) }}" data-loading-message="Opening the concern — please wait.">
+                    <form method="POST" action="{{ route('student.concerns.store', $enrollment->enrollment_id) }}" data-loading-message="Opening the concern, please wait.">
                         @csrf
 
                         <label for="category_{{ $enrollment->enrollment_id }}">Category</label>
@@ -97,7 +97,7 @@
                 <tbody>
                     @foreach ($tickets as $ticket)
                         <tr>
-                            <td class="col-nowrap">{{ $ticket->subject_code }} {{ $ticket->section_code }}</td>
+                            <td class="col-nowrap"><a class="table-row-link" href="{{ route('concerns.show', $ticket->ticket_id) }}">{{ $ticket->subject_code }} {{ $ticket->section_code }}</a></td>
                             <td><x-status-badge kind="concern_category" :value="$ticket->category" /></td>
                             <td><x-status-badge kind="ticket_status" :value="$ticket->ticket_status" /></td>
                             <td class="col-nowrap"><x-human-date :value="$ticket->opened_at_utc" :relative="true" /></td>

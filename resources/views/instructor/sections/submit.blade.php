@@ -7,7 +7,7 @@
         <div>
             <h1>Review and attest grade sheet</h1>
             <p class="page-subtitle">
-                {{ $section->subject_code }} {{ $section->section_code }} ({{ $section->term_code }}) —
+                {{ $section->subject_code }} {{ $section->section_code }} ({{ $section->term_code }}):
                 section status <x-status-badge kind="section_status" :value="$section->section_status" />
             </p>
         </div>
@@ -119,7 +119,7 @@
                 changes require the grade-change workflow.
             </p>
 
-            <form method="POST" action="{{ route('instructor.sections.submit', $section->section_id) }}" data-loading-message="Submitting and locking the grade sheet — please wait.">
+            <form method="POST" action="{{ route('instructor.sections.submit', $section->section_id) }}" data-loading-message="Submitting and locking the grade sheet, please wait.">
                 @csrf
 
                 <label for="attestation">Attestation</label>

@@ -2,6 +2,7 @@
 
 namespace App\Support\Ui;
 
+use App\Http\Controllers\ConcernController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -82,6 +83,7 @@ class NavigationCatalog
                     ['label' => 'Sections', 'route' => 'registrar.sections.index', 'icon' => 'layers', 'active' => ['registrar.sections.*']],
                     ['label' => 'Approved corrections', 'route' => 'registrar.changes.approved', 'icon' => 'file-check-2', 'active' => ['registrar.changes.approved']],
                     ['label' => 'Grade slips', 'route' => 'registrar.slips.index', 'icon' => 'scroll-text', 'active' => ['registrar.slips.*']],
+                    ['label' => 'Concerns', 'route' => 'concerns.index', 'icon' => 'message-square', 'active' => ['concerns.index', 'concerns.show']],
                     ['label' => 'Ledger verify', 'route' => 'registrar.ledger.verify', 'icon' => 'scale', 'active' => ['registrar.ledger.verify']],
                     ['label' => 'Deadlines & INC tracker', 'route' => 'registrar.deadlines.index', 'icon' => 'calendar-clock', 'active' => ['registrar.deadlines.index']],
                 ],
@@ -97,6 +99,7 @@ class NavigationCatalog
                 'label' => 'Instructor workspace',
                 'items' => [
                     ['label' => 'My sections', 'route' => 'instructor.sections.index', 'icon' => 'graduation-cap', 'active' => ['instructor.sections.*', 'instructor.formula-versions.*', 'instructor.grade-entries.*']],
+                    ['label' => 'Concerns', 'route' => 'concerns.index', 'icon' => 'message-square', 'active' => ['concerns.index', 'concerns.show']],
                     ['label' => 'Deadlines & INC tracker', 'route' => 'instructor.deadlines.index', 'icon' => 'calendar-clock', 'active' => ['instructor.deadlines.index']],
                 ],
             ],
@@ -113,12 +116,14 @@ class NavigationCatalog
                 'label' => 'Approvals',
                 'items' => [
                     ['label' => 'Recommendations', 'route' => 'changes.queues.program-head', 'icon' => 'list-checks', 'active' => ['changes.queues.program-head']],
+                    ['label' => 'Concerns', 'route' => 'concerns.index', 'icon' => 'message-square', 'active' => ['concerns.index', 'concerns.show']],
                 ],
             ],
             'COLLEGE_DEAN' => [
                 'label' => 'Approvals',
                 'items' => [
                     ['label' => 'Change approvals', 'route' => 'changes.queues.college-dean', 'icon' => 'badge-check', 'active' => ['changes.queues.college-dean']],
+                    ['label' => 'Concerns', 'route' => 'concerns.index', 'icon' => 'message-square', 'active' => ['concerns.index', 'concerns.show']],
                 ],
             ],
             'VPAA' => [
@@ -145,12 +150,18 @@ class NavigationCatalog
                 'registrar.changes.approved' => DB::table('grade_change_requests')
                     ->where('request_status', 'APPROVED')
                     ->count(),
+                'concerns.index' => self::pendingConcernCount($user),
+            ],
+            'INSTRUCTOR' => [
+                'concerns.index' => self::pendingConcernCount($user),
             ],
             'PROGRAM_HEAD' => [
                 'changes.queues.program-head' => self::preDeadlineQueueCount($user, 'program_head_user_id', 'PENDING'),
+                'concerns.index' => self::pendingConcernCount($user),
             ],
             'COLLEGE_DEAN' => [
                 'changes.queues.college-dean' => self::preDeadlineQueueCount($user, 'college_dean_user_id', 'RECOMMENDED'),
+                'concerns.index' => self::pendingConcernCount($user),
             ],
             'VPAA' => [
                 'changes.queues.vpaa' => DB::table('grade_change_requests')
@@ -162,6 +173,18 @@ class NavigationCatalog
         };
 
         return array_filter($counts, static fn (int $count): bool => $count > 0);
+    }
+
+    private static function pendingConcernCount(User $user): int
+    {
+        $query = DB::table('grade_concern_tickets as g')
+            ->join('enrollments as e', 'e.enrollment_id', '=', 'g.enrollment_id')
+            ->join('class_sections as s', 's.section_id', '=', 'e.section_id')
+            ->whereIn('g.ticket_status', ['OPEN', 'IN_REVIEW']);
+
+        ConcernController::scopeQuery($query, $user);
+
+        return $query->count();
     }
 
     private static function preDeadlineQueueCount(User $user, string $approverColumn, string $status): int
@@ -234,20 +257,69 @@ class NavigationCatalog
     }
 
     /**
-     * @return array{title: string, breadcrumbs: array<int, array{label: string, url: string|null}>}
+     * @return array{title: string, breadcrumbs: array<int, array{label: string, url: string|null}>, back: array{label: string, url: string}|null}
      */
     public static function pageMeta(Request $request): array
     {
-        $title = self::titleForRoute($request->route()?->getName());
+        $route = $request->route()?->getName();
+        $title = self::titleForRoute($route);
+        $user = $request->user();
+        $parent = self::parentForRoute($route, $user);
 
-        $breadcrumbs = $title === 'Dashboard'
-            ? [['label' => 'Home', 'url' => null]]
-            : [
-                ['label' => 'Dashboard', 'url' => route('dashboard')],
-                ['label' => $title, 'url' => null],
-            ];
+        if ($title === 'Dashboard') {
+            $breadcrumbs = [['label' => 'Home', 'url' => null]];
+            $back = null;
+        } else {
+            $breadcrumbs = [['label' => 'Dashboard', 'url' => route('dashboard')]];
+            if ($parent !== null) {
+                $breadcrumbs[] = ['label' => $parent['label'], 'url' => $parent['url']];
+            }
+            $breadcrumbs[] = ['label' => $title, 'url' => null];
+            $back = $parent;
+        }
 
-        return ['title' => $title, 'breadcrumbs' => $breadcrumbs];
+        return ['title' => $title, 'breadcrumbs' => $breadcrumbs, 'back' => $back];
+    }
+
+    /**
+     * Role-aware parent link for detail pages (top Back link + middle breadcrumb).
+     *
+     * @return array{label: string, url: string}|null
+     */
+    private static function parentForRoute(?string $route, ?User $user): ?array
+    {
+        if ($route === null) {
+            return null;
+        }
+
+        $role = $user?->role_code;
+
+        return match ($route) {
+            'admin.users.create',
+            'admin.users.show',
+            'admin.users.update',
+            'admin.users.mfa-reset' => ['label' => 'Users', 'url' => route('admin.users.index')],
+            'registrar.sections.enrollments',
+            'registrar.sections.enrollments.update' => ['label' => 'Sections', 'url' => route('registrar.sections.index')],
+            'instructor.sections.gradebook',
+            'instructor.sections.formulas.index',
+            'instructor.sections.submit.review' => ['label' => 'My sections', 'url' => route('instructor.sections.index')],
+            'student.grades.history' => ['label' => 'My grades', 'url' => route('student.grades.index')],
+            'concerns.show' => $role === 'STUDENT'
+                ? ['label' => 'My concerns', 'url' => route('student.concerns.index')]
+                : (in_array($role, ConcernController::STAFF_LIST_ROLES, true)
+                    ? ['label' => 'Concerns', 'url' => route('concerns.index')]
+                    : ['label' => 'Dashboard', 'url' => route('dashboard')]),
+            'changes.show' => match ($role) {
+                'PROGRAM_HEAD' => ['label' => 'Recommendations', 'url' => route('changes.queues.program-head')],
+                'COLLEGE_DEAN' => ['label' => 'Change approvals', 'url' => route('changes.queues.college-dean')],
+                'VPAA' => ['label' => 'Post-deadline decisions', 'url' => route('changes.queues.vpaa')],
+                'REGISTRAR' => ['label' => 'Approved corrections', 'url' => route('registrar.changes.approved')],
+                'INSTRUCTOR' => ['label' => 'My sections', 'url' => route('instructor.sections.index')],
+                default => ['label' => 'Dashboard', 'url' => route('dashboard')],
+            },
+            default => null,
+        };
     }
 
     private static function titleForRoute(?string $route): string
@@ -287,6 +359,7 @@ class NavigationCatalog
             'changes.queues.college-dean' => 'Change approvals',
             'changes.queues.vpaa' => 'Post-deadline decisions',
             'changes.show' => 'Change request',
+            'concerns.index' => 'Concerns',
             'concerns.show' => 'Concern ticket',
             'student.grades.index' => 'My grades',
             'student.grades.history' => 'Grade history',

@@ -274,7 +274,7 @@
         function saveDraft(form, row) {
             var result = updateRow(row);
             if (!result.valid) {
-                setIndicator('error', "Couldn't save — check highlighted cells");
+                setIndicator('error', "Couldn't save. Check highlighted cells");
                 return;
             }
 
@@ -309,17 +309,17 @@
                                 firstMessage = Array.isArray(errors[key]) ? errors[key][0] : String(errors[key]);
                             }
                         });
-                        setIndicator('error', "Couldn't save — " + (firstMessage || 'check highlighted cells'));
+                        setIndicator('error', "Couldn't save: " + (firstMessage || 'check highlighted cells'));
                         if (typeof window.BakasToast === 'function') {
-                            window.BakasToast("Couldn't save — " + (firstMessage || 'check highlighted cells'), { type: 'error' });
+                            window.BakasToast("Couldn't save: " + (firstMessage || 'check highlighted cells'), { type: 'error' });
                         }
                         return { saved: false, errors: errors };
                     });
                 }
-                setIndicator('error', "Couldn't save — retry");
+                setIndicator('error', "Couldn't save. Please retry");
                 return { saved: false, status: response.status };
             }).catch(function () {
-                setIndicator('error', "Couldn't save — retry");
+                setIndicator('error', "Couldn't save. Please retry");
                 return { saved: false };
             }).then(function (outcome) {
                 inFlight.delete(form);

@@ -55,7 +55,7 @@
                         <x-status-badge kind="role" :value="$currentUser->role_code" />
                     </div>
                 </div>
-                <form method="POST" action="{{ route('logout') }}" data-loading-message="Signing you out safely — please wait.">
+                <form method="POST" action="{{ route('logout') }}" data-loading-message="Signing you out safely, please wait.">
                     @csrf
                     <button type="submit" data-loading-label="Signing out…"><x-icon name="log-out" :size="16" /><span class="nav-label">Sign out</span></button>
                 </form>
@@ -86,7 +86,7 @@
                     </div>
                 </div>
 
-                <form class="topbar-search" role="search" method="GET" action="{{ route('dashboard') }}" data-search-form data-loading-message="Searching the records you can access — please wait.">
+                <form class="topbar-search" role="search" method="GET" action="{{ route('dashboard') }}" data-search-form data-loading-message="Searching the records you can access, please wait.">
                     <label class="sr-only" for="global-search">Search sections, subjects, and students in your scope</label>
                     <span class="search-field">
                         <x-icon name="search" :size="16" />
@@ -174,6 +174,15 @@
                             </ul>
                         </div>
                     </div>
+                @endif
+
+                @if ($pageMeta['back'] !== null)
+                    <p class="page-back-bar">
+                        <a class="page-back-link" href="{{ $pageMeta['back']['url'] }}" data-back-link>
+                            <x-icon name="arrow-left" :size="16" />
+                            <span>Back to {{ $pageMeta['back']['label'] }}</span>
+                        </a>
+                    </p>
                 @endif
 
                 @yield('content')

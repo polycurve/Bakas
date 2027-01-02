@@ -6,14 +6,14 @@
     <div class="page-head">
         <div>
             <h1>User accounts</h1>
-            <p class="page-subtitle">Sign-in accounts only — no grade data is shown here.</p>
+            <p class="page-subtitle">Sign-in accounts only. No grade data is shown here.</p>
         </div>
         <div class="page-head-actions">
             <a class="btn-primary" href="{{ route('admin.users.create') }}"><x-icon name="user-plus" :size="16" />Create account</a>
         </div>
     </div>
 
-    <form method="GET" action="{{ route('admin.users.index') }}" data-loading-message="Searching user accounts — please wait.">
+    <form method="GET" action="{{ route('admin.users.index') }}" data-loading-message="Searching user accounts, please wait.">
         <label for="q">Search accounts</label>
         <input id="q" name="q" type="search" value="{{ request('q') }}" @if ($errors->has('q')) aria-invalid="true" aria-describedby="form-errors" @endif>
         <button type="submit" data-loading-label="Searching…">Search</button>
@@ -37,7 +37,7 @@
                     <th scope="col"><button type="button" class="sort-button" data-sort-key="email"><span class="sort-label">Email</span><span class="sort-arrow" aria-hidden="true"><x-icon name="arrow-up-down" :size="16" /></span></button></th>
                     <th scope="col"><button type="button" class="sort-button" data-sort-key="role"><span class="sort-label">Role</span><span class="sort-arrow" aria-hidden="true"><x-icon name="arrow-up-down" :size="16" /></span></button></th>
                     <th scope="col"><button type="button" class="sort-button" data-sort-key="active"><span class="sort-label">Active</span><span class="sort-arrow" aria-hidden="true"><x-icon name="arrow-up-down" :size="16" /></span></button></th>
-                    <th scope="col"><button type="button" class="sort-button" data-sort-key="password_change"><span class="sort-label">Must change password</span><span class="sort-arrow" aria-hidden="true"><x-icon name="arrow-up-down" :size="16" /></span></button></th>
+                    <th scope="col"><button type="button" class="sort-button" data-sort-key="password_change"><span class="sort-label">Password change</span><span class="sort-arrow" aria-hidden="true"><x-icon name="arrow-up-down" :size="16" /></span></button></th>
                     <th scope="col"><button type="button" class="sort-button" data-sort-key="student_number"><span class="sort-label">Student number</span><span class="sort-arrow" aria-hidden="true"><x-icon name="arrow-up-down" :size="16" /></span></button></th>
                     <th scope="col" class="actions-col">Action</th>
                 </tr>
@@ -45,7 +45,7 @@
             <tbody>
                 @foreach ($users as $user)
                     <tr>
-                        <td>{{ $user->display_name }}</td>
+                        <td><a class="table-row-link" href="{{ route('admin.users.show', $user) }}">{{ $user->display_name }}</a></td>
                         <td class="col-title" title="{{ $user->email }}">{{ $user->email }}</td>
                         <td><x-status-badge kind="role" :value="$user->role_code" /></td>
                         <td><x-status-badge kind="active" :value="$user->is_active ? 'ACTIVE' : 'INACTIVE'" /></td>

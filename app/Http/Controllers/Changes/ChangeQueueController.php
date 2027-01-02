@@ -84,7 +84,7 @@ class ChangeQueueController extends Controller
         }
 
         return view('changes.queue', [
-            'title' => 'Program Head — pre-deadline recommendations',
+            'title' => 'Program Head: pre-deadline recommendations',
             'requests' => $requests,
         ]);
     }
@@ -112,7 +112,7 @@ class ChangeQueueController extends Controller
         }
 
         return view('changes.queue', [
-            'title' => 'College Dean — pre-deadline approvals',
+            'title' => 'College Dean: pre-deadline approvals',
             'requests' => $requests,
         ]);
     }
@@ -131,7 +131,7 @@ class ChangeQueueController extends Controller
         }
 
         return view('changes.queue', [
-            'title' => 'VPAA — post-deadline decisions',
+            'title' => 'VPAA: post-deadline decisions',
             'requests' => $requests,
         ]);
     }

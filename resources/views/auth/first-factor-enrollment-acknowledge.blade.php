@@ -1,6 +1,7 @@
 @extends('layouts.auth')
 
 @section('title', 'Save your recovery codes · BAKAS')
+@section('body-class', 'page-auth--compact')
 
 @section('content')
     <h1>Save your recovery codes</h1>
@@ -12,12 +13,17 @@
     </ol>
     <p class="step-count note">Step 3 of 3</p>
 
-    <p role="status">Two-factor authentication is confirmed. Save these recovery codes now — each code
-    works once, and they will not be shown again.</p>
+    <div class="auth-steps-status" role="status">
+        <ul class="auth-steps-list">
+            <li>Two-factor authentication is confirmed.</li>
+            <li>Copy, download, or print these codes now. They will not be shown again.</li>
+            <li>Each code works once if you lose access to your authenticator app.</li>
+        </ul>
+    </div>
 
     @include('partials.recovery-codes', ['codes' => $codes])
 
-    <form method="POST" action="{{ route('security.first-factor-enrollment.acknowledge') }}" class="form-narrow" data-recovery-ack-form data-loading-message="Finishing two-factor setup — please wait.">
+    <form method="POST" action="{{ route('security.first-factor-enrollment.acknowledge') }}" class="form-narrow" data-recovery-ack-form data-loading-message="Finishing two-factor setup, please wait.">
         @csrf
 
         <div class="recovery-ack-warning" role="alert" data-recovery-ack-warning hidden>

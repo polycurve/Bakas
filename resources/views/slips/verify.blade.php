@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Verify grade slip — BAKAS</title>
+    <title>Verify grade slip · BAKAS</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="page-verify">
@@ -38,7 +38,7 @@
         <p class="note">Optional comparison checks printed subject codes and grades without showing or storing them here.</p>
 
         @if ($token !== null && $canCompare)
-            <form method="POST" action="{{ route('slips.verify.compare', ['token' => $token]) }}" data-loading-message="Comparing with the issued slip — please wait.">
+            <form method="POST" action="{{ route('slips.verify.compare', ['token' => $token]) }}" data-loading-message="Comparing with the issued slip, please wait.">
                 @csrf
 
                 <label for="printed">Printed slip contents</label>

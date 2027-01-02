@@ -14,7 +14,7 @@
         <dd>{{ $studentName }} ({{ $studentNumber ?? '—' }})</dd>
 
         <dt>Subject/Section/Term</dt>
-        <dd>{{ $subjectCode }} {{ $sectionCode }} — {{ $termCode }}</dd>
+        <dd>{{ $subjectCode }} {{ $sectionCode }}: {{ $termCode }}</dd>
 
         <dt>Requested by</dt>
         <dd>{{ $requesterName }}</dd>
@@ -102,9 +102,9 @@
                 @php($downloadAllowed = (bool) ($evidenceState['download_allowed'] ?? false))
                 <p class="evidence-status" data-evidence-scan-state="{{ $scanState === 'CLEAN' ? 'clean' : 'unscanned' }}">
                     @if ($scanState === 'CLEAN')
-                        <span class="badge badge--success"><x-icon name="shield-check" :size="16" />Scanned — clean</span>
+                        <span class="badge badge--success"><x-icon name="shield-check" :size="16" />Scanned: clean</span>
                     @else
-                        <span class="badge badge--warning"><x-icon name="shield-alert" :size="16" />Unscanned — quarantined</span>
+                        <span class="badge badge--warning"><x-icon name="shield-alert" :size="16" />Unscanned: quarantined</span>
                     @endif
                 </p>
 
@@ -131,7 +131,7 @@
 
                 @if (auth()->user()->role_code === 'REGISTRAR' && $scanState !== 'CLEAN')
                     <div class="evidence-actions">
-                        <form method="POST" action="{{ route('changes.evidence.scan', $changeRequest->change_request_id) }}" data-evidence-scan-form data-loading-message="Scanning the uploaded evidence — please wait.">
+                        <form method="POST" action="{{ route('changes.evidence.scan', $changeRequest->change_request_id) }}" data-evidence-scan-form data-loading-message="Scanning the uploaded evidence, please wait.">
                             @csrf
                             <button type="submit" class="btn-secondary" data-loading-label="Scanning evidence…"><x-icon name="shield-check" :size="16" />Scan evidence now</button>
                         </form>
@@ -140,7 +140,7 @@
                             <p class="note" data-scanner-unconfigured>No malware scanner is configured on this host; uploads remain quarantined until a scanner is configured and a clean scan is recorded, or you record an override with a reason.</p>
                         @endif
 
-                        <form method="POST" action="{{ route('changes.evidence.override', $changeRequest->change_request_id) }}" data-evidence-override-form data-confirm="Record a Registrar override for this unscanned evidence? The reason is audited." data-loading-message="Recording the Registrar override — please wait.">
+                        <form method="POST" action="{{ route('changes.evidence.override', $changeRequest->change_request_id) }}" data-evidence-override-form data-confirm="Record a Registrar override for this unscanned evidence? The reason is audited." data-loading-message="Recording the Registrar override, please wait.">
                             @csrf
                             <label for="evidence_override_reason_{{ $changeRequest->change_request_id }}">Registrar override reason</label>
                             <textarea id="evidence_override_reason_{{ $changeRequest->change_request_id }}" name="reason" rows="2" required minlength="5" maxlength="1000" placeholder="Why is download allowed without a clean scan?">{{ old('reason') }}</textarea>
@@ -165,7 +165,7 @@
                 The form below appears only when this stage is yours to decide.
             </p>
 
-            <form method="POST" action="{{ route($decisionRoute, $changeRequest->change_request_id) }}" data-loading-message="Recording your decision securely — please wait.">
+            <form method="POST" action="{{ route($decisionRoute, $changeRequest->change_request_id) }}" data-loading-message="Recording your decision securely, please wait.">
                 @csrf
 
                 <label for="decision">Decision</label>

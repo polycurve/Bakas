@@ -269,6 +269,11 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
             ->name('deadlines.index');
     });
 
+    // Staff concern ticket list (authorized staff roles only, scoped server-side).
+    Route::middleware('role:REGISTRAR,INSTRUCTOR,PROGRAM_HEAD,COLLEGE_DEAN')->group(function () {
+        Route::get('/concerns', [ConcernController::class, 'index'])->name('concerns.index');
+    });
+
     // Concern ticket detail and staff response (owner or authorized staff).
     Route::get('/concerns/{ticket}', [ConcernController::class, 'show'])
         ->whereNumber('ticket')->name('concerns.show');

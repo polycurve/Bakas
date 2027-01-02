@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Subjects — BAKAS')
+@section('title', 'Subjects · BAKAS')
 
 @section('content')
     <div class="page-head">
@@ -10,14 +10,14 @@
         </div>
     </div>
 
-    <form method="POST" action="{{ route('registrar.subjects.store') }}" class="form-narrow" data-loading-message="Adding the subject — please wait.">
+    <form method="POST" action="{{ route('registrar.subjects.store') }}" class="form-narrow" data-loading-message="Adding the subject, please wait.">
         @csrf
 
         <label for="department_id">Department</label>
         <select id="department_id" name="department_id" required @if ($errors->has('department_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
-            <option value="" disabled {{ old('department_id') === null ? 'selected' : '' }}>— Select department —</option>
+            <option value="" disabled {{ old('department_id') === null ? 'selected' : '' }}>Select department</option>
             @foreach ($departments as $d)
-                <option value="{{ $d->department_id }}" @selected(old('department_id') === $d->department_id)>{{ $d->department_code }} — {{ $d->department_name }}</option>
+                <option value="{{ $d->department_id }}" @selected(old('department_id') === $d->department_id)>{{ $d->department_code }}: {{ $d->department_name }}</option>
             @endforeach
         </select>
 
@@ -99,8 +99,8 @@
     @endif
 
     @foreach ($subjects as $subject)
-        <x-app-modal id="edit-subject-{{ $subject->subject_id }}" :title="'Edit subject — '.$subject->subject_code">
-            <form method="POST" action="{{ route('registrar.subjects.update', $subject->subject_id) }}" data-loading-message="Saving the subject — please wait.">
+        <x-app-modal id="edit-subject-{{ $subject->subject_id }}" :title="'Edit subject: '.$subject->subject_code">
+            <form method="POST" action="{{ route('registrar.subjects.update', $subject->subject_id) }}" data-loading-message="Saving the subject, please wait.">
                 @method('PATCH')
                 @csrf
 
@@ -119,7 +119,7 @@
                 <label for="department_id_{{ $subject->subject_id }}">Department</label>
                 <select id="department_id_{{ $subject->subject_id }}" name="department_id" required @if ($errors->has('department_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
                     @foreach ($departments as $d)
-                        <option value="{{ $d->department_id }}" @selected(old('department_id', $subject->department_id) == $d->department_id)>{{ $d->department_code }} — {{ $d->department_name }}</option>
+                        <option value="{{ $d->department_id }}" @selected(old('department_id', $subject->department_id) == $d->department_id)>{{ $d->department_code }}: {{ $d->department_name }}</option>
                     @endforeach
                 </select>
 

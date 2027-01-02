@@ -38,7 +38,7 @@
             <td><strong>Student number:</strong> {{ $slipData['student_number'] }}</td>
         </tr>
         <tr>
-            <td>{{ $slipData['term_code'] }} — {{ $slipData['semester_name'] }} — {{ $slipData['academic_year'] }}</td>
+            <td>{{ $slipData['term_code'] }}: {{ $slipData['semester_name'] }}: {{ $slipData['academic_year'] }}</td>
         </tr>
     </table>
 

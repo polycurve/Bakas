@@ -491,7 +491,7 @@
                     }
                 }
                 if (text) {
-                    text.textContent = label + ' — ' + detail;
+                    text.textContent = label + ': ' + detail;
                 }
                 if (bar) {
                     bar.style.width = width + '%';
@@ -1056,6 +1056,34 @@
             return 'Scrollable content';
         }
 
+        function updateScrollState(region, hint) {
+            var overflowing = region.scrollWidth > region.clientWidth + 1;
+            var canLeft = overflowing && region.scrollLeft > 1;
+            var canRight = overflowing && region.scrollLeft < region.scrollWidth - region.clientWidth - 1;
+            region.setAttribute('data-scroll-left', canLeft ? 'true' : 'false');
+            region.setAttribute('data-scroll-right', canRight ? 'true' : 'false');
+            if (hint) {
+                hint.hidden = !overflowing;
+            }
+        }
+
+        function ensureScrollHint(region) {
+            if (!region.classList.contains('table-wrap') && !region.classList.contains('gradebook-wrap')) {
+                return null;
+            }
+            var prev = region.previousElementSibling;
+            if (prev && prev.hasAttribute('data-scroll-hint')) {
+                return prev;
+            }
+            var hint = document.createElement('p');
+            hint.className = 'scroll-hint note';
+            hint.setAttribute('data-scroll-hint', '');
+            hint.hidden = true;
+            hint.textContent = 'Scroll horizontally to see more columns.';
+            region.parentNode.insertBefore(hint, region);
+            return hint;
+        }
+
         function markScrollableRegions() {
             var usedLabels = {};
 
@@ -1072,6 +1100,15 @@
             });
 
             document.querySelectorAll('.page-app .panel, .page-app .table-wrap, .page-app .gradebook-wrap').forEach(function (region) {
+                var hint = ensureScrollHint(region);
+                updateScrollState(region, hint);
+                if (region.dataset.scrollBound !== '1') {
+                    region.dataset.scrollBound = '1';
+                    region.addEventListener('scroll', function () {
+                        updateScrollState(region, hint);
+                    }, { passive: true });
+                }
+
                 if (region.scrollWidth > region.clientWidth + 1) {
                     if (!region.hasAttribute('tabindex')) {
                         region.setAttribute('tabindex', '0');
@@ -1226,6 +1263,110 @@
         });
     }
 
+    function initRowMenus() {
+        var menus = document.querySelectorAll('details[data-row-menu]');
+        if (menus.length === 0) {
+            return;
+        }
+
+        function setCellMenuOpen(menu, isOpen) {
+            var cell = menu.closest('td.actions-cell');
+            if (cell) {
+                cell.classList.toggle('is-menu-open', isOpen);
+            }
+        }
+
+        function resetMenuList(menu, list) {
+            if (menu) {
+                setCellMenuOpen(menu, false);
+            }
+            if (!list) {
+                return;
+            }
+            list.removeAttribute('data-row-menu-floating');
+            list.classList.remove('is-flipped');
+            list.style.top = '';
+            list.style.bottom = '';
+            list.style.right = '';
+            list.style.left = '';
+            list.style.maxHeight = '';
+        }
+
+        function positionMenu(menu) {
+            var summary = menu.querySelector('summary');
+            var list = menu.querySelector('.row-menu-list');
+            if (!summary || !list) {
+                return;
+            }
+
+            setCellMenuOpen(menu, true);
+            list.setAttribute('data-row-menu-floating', 'true');
+            list.classList.remove('is-flipped');
+            list.style.top = '0px';
+            list.style.bottom = 'auto';
+            list.style.left = 'auto';
+            list.style.maxHeight = '';
+
+            var triggerRect = summary.getBoundingClientRect();
+            var rightOffset = Math.max(8, window.innerWidth - triggerRect.right);
+            list.style.right = rightOffset + 'px';
+
+            var naturalHeight = list.scrollHeight || list.getBoundingClientRect().height || 160;
+            var spaceBelow = window.innerHeight - triggerRect.bottom - 12;
+            var spaceAbove = triggerRect.top - 12;
+            var shouldFlip = spaceBelow < naturalHeight && spaceAbove > spaceBelow;
+
+            if (shouldFlip) {
+                var availAbove = Math.max(80, spaceAbove);
+                var usedHeight = Math.min(naturalHeight, availAbove);
+                list.classList.add('is-flipped');
+                list.style.maxHeight = availAbove + 'px';
+                list.style.top = Math.max(8, triggerRect.top - usedHeight - 4) + 'px';
+            } else {
+                var availBelow = Math.max(80, spaceBelow);
+                list.style.maxHeight = availBelow + 'px';
+                list.style.top = Math.min(window.innerHeight - 88, triggerRect.bottom + 4) + 'px';
+            }
+        }
+
+        function closeAllMenus(except) {
+            document.querySelectorAll('details[data-row-menu][open]').forEach(function (openMenu) {
+                if (openMenu !== except) {
+                    openMenu.open = false;
+                    resetMenuList(openMenu, openMenu.querySelector('.row-menu-list'));
+                }
+            });
+        }
+
+        menus.forEach(function (menu) {
+            menu.addEventListener('toggle', function () {
+                var list = menu.querySelector('.row-menu-list');
+                if (menu.open) {
+                    closeAllMenus(menu);
+                    positionMenu(menu);
+                } else {
+                    resetMenuList(menu, list);
+                }
+            });
+        });
+
+        window.addEventListener('resize', function () {
+            document.querySelectorAll('details[data-row-menu][open]').forEach(positionMenu);
+        });
+
+        window.addEventListener('scroll', function (event) {
+            var openMenus = document.querySelectorAll('details[data-row-menu][open]');
+            if (openMenus.length === 0) {
+                return;
+            }
+            var target = event.target;
+            if (target && target.closest && target.closest('.row-menu-list')) {
+                return;
+            }
+            closeAllMenus(null);
+        }, true);
+    }
+
     function initCopyButtons() {
         var buttons = document.querySelectorAll('[data-copy-text]');
         buttons.forEach(function (button) {
@@ -1250,10 +1391,10 @@
                     navigator.clipboard.writeText(value).then(function () {
                         announce('Copied.');
                     }, function () {
-                        announce('Copy failed — select and copy manually.');
+                        announce('Copy failed. Select and copy manually.');
                     });
                 } else {
-                    announce('Copy failed — select and copy manually.');
+                    announce('Copy failed. Select and copy manually.');
                 }
             });
         });
@@ -1306,10 +1447,10 @@
                             markSaved();
                             announce('Copied ' + values.length + ' codes.');
                         }, function () {
-                            announce('Copy failed — select and copy the codes manually.');
+                            announce('Copy failed. Select and copy the codes manually.');
                         });
                     } else {
-                        announce('Copy failed — select and copy the codes manually.');
+                        announce('Copy failed. Select and copy the codes manually.');
                     }
                 });
             }
@@ -1756,6 +1897,7 @@
         initNotificationPopover();
         initSearchableSelects();
         initScrollableRegions();
+        initRowMenus();
         initModals();
         initCopyButtons();
         initRecoveryCodes();

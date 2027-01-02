@@ -6,14 +6,14 @@
     <div class="page-head">
         <div>
             <h1>Account security</h1>
-            <p class="page-subtitle">Signed in as {{ $user->display_name }} ({{ $user->email }}) — role <x-status-badge kind="role" :value="$user->role_code" />.</p>
+            <p class="page-subtitle">Signed in as {{ $user->display_name }} ({{ $user->email }}) · role <x-status-badge kind="role" :value="$user->role_code" />.</p>
         </div>
     </div>
 
     <section class="panel" aria-labelledby="change-password-heading">
         <h2 id="change-password-heading">Change password</h2>
 
-        <form method="POST" action="{{ route('profile.security.password.update') }}" class="form-grid" data-loading-message="Updating your password — please wait.">
+        <form method="POST" action="{{ route('profile.security.password.update') }}" class="form-grid" data-loading-message="Updating your password, please wait.">
             @csrf
             @method('PATCH')
 
@@ -38,7 +38,7 @@
             @include('partials.recovery-codes', ['codes' => session('recovery_codes')])
         @endif
 
-        <form method="POST" action="{{ route('profile.security.recovery-codes.rotate') }}" class="form-grid" data-confirm="Rotate recovery codes? All existing recovery codes will stop working immediately." data-confirm-record="Recovery codes for {{ $user->email }}" data-loading-message="Rotating your recovery codes — please wait.">
+        <form method="POST" action="{{ route('profile.security.recovery-codes.rotate') }}" class="form-grid" data-confirm="Rotate recovery codes? All existing recovery codes will stop working immediately." data-confirm-record="Recovery codes for {{ $user->email }}" data-loading-message="Rotating your recovery codes, please wait.">
             @csrf
 
             <label for="recovery_current_password">Current password</label>
@@ -56,7 +56,7 @@
             @if ($user->two_factor_confirmed_at)
                 <p>TOTP is enabled.</p>
 
-                <form method="POST" action="{{ route('profile.security.totp.destroy') }}" class="form-grid" data-confirm="Disable two-factor authentication for this account?" data-confirm-record="TOTP for {{ $user->email }}" data-loading-message="Disabling two-factor authentication — please wait.">
+                <form method="POST" action="{{ route('profile.security.totp.destroy') }}" class="form-grid" data-confirm="Disable two-factor authentication for this account?" data-confirm-record="TOTP for {{ $user->email }}" data-loading-message="Disabling two-factor authentication, please wait.">
                     @csrf
                     @method('DELETE')
 
@@ -84,7 +84,7 @@
                     </p>
                 </div>
 
-                <form method="POST" action="{{ route('profile.security.totp.confirm') }}" class="form-grid" data-loading-message="Confirming your authenticator code — please wait.">
+                <form method="POST" action="{{ route('profile.security.totp.confirm') }}" class="form-grid" data-loading-message="Confirming your authenticator code, please wait.">
                     @csrf
 
                     <label for="totp_code">Authentication code</label>
@@ -93,7 +93,7 @@
                     <button type="submit" data-loading-label="Confirming code…">Confirm TOTP</button>
                 </form>
             @else
-                <form method="POST" action="{{ route('profile.security.totp.enrollment') }}" class="form-narrow" data-loading-message="Preparing your TOTP setup — please wait.">
+                <form method="POST" action="{{ route('profile.security.totp.enrollment') }}" class="form-narrow" data-loading-message="Preparing your TOTP setup, please wait.">
                     @csrf
 
                     <button type="submit" data-loading-label="Starting TOTP setup…">Enable TOTP</button>
@@ -138,7 +138,7 @@
                                 <td>{{ $passkey->name }}</td>
                                 <td><x-human-date :value="$passkey->created_at" :relative="true" /></td>
                                 <td class="actions-cell">
-                                    <form method="POST" action="{{ route('profile.security.passkeys.destroy', $passkey->id) }}" data-confirm="Remove this passkey? Protected actions will require another registered passkey." data-confirm-record="Passkey {{ $passkey->name }}" data-loading-message="Removing the passkey — please wait.">
+                                    <form method="POST" action="{{ route('profile.security.passkeys.destroy', $passkey->id) }}" data-confirm="Remove this passkey? Protected actions will require another registered passkey." data-confirm-record="Passkey {{ $passkey->name }}" data-loading-message="Removing the passkey, please wait.">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="button-danger" data-loading-label="Removing passkey…">Remove</button>
@@ -154,7 +154,7 @@
             <form method="POST" action="{{ route('profile.security.passkeys.store') }}" class="form-grid"
                   data-passkey-register
                   data-options-url="{{ route('profile.security.passkeys.options') }}"
-                  data-loading-message="Adding your passkey — complete the browser prompt.">
+                  data-loading-message="Adding your passkey. Complete the browser prompt.">
                 @csrf
 
                 <label for="passkey_name">Passkey name</label>

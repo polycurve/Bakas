@@ -36,8 +36,8 @@
             <tbody>
                 @foreach ($requests as $r)
                     <tr>
-                        <td>{{ $r->student_name }} ({{ $r->student_number ?? '—' }})</td>
-                        <td class="col-nowrap">{{ $r->subject_code }} {{ $r->section_code }} — {{ $r->term_code }}</td>
+                        <td><a class="table-row-link" href="{{ route('changes.show', $r->change_request_id) }}">{{ $r->student_name }} ({{ $r->student_number ?? '—' }})</a></td>
+                        <td class="col-nowrap">{{ $r->subject_code }} {{ $r->section_code }}: {{ $r->term_code }}</td>
                         <td><x-status-badge kind="route" :value="$r->route_type" /></td>
                         <td class="col-num"><x-status-badge kind="mark_type" :value="$r->proposed_mark_type" /> {{ $r->proposed_grade !== null ? \App\Support\Ui\NumberFormat::grade($r->proposed_grade) : \App\Support\Ui\NumberFormat::normalizedPercent($r->proposed_percentage_normalized) }}</td>
                         <td class="col-nowrap"><x-human-date :value="$r->requested_at_utc" :relative="true" /></td>
@@ -48,7 +48,7 @@
                                       data-passkey-protected-form
                                       data-passkey-action="{{ \App\Support\Auth\PasskeyStepUp::ACTION_REGISTRAR_APPLY_CHANGE }}"
                                       data-passkey-target="{{ $r->change_request_id }}"
-                                      data-loading-message="Applying the approved correction — please wait.">
+                                      data-loading-message="Applying the approved correction, please wait.">
                                     @csrf
                                     <button type="submit" class="row-menu-item" data-loading-label="Applying correction…"><x-icon name="check-check" :size="16" />Apply approved change</button>
                                 </form>

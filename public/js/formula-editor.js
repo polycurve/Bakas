@@ -81,7 +81,7 @@
         var totalEl = form.querySelector('[data-weight-total]');
         if (totalEl) {
             totalEl.textContent = 'Total weight: ' + (total / 100).toFixed(2) + '%'
-                + (valid ? ' (ready)' : ' — must equal 100.00%');
+                + (valid ? ' (ready)' : '. Must equal 100.00%');
             totalEl.setAttribute('data-valid', valid ? 'true' : 'false');
         }
         form.querySelectorAll('[data-field="weight_percent"]').forEach(function (input) {
@@ -192,7 +192,7 @@
                 var totalEl = form.querySelector('[data-weight-total]');
                 if (totalEl) {
                     totalEl.textContent = 'Total weight: ' + (total / 100).toFixed(2)
-                        + '% — component weights must total exactly 100.00% before saving.';
+                        + '%. Component weights must total exactly 100.00% before saving.';
                     totalEl.focus && totalEl.focus();
                 }
             }

@@ -5,7 +5,7 @@
 @section('content')
     <div class="page-head">
         <div>
-            <h1>Grade history — {{ $subjectCode }}</h1>
+            <h1>Grade history: {{ $subjectCode }}</h1>
             <p class="page-subtitle">Ledger events for this grade entry, in sequence order.</p>
         </div>
     </div>

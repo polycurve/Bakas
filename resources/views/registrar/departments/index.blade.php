@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Departments — BAKAS')
+@section('title', 'Departments · BAKAS')
 
 @section('content')
     <div class="page-head">
@@ -10,7 +10,7 @@
         </div>
     </div>
 
-    <form method="POST" action="{{ route('registrar.departments.store') }}" class="form-narrow" data-loading-message="Adding the department — please wait.">
+    <form method="POST" action="{{ route('registrar.departments.store') }}" class="form-narrow" data-loading-message="Adding the department, please wait.">
         @csrf
 
         <label for="department_code">Department code</label>
@@ -24,9 +24,9 @@
 
         <label for="parent_department_id">Parent department (optional)</label>
         <select id="parent_department_id" name="parent_department_id" @if ($errors->has('parent_department_id')) aria-invalid="true" aria-describedby="form-errors" @endif>
-            <option value="" disabled {{ old('parent_department_id') === null ? 'selected' : '' }}>— Select parent —</option>
+            <option value="" disabled {{ old('parent_department_id') === null ? 'selected' : '' }}>Select parent</option>
             @foreach ($departments as $d)
-                <option value="{{ $d->department_id }}" @selected(old('parent_department_id') === $d->department_id)>{{ $d->department_code }} — {{ $d->department_name }}</option>
+                <option value="{{ $d->department_id }}" @selected(old('parent_department_id') === $d->department_id)>{{ $d->department_code }}: {{ $d->department_name }}</option>
             @endforeach
         </select>
 
@@ -81,8 +81,8 @@
     @endif
 
     @foreach ($departments as $department)
-        <x-app-modal id="edit-department-{{ $department->department_id }}" :title="'Edit department — '.$department->department_code">
-            <form method="POST" action="{{ route('registrar.departments.update', $department->department_id) }}" data-loading-message="Saving the department — please wait.">
+        <x-app-modal id="edit-department-{{ $department->department_id }}" :title="'Edit department: '.$department->department_code">
+            <form method="POST" action="{{ route('registrar.departments.update', $department->department_id) }}" data-loading-message="Saving the department, please wait.">
                 @method('PATCH')
                 @csrf
 
@@ -90,7 +90,7 @@
                 <input type="hidden" name="department_name" value="{{ old('department_name', $department->department_name) }}">
                 <input type="hidden" name="college_name" value="{{ old('college_name', $department->college_name) }}">
 
-                <p class="note">{{ $department->department_name }} — {{ $department->college_name }}</p>
+                <p class="note">{{ $department->department_name }}: {{ $department->college_name }}</p>
 
                 <label for="is_active_{{ $department->department_id }}">Active</label>
                 <select name="is_active" id="is_active_{{ $department->department_id }}" required @if ($errors->has('is_active')) aria-invalid="true" aria-describedby="form-errors" @endif>

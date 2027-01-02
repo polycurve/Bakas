@@ -49,7 +49,7 @@
             <tbody>
                 @foreach ($data['grades'] as $entry)
                     <tr>
-                        <td class="col-title" title="{{ $entry->subject_code }} — {{ $entry->subject_title }}">{{ $entry->subject_code }} — {{ $entry->subject_title }}</td>
+                        <td class="col-title" title="{{ $entry->subject_code }}: {{ $entry->subject_title }}">{{ $entry->subject_code }}: {{ $entry->subject_title }}</td>
                         <td class="col-nowrap">{{ $entry->term_code }}</td>
                         <td class="col-nowrap">{{ $entry->section_code }}</td>
                         <td><x-status-badge kind="entry_state" :value="$entry->entry_state" /></td>

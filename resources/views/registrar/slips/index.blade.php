@@ -14,12 +14,12 @@
         <h2 id="issue-slip-heading">Issue a grade slip</h2>
 
         <p class="note">
-            Issuing downloads a PDF slip with its one-time verification link and QR code —
+            Issuing downloads a PDF slip with its one-time verification link and QR code.
             that link is shown only in this download. Issuing a new slip supersedes the
             student's previous valid slip for the term.
         </p>
 
-        <form method="POST" action="{{ route('registrar.slips.store') }}" class="form-grid" data-loading-download data-loading-message="Issuing the grade slip and preparing the PDF — please wait.">
+        <form method="POST" action="{{ route('registrar.slips.store') }}" class="form-grid" data-loading-download data-loading-message="Issuing the grade slip and preparing the PDF, please wait.">
             @csrf
 
             <label for="issue_student_user_id">Student</label>
@@ -37,7 +37,7 @@
                 <option value="">Select a term</option>
                 @foreach ($terms as $term)
                     <option value="{{ $term->term_id }}" @selected((string) old('term_id') === (string) $term->term_id)>
-                        {{ $term->term_code }} — {{ $term->semester_name }}
+                        {{ $term->term_code }}: {{ $term->semester_name }}
                     </option>
                 @endforeach
             </select>
@@ -102,20 +102,20 @@
             @if ($slip->slip_status === 'VALID')
                 <x-app-modal id="revoke-slip-{{ $slip->grade_slip_id }}" :title="'Revoke grade slip #'.$slip->grade_slip_id">
                     <p class="note">
-                        {{ $slip->student_name }} ({{ $slip->student_number ?? '—' }}) — {{ $slip->term_code }} v{{ $slip->version_no }}.
+                        {{ $slip->student_name }} ({{ $slip->student_number ?? '—' }}): {{ $slip->term_code }} v{{ $slip->version_no }}.
                         Its public verification link will no longer show this slip as valid.
                     </p>
                     <form method="POST" action="{{ route('registrar.slips.revoke', $slip->grade_slip_id) }}"
                           data-passkey-protected-form
                           data-passkey-action="{{ \App\Support\Auth\PasskeyStepUp::ACTION_REGISTRAR_REVOKE_SLIP }}"
                           data-passkey-target="{{ $slip->grade_slip_id }}"
-                          data-loading-message="Starting the slip revocation — please wait.">
+                          data-loading-message="Starting the slip revocation, please wait.">
                         @csrf
 
                         <label for="reason_{{ $slip->grade_slip_id }}">Revocation reason</label>
                         <input id="reason_{{ $slip->grade_slip_id }}" name="reason" type="text" required maxlength="1000" placeholder="Revocation reason" value="{{ old('reason') }}" @if ($errors->has('reason')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
-                        <p class="note">Requires passkey step-up — you will verify your passkey to finish.</p>
+                        <p class="note">Requires passkey step-up. You will verify your passkey to finish.</p>
 
                         <button type="submit" class="button-danger" data-loading-label="Revoking slip…">Revoke slip</button>
                     </form>

@@ -1,6 +1,7 @@
 @extends('layouts.auth')
 
 @section('title', 'Set up two-factor authentication · BAKAS')
+@section('body-class', 'page-auth--compact')
 
 @section('content')
     <h1>Set up two-factor authentication</h1>
@@ -12,40 +13,37 @@
     </ol>
     <p class="step-count note">Step 2 of 3</p>
 
-    <p class="note" style="margin-top:0;">
-        Scan this QR code in Ente Auth (or Google/Microsoft Authenticator, etc.) — in Ente
-        Auth choose <strong>+ → Scan QR</strong>. If you prefer typing, use
-        <strong>+ → Enter secret</strong> with the manual setup key below. Then enter the
-        6-digit code the app shows.
-    </p>
+    <ul class="auth-steps-list">
+        <li>Open Ente Auth (or Google/Microsoft Authenticator) and tap <strong>+ → Scan QR</strong>.</li>
+        <li>No camera? Choose <strong>+ → Enter secret</strong> and copy the manual setup key below.</li>
+        <li>Enter the 6-digit code shown in the app to finish linking your device.</li>
+    </ul>
 
     @if (! empty($qrDataUri))
-        <div class="totp-qr" style="text-align:center; margin:1rem 0;">
-            <img src="{{ $qrDataUri }}" width="210" height="210"
-                 alt="QR code to add {{ $accountLabel ?? 'BAKAS' }} to an authenticator app"
-                 style="border:1px solid var(--border); border-radius:10px; background:#ffffff; padding:8px;">
+        <div class="totp-qr">
+            <img src="{{ $qrDataUri }}" width="176" height="176"
+                 alt="QR code to add {{ $accountLabel ?? 'BAKAS' }} to an authenticator app">
         </div>
     @endif
 
     <div class="secret-box">
         <label for="secret">Manual setup key</label>
         <code id="secret">{{ $secret }}</code>
-        <p class="note" style="margin-top:0.65rem;">
-            In your authenticator app choose “Enter setup key”, then paste this key.
+        <p class="note secret-meta">
             Account: <strong>{{ $accountLabel ?? config('app.name', 'BAKAS') }}</strong> ·
-            Type: time-based · 6 digits · 30 seconds.
+            Time-based · 6 digits · 30 seconds.
         </p>
-        <p style="margin:0.75rem 0 0 0;">
+        <p class="secret-actions">
             <button type="button" class="toggle-button" data-copy-secret
                     data-copy-value="{{ $secret }}"
                     aria-label="Copy setup key">Copy key</button>
-            <span role="status" data-copy-status style="font-size:0.85rem; margin-left:0.5rem;"></span>
+            <span role="status" data-copy-status class="copy-status"></span>
         </p>
     </div>
 
-    <p><a href="{{ $otpauthUri }}">Open in authenticator app</a></p>
+    <p class="auth-compact-link"><a href="{{ $otpauthUri }}">Open in authenticator app</a></p>
 
-    <form method="POST" action="{{ route('security.first-factor-enrollment.confirm') }}" class="form-narrow" data-loading-message="Confirming your authenticator code — please wait.">
+    <form method="POST" action="{{ route('security.first-factor-enrollment.confirm') }}" class="form-narrow" data-loading-message="Confirming your authenticator code, please wait.">
         @csrf
 
         <label for="code">Authentication code</label>
@@ -56,8 +54,7 @@
     </form>
 
     <p class="auth-help">
-        Codes change every 30 seconds. If your code is rejected, wait for the next code and try
-        again — and make sure your device clock is set automatically.
+        Codes refresh every 30 seconds. If rejected, wait for the next code and confirm your device clock is set automatically.
     </p>
 
     <script nonce="{{ $cspNonce ?? '' }}">
@@ -71,7 +68,7 @@
                 var value = button.getAttribute('data-copy-value') || '';
                 function done(ok) {
                     if (status) {
-                        status.textContent = ok ? 'Copied.' : 'Copy failed — select the key and copy it manually.';
+                        status.textContent = ok ? 'Copied.' : 'Copy failed. Select the key and copy it manually.';
                     }
                 }
                 if (navigator.clipboard && navigator.clipboard.writeText) {
