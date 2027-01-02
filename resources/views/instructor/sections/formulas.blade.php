@@ -102,35 +102,55 @@
             @if ($version->editable)
                 @php
                     $decodedVersion = json_decode((string) old('definition_json', $version->definition_json), true);
+                    $isV2Version = is_array($decodedVersion) && ($decodedVersion['formula_type'] ?? null) === \App\Support\Grades\FormulaEngine::FORMULA_TYPE_V2;
                     $versionComponents = is_array($decodedVersion['components'] ?? null) ? $decodedVersion['components'] : [];
                     if ($versionComponents === []) {
                         $versionComponents = [['code' => '', 'label' => '', 'maximum_score' => '', 'weight_percent' => '']];
                     }
                 @endphp
 
-                <form method="POST" action="{{ route('instructor.formula-versions.update', $version->formula_version_id) }}" data-formula-editor>
-                    @method('PATCH')
-                    @csrf
+                @if ($isV2Version)
+                    <form method="POST" action="{{ route('instructor.formula-versions.update', $version->formula_version_id) }}" data-v2-formula-readonly>
+                        @method('PATCH')
+                        @csrf
 
-                    <label for="formula_name_{{ $version->formula_version_id }}">Formula name</label>
-                    <input id="formula_name_{{ $version->formula_version_id }}" name="formula_name" type="text"
-                           required maxlength="120" value="{{ old('formula_name', $version->formula_name) }}" @if ($errors->has('formula_name')) aria-invalid="true" aria-describedby="form-errors" @endif>
+                        <p class="note">This is a multi-item formula (<code>WEIGHTED_COMPONENTS_V2</code>). Edit the canonical JSON carefully below; the server validates item codes, caps, and weight totals on save.</p>
 
-                    @include('instructor.sections.partials.formula-components', [
-                        'components' => $versionComponents,
-                        'idPrefix' => 'version_'.$version->formula_version_id,
-                    ])
+                        <label for="formula_name_{{ $version->formula_version_id }}">Formula name</label>
+                        <input id="formula_name_{{ $version->formula_version_id }}" name="formula_name" type="text"
+                               required maxlength="120" value="{{ old('formula_name', $version->formula_name) }}" @if ($errors->has('formula_name')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
-                    <input type="hidden" name="definition_json" value="{{ old('definition_json', $version->definition_json) }}">
-
-                    <noscript>
                         <label for="definition_json_{{ $version->formula_version_id }}">Definition (JSON)</label>
                         <textarea id="definition_json_{{ $version->formula_version_id }}" name="definition_json"
-                                  required rows="8" @if ($errors->has('definition_json')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('definition_json', $version->definition_json) }}</textarea>
-                    </noscript>
+                                  required rows="12" @if ($errors->has('definition_json')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('definition_json', $version->definition_json) }}</textarea>
 
-                    <button type="submit" data-loading-label="Saving version…">Save version</button>
-                </form>
+                        <button type="submit" data-loading-label="Saving version…">Save version</button>
+                    </form>
+                @else
+                    <form method="POST" action="{{ route('instructor.formula-versions.update', $version->formula_version_id) }}" data-formula-editor>
+                        @method('PATCH')
+                        @csrf
+
+                        <label for="formula_name_{{ $version->formula_version_id }}">Formula name</label>
+                        <input id="formula_name_{{ $version->formula_version_id }}" name="formula_name" type="text"
+                               required maxlength="120" value="{{ old('formula_name', $version->formula_name) }}" @if ($errors->has('formula_name')) aria-invalid="true" aria-describedby="form-errors" @endif>
+
+                        @include('instructor.sections.partials.formula-components', [
+                            'components' => $versionComponents,
+                            'idPrefix' => 'version_'.$version->formula_version_id,
+                        ])
+
+                        <input type="hidden" name="definition_json" value="{{ old('definition_json', $version->definition_json) }}">
+
+                        <noscript>
+                            <label for="definition_json_{{ $version->formula_version_id }}">Definition (JSON)</label>
+                            <textarea id="definition_json_{{ $version->formula_version_id }}" name="definition_json"
+                                      required rows="8" @if ($errors->has('definition_json')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('definition_json', $version->definition_json) }}</textarea>
+                        </noscript>
+
+                        <button type="submit" data-loading-label="Saving version…">Save version</button>
+                    </form>
+                @endif
             @endif
         @endforeach
     @endif

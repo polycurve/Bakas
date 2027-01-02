@@ -44,7 +44,7 @@
                         <td><x-status-badge kind="mark_type" :value="$entry->mark_type" /></td>
                         <td class="col-num">{{ \App\Support\Ui\NumberFormat::normalizedPercent($entry->percentage_normalized) }}</td>
                         <td class="col-num">{{ \App\Support\Ui\NumberFormat::grade($entry->seait_grade) }}</td>
-                        <td class="actions-cell"><a href="{{ route('student.grades.history', $entry->grade_entry_id) }}">History</a></td>
+                        <td class="actions-cell"><a href="{{ route('student.grades.history', $entry->grade_entry_id) }}">{{ config('bakas.gradebook.student_item_breakdown_visible', false) ? 'Breakdown & history' : 'History' }}</a></td>
                     </tr>
                 @endforeach
             </tbody>

@@ -113,4 +113,19 @@ return [
         'email_enabled' => env('BAKAS_NOTIFICATIONS_EMAIL_ENABLED', false),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Excel Gradebook student item breakdown visibility (Batch C-2, Decision D9)
+    |--------------------------------------------------------------------------
+    |
+    | Default OFF: students see headline submitted/final grades only. When
+    | enabled, students may view itemized scores for their own SUBMITTED/FINAL
+    | entries only (never drafts, classmates, or internal excuse notes).
+    |
+    */
+
+    'gradebook' => [
+        'student_item_breakdown_visible' => (bool) env('BAKAS_STUDENT_ITEM_BREAKDOWN_VISIBLE', false),
+    ],
+
 ];

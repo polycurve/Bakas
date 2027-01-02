@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Grades\GradeDiff;
 use App\Support\Slips\SlipService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -47,7 +48,13 @@ class StudentPortalController extends Controller
             ->join('subjects as sub', 'sub.subject_id', '=', 's.subject_id')
             ->where('ge.grade_entry_id', $entry)
             ->whereIn('ge.entry_state', ['SUBMITTED', 'FINAL'])
-            ->first(['e.student_user_id', 'sub.subject_code']);
+            ->first([
+                'e.student_user_id',
+                'sub.subject_code',
+                'ge.formula_version_id',
+                'ge.component_scores_json',
+                'ge.mark_type',
+            ]);
 
         abort_if($row === null, 404);
         abort_unless((int) $row->student_user_id === (int) $request->user()->user_id, 403);
@@ -58,9 +65,30 @@ class StudentPortalController extends Controller
             ->orderBy('sequence_no')
             ->get(['sequence_no', 'event_type', 'recorded_at_utc']);
 
+        $itemBreakdown = null;
+        if ((bool) config('bakas.gradebook.student_item_breakdown_visible', false)
+            && (string) $row->mark_type === 'NUMERIC'
+            && $row->formula_version_id !== null
+        ) {
+            $formulaJson = DB::table('grade_formula_versions')
+                ->where('formula_version_id', $row->formula_version_id)
+                ->value('definition_json');
+
+            if (is_string($formulaJson) && $formulaJson !== '') {
+                $definition = json_decode($formulaJson, true);
+                if (is_array($definition)) {
+                    $itemBreakdown = app(GradeDiff::class)->studentBreakdown(
+                        $definition,
+                        is_string($row->component_scores_json) ? $row->component_scores_json : null,
+                    );
+                }
+            }
+        }
+
         return view('student.grades.history', [
             'events' => $events,
             'subjectCode' => $row->subject_code,
+            'itemBreakdown' => $itemBreakdown,
         ]);
     }
 

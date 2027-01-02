@@ -311,7 +311,8 @@ class DesignPolishV1Test extends TestCase
         $users->assertSee('data-loading-label="Searching…"', false);
 
         $expectations = [
-            'instructor/sections/gradebook.blade.php' => ['data-loading-label="Saving draft…"', 'data-loading-label="Submitting request…"'],
+            'instructor/sections/gradebook.blade.php' => ['data-loading-label="Saving draft…"'],
+            'instructor/sections/partials/correction-modal.blade.php' => ['data-loading-label="Submitting request…"'],
             'instructor/sections/submit.blade.php' => ['data-loading-label="Submitting grade sheet…"'],
             'registrar/slips/index.blade.php' => ['data-loading-label="Issuing slip…"', 'data-loading-label="Revoking slip…"'],
             'changes/registrar-approved.blade.php' => ['data-loading-label="Applying correction…"'],
@@ -348,7 +349,7 @@ class DesignPolishV1Test extends TestCase
         foreach ([
             'Saving…',
             'Saved ',
-            "Couldn't save — retry",
+            "Couldn't save. Please retry",
             'saveDraft',
         ] as $hook) {
             $this->assertStringContainsString($hook, $gradebook, $hook);

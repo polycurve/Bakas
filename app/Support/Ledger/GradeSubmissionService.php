@@ -245,7 +245,7 @@ class GradeSubmissionService
     /**
      * Normalize SQL Server sqlsrv driver decimals like ".00000000" to "0.00000000".
      */
-    private static function normalizeSqlDecimal(mixed $value): ?string
+    public static function normalizeSqlDecimal(mixed $value): ?string
     {
         if ($value === null) {
             return null;

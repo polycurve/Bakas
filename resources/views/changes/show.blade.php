@@ -49,6 +49,59 @@
 
     @include('partials.timezone-note')
 
+    @if (! empty($scoreDiff))
+        <section class="panel" aria-labelledby="score-diff-heading" data-score-diff>
+            <h2 id="score-diff-heading">Proposed score changes</h2>
+            <p class="note">Item-level comparison between the recorded entry and the proposed correction. Changed rows are highlighted.</p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Category</th>
+                            <th scope="col">Item</th>
+                            <th scope="col" class="col-num">Max</th>
+                            <th scope="col">Previous</th>
+                            <th scope="col">Proposed</th>
+                            <th scope="col">Change</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($scoreDiff as $diffRow)
+                            @php
+                                $formatCell = static function (?string $status, ?string $score): string {
+                                    if ($status === 'EXCUSED') {
+                                        return 'Excused';
+                                    }
+                                    if ($status === 'MISSING') {
+                                        return 'Missing';
+                                    }
+                                    if ($status === 'SCORED' && $score !== null) {
+                                        return \App\Support\Ui\NumberFormat::decimal($score, 2);
+                                    }
+                                    return '—';
+                                };
+                            @endphp
+                            <tr @if ($diffRow['changed']) class="diff-row-changed" data-diff-changed="1" @endif>
+                                <td>{{ $diffRow['category_label'] }}</td>
+                                <td>{{ $diffRow['item_label'] }} <span class="muted">({{ $diffRow['item_code'] }})</span></td>
+                                <td class="col-num">{{ $diffRow['maximum_score'] !== null ? \App\Support\Ui\NumberFormat::decimal($diffRow['maximum_score'], 2) : '—' }}</td>
+                                <td class="col-num">{{ $formatCell($diffRow['old_status'], $diffRow['old_score']) }}</td>
+                                <td class="col-num">{{ $formatCell($diffRow['new_status'], $diffRow['new_score']) }}</td>
+                                <td>
+                                    @if ($diffRow['changed'])
+                                        <span class="badge badge--warning">Changed</span>
+                                    @else
+                                        <span class="muted">Unchanged</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    @endif
+
     @if (auth()->user()->role_code === 'REGISTRAR' && $changeRequest->request_status === 'APPROVED')
         <section class="panel" aria-labelledby="registrar-apply-heading" data-registrar-apply-callout>
             <h2 id="registrar-apply-heading">Ready to apply</h2>

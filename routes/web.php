@@ -206,6 +206,8 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
             ->whereNumber('entry')->name('grade-entries.update');
         Route::put('/sections/{section}/enrollments/{enrollment}/grade-draft', [GradebookController::class, 'storeGradeDraft'])
             ->whereNumber('section')->whereNumber('enrollment')->name('grade-drafts.store');
+        Route::put('/sections/{section}/drafts/batch', [GradebookController::class, 'batchSaveDrafts'])
+            ->whereNumber('section')->name('grade-drafts.batch');
         Route::get('/deadlines', [DeadlineTrackerController::class, 'instructor'])
             ->name('deadlines.index');
     });

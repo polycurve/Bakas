@@ -371,7 +371,8 @@ class DesignPolishV2Test extends TestCase
         }
 
         $view = (string) file_get_contents(resource_path('views/instructor/sections/gradebook.blade.php'));
-        $this->assertStringContainsString('<x-app-modal', $view);
+        $modalPartial = (string) file_get_contents(resource_path('views/instructor/sections/partials/correction-modal.blade.php'));
+        $this->assertStringContainsString('<x-app-modal', $modalPartial);
         $this->assertStringContainsString('data-modal-open="correction-dialog-', $view);
         $this->assertStringNotContainsString('<details>', $view);
 

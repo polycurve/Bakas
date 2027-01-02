@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Support\Auth\TotpService;
 use App\Support\Evidence\EvidenceScanState;
 use App\Support\Grades\GradeChangeActionHash;
+use App\Support\Grades\GradeDiff;
 use App\Support\Ledger\CanonicalJson;
 use App\Support\Ledger\LedgerCrypto;
 use App\Support\Ui\StudentReference;
@@ -148,6 +149,9 @@ class ChangeQueueController extends Controller
                 'r.requested_by',
                 'ge.entry_state',
                 'ge.submitted_by',
+                'ge.formula_version_id',
+                'ge.component_scores_json',
+                'r.proposed_component_scores_json',
             ]));
 
         abort_if($row === null, 404);
@@ -233,6 +237,23 @@ class ChangeQueueController extends Controller
             $studentNumber = StudentReference::maskNumber($studentNumber);
         }
 
+        $formulaDefinition = null;
+        if ($row->formula_version_id !== null) {
+            $formulaJson = DB::table('grade_formula_versions')
+                ->where('formula_version_id', $row->formula_version_id)
+                ->value('definition_json');
+            if (is_string($formulaJson) && $formulaJson !== '') {
+                $decodedDef = json_decode($formulaJson, true);
+                $formulaDefinition = is_array($decodedDef) ? $decodedDef : null;
+            }
+        }
+
+        $scoreDiff = app(GradeDiff::class)->diff(
+            $formulaDefinition,
+            is_string($row->component_scores_json) ? $row->component_scores_json : null,
+            is_string($row->proposed_component_scores_json) ? $row->proposed_component_scores_json : null,
+        );
+
         return view('changes.show', [
             'changeRequest' => $row,
             'approvals' => $approvals,
@@ -246,6 +267,7 @@ class ChangeQueueController extends Controller
             'decisions' => $decisions,
             'decisionBlockedReason' => $decisionBlockedReason,
             'evidenceState' => $this->evidenceStates->forRequest($changeRequest, $row->evidence_reference ?? null),
+            'scoreDiff' => $scoreDiff,
         ]);
     }
 

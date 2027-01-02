@@ -3,9 +3,16 @@
 @section('title', 'Gradebook · BAKAS')
 
 @section('content')
+    @php
+        $subjectCode = (string) $section->subject_code;
+        $sectionCode = (string) $section->section_code;
+        $sectionLabel = preg_match('/^'.preg_quote($subjectCode, '/').'(?:[\s\-_\/]|$)/i', $sectionCode) === 1
+            ? $sectionCode
+            : trim($subjectCode.' '.$sectionCode);
+    @endphp
     <div class="page-head">
         <div>
-            <h1>Gradebook: {{ $section->subject_code }} {{ $section->section_code }} ({{ $section->term_code }})</h1>
+            <h1>Gradebook: {{ $sectionLabel }} ({{ $section->term_code }})</h1>
             <p class="page-subtitle">Draft grading only. Submitted grades are locked and require the grade-change workflow.</p>
         </div>
     </div>
@@ -42,14 +49,6 @@
             <div>
                 <p class="empty-title">No active formula version. Create a formula before encoding grades.</p>
                 <p class="note">Open <a href="{{ route('instructor.sections.formulas.index', $section->section_id) }}">Formula versions</a> to create one.</p>
-            </div>
-        </div>
-    @elseif ($activeFormula->is_v2 ?? false)
-        <div class="empty-state" data-v2-formula-pending>
-            <span class="empty-icon" aria-hidden="true"><x-icon name="list-checks" :size="24" /></span>
-            <div>
-                <p class="empty-title">Multi-item formula (v2) is active for this section.</p>
-                <p class="note">Engine and T-SQL recomputation (Batch C-1) are enabled. The interactive multi-item spreadsheet grid arrives in Batch C-2.</p>
             </div>
         </div>
     @else
@@ -90,6 +89,9 @@
                     </p>
                 @endif
 
+                @if ($activeFormula->is_v2 ?? false)
+                    @include('instructor.sections.partials.gradebook-v2')
+                @else
                 <div class="gradebook-wrap" tabindex="0" role="region" aria-label="Gradebook grid scroll area">
                     <table class="gradebook-table" data-gradebook-grid>
                         <thead>
@@ -116,7 +118,7 @@
                                         : route('instructor.grade-drafts.store', [$section->section_id, $enrollment->enrollment_id]);
                                     $currentMark = old('mark_type', $enrollment->mark_type ?? 'NUMERIC');
                                 @endphp
-                                <tr data-gradebook-row data-enrollment-id="{{ $enrollment->enrollment_id }}" data-editable="{{ $editable ? '1' : '0' }}">
+                                <tr data-gradebook-row data-enrollment-id="{{ $enrollment->enrollment_id }}" data-editable="{{ $editable ? '1' : '0' }}" data-row-version-hex="{{ $enrollment->row_version_hex ?? '' }}">
                                     <th scope="row" class="sticky-col student-cell">
                                         <span class="student-name">{{ $enrollment->display_name }}</span>
                                         <span class="student-number">{{ $enrollment->student_number ?? '—' }}</span>
@@ -181,6 +183,7 @@
                                             <form id="{{ $formId }}" method="POST" action="{{ $formAction }}" class="draft-form" data-gradebook-form>
                                                 @method('PUT')
                                                 @csrf
+                                                <input type="hidden" name="row_version_hex" value="{{ $enrollment->row_version_hex ?? '' }}" data-row-version>
                                                 <button type="submit" data-save-draft data-loading-label="Saving draft…"><x-icon name="save" :size="16" />Save draft</button>
                                                 <span class="autosave-note">Autosaves after edits</span>
                                             </form>
@@ -203,62 +206,42 @@
                         </tbody>
                     </table>
                 </div>
+                @endif
 
                 @foreach ($enrollments as $enrollment)
                     @if (in_array($enrollment->entry_state, ['SUBMITTED', 'FINAL'], true) && $enrollment->grade_entry_id)
-                        <x-app-modal id="correction-dialog-{{ $enrollment->enrollment_id }}" :title="'Request correction: '.$enrollment->display_name">
-                    <form method="POST" enctype="multipart/form-data" action="{{ route('instructor.change-requests.store', $enrollment->grade_entry_id) }}" data-loading-message="Submitting the correction request, please wait.">
-                                                                            @csrf
-                    
-                                                                            <label for="reason_code_{{ $enrollment->enrollment_id }}">Reason code</label>
-                                                                            <select id="reason_code_{{ $enrollment->enrollment_id }}" name="reason_code" required @if ($errors->has('reason_code')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                                                                                <option value="COMPUTATION_ERROR" {{ old('reason_code') === 'COMPUTATION_ERROR' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'COMPUTATION_ERROR') }}</option>
-                                                                                <option value="MISSING_COMPONENT" {{ old('reason_code') === 'MISSING_COMPONENT' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'MISSING_COMPONENT') }}</option>
-                                                                                <option value="CLERICAL_ERROR" {{ old('reason_code') === 'CLERICAL_ERROR' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'CLERICAL_ERROR') }}</option>
-                                                                                <option value="OTHER" {{ old('reason_code') === 'OTHER' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('reason_code', 'OTHER') }}</option>
-                                                                            </select>
-                    
-                                                                            <label for="reason_text_{{ $enrollment->enrollment_id }}">Reason</label>
-                                                                            <textarea id="reason_text_{{ $enrollment->enrollment_id }}" name="reason_text" required maxlength="2000" @if ($errors->has('reason_text')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('reason_text') }}</textarea>
-                    
-                                                                            <label for="evidence_reference_{{ $enrollment->enrollment_id }}">Evidence reference (optional)</label>
-                                                                            <input id="evidence_reference_{{ $enrollment->enrollment_id }}" name="evidence_reference" type="text" maxlength="500" value="{{ old('evidence_reference') }}" @if ($errors->has('evidence_reference')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                    
-                                                                            <label for="evidence_file_{{ $enrollment->enrollment_id }}">Evidence file (optional: PDF, JPG, PNG; max 5 MB)</label>
-                                                                            <input id="evidence_file_{{ $enrollment->enrollment_id }}" name="evidence_file" type="file" accept=".pdf,.jpg,.jpeg,.png" @if ($errors->has('evidence_file')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                                                                            <p class="note" data-evidence-upload-note>Uploaded evidence is malware-scanned when a scanner is configured; otherwise it is quarantined as unscanned until scanned clean or the Registrar records a reasoned override. Downloads stay blocked while unscanned.</p>
-                    
-                                                                            <label for="correction_mark_type_{{ $enrollment->enrollment_id }}">Proposed mark type</label>
-                                                                            <select id="correction_mark_type_{{ $enrollment->enrollment_id }}" name="mark_type" required @if ($errors->has('mark_type')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                                                                                <option value="NUMERIC" {{ old('mark_type', 'NUMERIC') === 'NUMERIC' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'NUMERIC') }}</option>
-                                                                                <option value="INC" {{ old('mark_type') === 'INC' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'INC') }}</option>
-                                                                                <option value="DR" {{ old('mark_type') === 'DR' ? 'selected' : '' }}>{{ \App\Support\Ui\StatusCatalog::label('mark_type', 'DR') }}</option>
-                                                                            </select>
-                    
-                                                                            @foreach ($activeFormula->components as $component)
-                                                                                <label for="correction_scores_{{ $enrollment->enrollment_id }}_{{ $component['code'] }}">{{ $component['label'] }} (max {{ $component['maximum_score'] }})</label>
-                                                                                <input id="correction_scores_{{ $enrollment->enrollment_id }}_{{ $component['code'] }}"
-                                                                                       name="scores[{{ $component['code'] }}]"
-                                                                                       type="number" step="0.00000001" min="0"
-                                                                                       max="{{ $component['maximum_score'] }}"
-                                                                                       value="{{ old('scores.'.$component['code']) }}" @if ($errors->has('scores')) aria-invalid="true" aria-describedby="form-errors" @endif>
-                                                                            @endforeach
-                    
-                                                                            <p class="note">INC/DR transitions are held pending Registrar policy confirmation. Downgrades of a passing grade are blocked. The request route (pre-deadline vs post-deadline) is chosen from the server timestamp against the section window.</p>
-                    
-                                                                            <button type="submit" data-loading-label="Submitting request…">Submit correction request</button>
-                                                                        </form>
-                        </x-app-modal>
+                        @include('instructor.sections.partials.correction-modal')
                     @endif
                 @endforeach
 
                 <script type="application/json" id="gradebook-config" data-gradebook-config nonce="{{ $cspNonce ?? '' }}">{!! json_encode([
-                    'components' => array_map(static fn (array $component): array => [
-                        'code' => (string) $component['code'],
-                        'label' => (string) $component['label'],
-                        'maximum_score' => (string) $component['maximum_score'],
-                        'weight_percent' => (string) $component['weight_percent'],
-                    ], $activeFormula->components),
+                    'formula_type' => (string) ($activeFormula->formula_type ?? \App\Support\Grades\FormulaEngine::FORMULA_TYPE),
+                    'is_v2' => (bool) ($activeFormula->is_v2 ?? false),
+                    'section_id' => (int) $section->section_id,
+                    'batch_draft_url' => route('instructor.grade-drafts.batch', $section->section_id),
+                    'csrf_token' => csrf_token(),
+                    'components' => array_map(static function (array $component) use ($activeFormula): array {
+                        if ($activeFormula->is_v2 ?? false) {
+                            return [
+                                'code' => (string) $component['code'],
+                                'label' => (string) $component['label'],
+                                'weight_percent' => (string) $component['weight_percent'],
+                                'aggregation' => (string) ($component['aggregation'] ?? 'TOTAL_POINTS'),
+                                'items' => array_map(static fn (array $item): array => [
+                                    'code' => (string) $item['code'],
+                                    'label' => (string) $item['label'],
+                                    'maximum_score' => (string) $item['maximum_score'],
+                                ], is_array($component['items'] ?? null) ? $component['items'] : []),
+                            ];
+                        }
+
+                        return [
+                            'code' => (string) $component['code'],
+                            'label' => (string) $component['label'],
+                            'maximum_score' => (string) $component['maximum_score'],
+                            'weight_percent' => (string) $component['weight_percent'],
+                        ];
+                    }, $activeFormula->components),
                     'bands' => $gradeBands,
                     'converter_version' => $converterVersion,
                 ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}</script>

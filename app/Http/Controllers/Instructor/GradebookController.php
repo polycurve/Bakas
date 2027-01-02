@@ -9,6 +9,7 @@ use App\Support\Grades\GradeConverter;
 use App\Support\Ledger\CanonicalJson;
 use App\Support\Ledger\GradeSubmissionService;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use RuntimeException;
 
 class GradebookController extends Controller
 {
@@ -119,13 +121,40 @@ class GradebookController extends Controller
                 'u.display_name',
                 'u.student_number',
                 'ge.grade_entry_id',
+                'ge.formula_version_id',
                 'ge.entry_state',
                 'ge.mark_type',
                 'ge.percentage_raw',
                 'ge.percentage_normalized',
                 'ge.seait_grade',
                 'ge.component_scores_json',
+                'ge.row_version',
             ]);
+
+        $entryFormulaIds = $enrollments->pluck('formula_version_id')
+            ->filter(static fn ($id): bool => $id !== null)
+            ->map(static fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $entryFormulas = [];
+        if ($entryFormulaIds !== []) {
+            $formulaRows = DB::table('grade_formula_versions')
+                ->whereIn('formula_version_id', $entryFormulaIds)
+                ->get(['formula_version_id', 'definition_json']);
+
+            foreach ($formulaRows as $fRow) {
+                $decoded = json_decode((string) $fRow->definition_json, true);
+                if (is_array($decoded)) {
+                    $entryFormulas[(int) $fRow->formula_version_id] = [
+                        'formula_type' => (string) ($decoded['formula_type'] ?? FormulaEngine::FORMULA_TYPE),
+                        'is_v2' => $this->engine->isV2($decoded),
+                        'components' => is_array($decoded['components'] ?? null) ? $decoded['components'] : [],
+                    ];
+                }
+            }
+        }
 
         foreach ($enrollments as $enrollment) {
             $scores = [];
@@ -137,6 +166,12 @@ class GradebookController extends Controller
             }
 
             $enrollment->component_scores = $scores;
+            $enrollment->row_version_hex = $enrollment->row_version !== null
+                ? '0x'.bin2hex((string) $enrollment->row_version)
+                : '';
+            $enrollment->entry_formula = $enrollment->formula_version_id !== null
+                ? ($entryFormulas[(int) $enrollment->formula_version_id] ?? null)
+                : null;
         }
 
         $completeness = [
@@ -333,7 +368,7 @@ class GradebookController extends Controller
             ->with('status', "Grade sheet submitted and locked ({$count} entries).");
     }
 
-    public function updateGradeEntry(Request $request, int $entry): RedirectResponse
+    public function updateGradeEntry(Request $request, int $entry): RedirectResponse|JsonResponse
     {
         $entryRow = DB::table('grade_entries')->where('grade_entry_id', $entry)->first();
 
@@ -343,32 +378,228 @@ class GradebookController extends Controller
 
         abort_if($enrollment === null, 404);
 
-        $this->saveDraft($request, (int) $enrollment->section_id, (int) $enrollment->enrollment_id);
+        $result = $this->saveDraft($request, (int) $enrollment->section_id, (int) $enrollment->enrollment_id);
+
+        if ($result instanceof JsonResponse) {
+            return $result;
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(array_merge(['saved' => true], $result));
+        }
 
         return redirect()->route('instructor.sections.gradebook', $enrollment->section_id)->with('status', 'Grade draft saved.');
     }
 
-    public function storeGradeDraft(Request $request, int $section, int $enrollment): RedirectResponse
+    public function storeGradeDraft(Request $request, int $section, int $enrollment): RedirectResponse|JsonResponse
     {
         abort_if(
             DB::table('enrollments')->where('enrollment_id', $enrollment)->where('section_id', $section)->doesntExist(),
             404
         );
 
-        $this->saveDraft($request, $section, $enrollment);
+        $result = $this->saveDraft($request, $section, $enrollment);
+
+        if ($result instanceof JsonResponse) {
+            return $result;
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(array_merge(['saved' => true], $result));
+        }
 
         return redirect()->route('instructor.sections.gradebook', $section)->with('status', 'Grade draft saved.');
     }
 
-    private function saveDraft(Request $request, int $sectionId, int $enrollmentId): void
+    public function batchSaveDrafts(Request $request, int $section): JsonResponse
+    {
+        $this->instructorSection($request, $section);
+
+        $validated = $request->validate([
+            'rows' => ['required', 'array', 'min:1', 'max:500'],
+            'rows.*.enrollment_id' => ['required', 'integer', 'min:1'],
+            'rows.*.mark_type' => ['required', Rule::in(self::MARK_TYPES)],
+            'rows.*.row_version_hex' => ['nullable', 'string', 'max:20'],
+            'rows.*.items' => ['nullable', 'array'],
+            'rows.*.scores' => ['nullable', 'array'],
+        ]);
+
+        $formulaRow = DB::table('grade_formula_versions')
+            ->where('section_id', $section)
+            ->where('is_active', 1)
+            ->orderByDesc('version_no')
+            ->first();
+
+        if ($formulaRow === null) {
+            throw ValidationException::withMessages([
+                'rows' => 'No active formula version exists for this section.',
+            ]);
+        }
+
+        $sectionLocked = DB::table('grade_entries as ge')
+            ->join('enrollments as e', 'e.enrollment_id', '=', 'ge.enrollment_id')
+            ->where('e.section_id', $section)
+            ->whereIn('ge.entry_state', ['SUBMITTED', 'FINAL'])
+            ->exists();
+
+        if ($sectionLocked) {
+            return response()->json([
+                'conflict' => true,
+                'message' => 'This grade sheet is locked because it has already been submitted. Use the grade-change workflow instead.',
+            ], 409);
+        }
+
+        $definition = json_decode((string) $formulaRow->definition_json, true);
+        $definition = is_array($definition) ? $definition : [];
+
+        $enrollmentIds = array_values(array_unique(array_map(
+            static fn (array $row): int => (int) $row['enrollment_id'],
+            $validated['rows']
+        )));
+
+        $validEnrollmentIds = DB::table('enrollments')
+            ->where('section_id', $section)
+            ->whereIn('enrollment_id', $enrollmentIds)
+            ->pluck('enrollment_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        $validSet = array_fill_keys($validEnrollmentIds, true);
+        $prepared = [];
+
+        foreach ($validated['rows'] as $index => $rowInput) {
+            $enrollmentId = (int) $rowInput['enrollment_id'];
+
+            if (! isset($validSet[$enrollmentId])) {
+                throw ValidationException::withMessages([
+                    "rows.{$index}.enrollment_id" => 'One or more enrollments do not belong to this section.',
+                ]);
+            }
+
+            $token = array_key_exists('row_version_hex', $rowInput)
+                ? $this->normalizeRowVersionToken($rowInput['row_version_hex'])
+                : null;
+            $markType = (string) $rowInput['mark_type'];
+            $computed = $this->computeDraftPayload(
+                $definition,
+                $markType,
+                $rowInput['items'] ?? [],
+                $rowInput['scores'] ?? [],
+                "rows.{$index}.scores",
+            );
+
+            $prepared[] = [
+                'enrollment_id' => $enrollmentId,
+                'mark_type' => $markType,
+                'expected_row_version_hex' => $token,
+                'component_scores_json' => $computed['component_scores_json'],
+                'percentage_raw' => $computed['percentage_raw'],
+                'percentage_normalized' => $computed['percentage_normalized'],
+                'seait_grade' => $computed['seait_grade'],
+            ];
+        }
+
+        try {
+            $savedRows = DB::transaction(function () use ($request, $formulaRow, $prepared): array {
+                $conflicts = [];
+                $saved = [];
+
+                foreach ($prepared as $item) {
+                    $existing = DB::selectOne(
+                        'SELECT grade_entry_id, entry_state, row_version FROM dbo.grade_entries WITH (UPDLOCK, HOLDLOCK) WHERE enrollment_id = ?',
+                        [$item['enrollment_id']]
+                    );
+
+                    $currentHex = $existing !== null ? '0x'.bin2hex((string) $existing->row_version) : '';
+
+                    if ($existing !== null && in_array((string) $existing->entry_state, ['SUBMITTED', 'FINAL'], true)) {
+                        $conflicts[] = [
+                            'enrollment_id' => $item['enrollment_id'],
+                            'reason' => 'locked',
+                        ];
+
+                        continue;
+                    }
+
+                    if ($item['expected_row_version_hex'] !== null && ! hash_equals(strtolower($currentHex), strtolower($item['expected_row_version_hex']))) {
+                        $conflicts[] = [
+                            'enrollment_id' => $item['enrollment_id'],
+                            'reason' => 'stale_row_version',
+                            'current_row_version_hex' => $currentHex,
+                        ];
+                    }
+                }
+
+                if ($conflicts !== []) {
+                    throw new RuntimeException('CONFLICT:'.json_encode($conflicts));
+                }
+
+                foreach ($prepared as $item) {
+                    DB::statement(
+                        'DECLARE @id BIGINT;
+                         EXEC dbo.usp_SaveGradeDraft
+                            @actor_user_id = ?, @enrollment_id = ?, @formula_version_id = ?, @component_scores_json = ?,
+                            @percentage_raw = ?, @percentage_normalized = ?, @seait_grade = ?, @mark_type = ?, @grade_entry_id = @id OUTPUT;',
+                        [
+                            $request->user()->user_id,
+                            $item['enrollment_id'],
+                            $formulaRow->formula_version_id,
+                            $item['component_scores_json'],
+                            $item['percentage_raw'],
+                            $item['percentage_normalized'],
+                            $item['seait_grade'],
+                            $item['mark_type'],
+                        ]
+                    );
+
+                    $saved[] = $this->draftResponseForEnrollment($item['enrollment_id']);
+                }
+
+                return $saved;
+            });
+        } catch (QueryException $e) {
+            $databaseMessage = $e->getMessage();
+            $message = (str_contains($databaseMessage, 'locked') || str_contains($databaseMessage, 'Section is locked'))
+                ? 'This grade sheet is locked because it has already been submitted. Use the grade-change workflow instead.'
+                : 'The grade drafts could not be saved. Some rows may be locked or invalid.';
+
+            throw ValidationException::withMessages(['rows' => $message]);
+        } catch (RuntimeException $e) {
+            if (str_starts_with($e->getMessage(), 'CONFLICT:')) {
+                $conflicts = json_decode(substr($e->getMessage(), 9), true);
+
+                return response()->json([
+                    'conflict' => true,
+                    'message' => 'One or more rows were changed in another tab or window. Reload the gradebook to continue.',
+                    'conflicts' => is_array($conflicts) ? $conflicts : [],
+                ], 409);
+            }
+
+            throw $e;
+        }
+
+        return response()->json([
+            'saved' => true,
+            'rows' => $savedRows,
+        ]);
+    }
+
+    /**
+     * @return array{grade_entry_id: int, enrollment_id: int, entry_state: string, row_version_hex: string, percentage_raw: ?string, percentage_normalized: ?string, seait_grade: ?string}|JsonResponse
+     */
+    private function saveDraft(Request $request, int $sectionId, int $enrollmentId): array|JsonResponse
     {
         $this->instructorSection($request, $sectionId);
 
         $request->validate([
             'mark_type' => ['required', Rule::in(self::MARK_TYPES)],
+            'row_version_hex' => ['nullable', 'string', 'max:20'],
         ]);
 
         $markType = (string) $request->input('mark_type');
+        $expectedRowVersionHex = array_key_exists('row_version_hex', $request->all())
+            ? $this->normalizeRowVersionToken($request->input('row_version_hex'))
+            : null;
 
         $formulaRow = DB::table('grade_formula_versions')
             ->where('section_id', $sectionId)
@@ -385,79 +616,32 @@ class GradebookController extends Controller
         $definition = json_decode((string) $formulaRow->definition_json, true);
         $definition = is_array($definition) ? $definition : [];
 
-        if ($markType === 'NUMERIC') {
-            if ($this->engine->isV2($definition)) {
-                $inputItems = $request->input('items', []);
-
-                if (! is_array($inputItems)) {
-                    throw ValidationException::withMessages(['scores' => 'Item scores must be structured by category and item code.']);
-                }
-
-                try {
-                    $normalizedPayload = $this->engine->normalizeItemsPayload($definition, $inputItems);
-                    $evaluation = $this->engine->evaluateV2($definition, $normalizedPayload);
-                } catch (InvalidArgumentException $e) {
-                    throw ValidationException::withMessages(['scores' => $e->getMessage()]);
-                }
-
-                $componentScoresJson = CanonicalJson::encode($normalizedPayload);
-
-                if ($evaluation['complete'] && $evaluation['percentage_raw'] !== null) {
-                    $converted = $this->converter->convert($evaluation['percentage_raw']);
-                    $percentageRawParam = $evaluation['percentage_raw'];
-                    $normalized = $converted['percentage_normalized'];
-                    $grade = $converted['seait_grade'];
-                } else {
-                    // Partial v2 draft: computed percentage/grade stay NULL until all
-                    // non-excused items are scored and no category is all-excused.
-                    $percentageRawParam = null;
-                    $normalized = null;
-                    $grade = null;
-                }
-            } else {
-                $inputScores = $request->input('scores', []);
-                $scores = [];
-
-                if (! is_array($inputScores)) {
-                    throw ValidationException::withMessages(['scores' => 'Component scores are required.']);
-                }
-
-                foreach (($definition['components'] ?? []) as $component) {
-                    $code = (string) ($component['code'] ?? '');
-                    $raw = $inputScores[$code] ?? null;
-
-                    if ($raw === null || $raw === '') {
-                        throw ValidationException::withMessages([
-                            'scores' => "A score for {$component['label']} is required.",
-                        ]);
-                    }
-
-                    $scores[$code] = (string) $raw;
-                }
-
-                try {
-                    $percentageRaw = $this->engine->rawPercentage($definition, $scores);
-                } catch (InvalidArgumentException $e) {
-                    throw ValidationException::withMessages(['scores' => $e->getMessage()]);
-                }
-
-                $converted = $this->converter->convert($percentageRaw);
-
-                $componentScoresJson = (string) json_encode($scores);
-                $percentageRawParam = $percentageRaw;
-                $normalized = $converted['percentage_normalized'];
-                $grade = $converted['seait_grade'];
-            }
-        } else {
-            // INC/DR are academic mark types: no numeric percentage or grade is fabricated.
-            $componentScoresJson = null;
-            $percentageRawParam = null;
-            $normalized = null;
-            $grade = null;
-        }
+        $computed = $this->computeDraftPayload(
+            $definition,
+            $markType,
+            $request->input('items', []),
+            $request->input('scores', []),
+            'scores',
+        );
 
         try {
-            DB::transaction(function () use ($request, $enrollmentId, $formulaRow, $componentScoresJson, $percentageRawParam, $normalized, $grade, $markType): void {
+            return DB::transaction(function () use ($request, $enrollmentId, $formulaRow, $computed, $markType, $expectedRowVersionHex): array {
+                if ($expectedRowVersionHex !== null) {
+                    $existing = DB::selectOne(
+                        'SELECT entry_state, row_version FROM dbo.grade_entries WITH (UPDLOCK, HOLDLOCK) WHERE enrollment_id = ?',
+                        [$enrollmentId]
+                    );
+                    $currentHex = $existing !== null ? '0x'.bin2hex((string) $existing->row_version) : '';
+
+                    if ($existing !== null && in_array((string) $existing->entry_state, ['SUBMITTED', 'FINAL'], true)) {
+                        throw new RuntimeException('CONFLICT:locked');
+                    }
+
+                    if (! hash_equals(strtolower($currentHex), strtolower($expectedRowVersionHex))) {
+                        throw new RuntimeException('CONFLICT:stale');
+                    }
+                }
+
                 DB::statement(
                     'DECLARE @id BIGINT;
                      EXEC dbo.usp_SaveGradeDraft
@@ -467,13 +651,15 @@ class GradebookController extends Controller
                         $request->user()->user_id,
                         $enrollmentId,
                         $formulaRow->formula_version_id,
-                        $componentScoresJson,
-                        $percentageRawParam,
-                        $normalized,
-                        $grade,
+                        $computed['component_scores_json'],
+                        $computed['percentage_raw'],
+                        $computed['percentage_normalized'],
+                        $computed['seait_grade'],
                         $markType,
                     ]
                 );
+
+                return $this->draftResponseForEnrollment($enrollmentId);
             });
         } catch (QueryException $e) {
             $databaseMessage = $e->getMessage();
@@ -484,7 +670,155 @@ class GradebookController extends Controller
             throw ValidationException::withMessages([
                 'scores' => $message,
             ]);
+        } catch (RuntimeException $e) {
+            if (str_starts_with($e->getMessage(), 'CONFLICT:')) {
+                $message = $e->getMessage() === 'CONFLICT:locked'
+                    ? 'This grade sheet is locked because it has already been submitted. Use the grade-change workflow instead.'
+                    : 'This row was changed in another tab or window. Reload the gradebook to continue.';
+
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'conflict' => true,
+                        'message' => $message,
+                    ], 409);
+                }
+
+                throw ValidationException::withMessages(['scores' => $message]);
+            }
+
+            throw $e;
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $definition
+     * @return array{component_scores_json: ?string, percentage_raw: ?string, percentage_normalized: ?string, seait_grade: ?string}
+     */
+    private function computeDraftPayload(
+        array $definition,
+        string $markType,
+        mixed $inputItems,
+        mixed $inputScores,
+        string $errorKey,
+    ): array {
+        if ($markType !== 'NUMERIC') {
+            // INC/DR are academic mark types: no numeric percentage or grade is fabricated.
+            return [
+                'component_scores_json' => null,
+                'percentage_raw' => null,
+                'percentage_normalized' => null,
+                'seait_grade' => null,
+            ];
+        }
+
+        if ($this->engine->isV2($definition)) {
+            if (! is_array($inputItems)) {
+                throw ValidationException::withMessages([$errorKey => 'Item scores must be structured by category and item code.']);
+            }
+
+            try {
+                $normalizedPayload = $this->engine->normalizeItemsPayload($definition, $inputItems);
+                $evaluation = $this->engine->evaluateV2($definition, $normalizedPayload);
+            } catch (InvalidArgumentException $e) {
+                throw ValidationException::withMessages([$errorKey => $e->getMessage()]);
+            }
+
+            $componentScoresJson = CanonicalJson::encode($normalizedPayload);
+
+            if ($evaluation['complete'] && $evaluation['percentage_raw'] !== null) {
+                $converted = $this->converter->convert($evaluation['percentage_raw']);
+
+                return [
+                    'component_scores_json' => $componentScoresJson,
+                    'percentage_raw' => $evaluation['percentage_raw'],
+                    'percentage_normalized' => $converted['percentage_normalized'],
+                    'seait_grade' => $converted['seait_grade'],
+                ];
+            }
+
+            return [
+                'component_scores_json' => $componentScoresJson,
+                'percentage_raw' => null,
+                'percentage_normalized' => null,
+                'seait_grade' => null,
+            ];
+        }
+
+        $scores = [];
+
+        if (! is_array($inputScores)) {
+            throw ValidationException::withMessages([$errorKey => 'Component scores are required.']);
+        }
+
+        foreach (($definition['components'] ?? []) as $component) {
+            $code = (string) ($component['code'] ?? '');
+            $raw = $inputScores[$code] ?? null;
+
+            if ($raw === null || $raw === '') {
+                throw ValidationException::withMessages([
+                    $errorKey => "A score for {$component['label']} is required.",
+                ]);
+            }
+
+            $scores[$code] = (string) $raw;
+        }
+
+        try {
+            $percentageRaw = $this->engine->rawPercentage($definition, $scores);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages([$errorKey => $e->getMessage()]);
+        }
+
+        $converted = $this->converter->convert($percentageRaw);
+
+        return [
+            'component_scores_json' => (string) json_encode($scores),
+            'percentage_raw' => $percentageRaw,
+            'percentage_normalized' => $converted['percentage_normalized'],
+            'seait_grade' => $converted['seait_grade'],
+        ];
+    }
+
+    private function normalizeRowVersionToken(mixed $token): string
+    {
+        if ($token === null) {
+            return '';
+        }
+
+        $trimmed = trim((string) $token);
+
+        if ($trimmed === '') {
+            return '';
+        }
+
+        if (preg_match('/^0x[0-9a-fA-F]{16}$/', $trimmed) !== 1) {
+            throw ValidationException::withMessages([
+                'row_version_hex' => 'Invalid row version concurrency token.',
+            ]);
+        }
+
+        return strtolower($trimmed);
+    }
+
+    /**
+     * @return array{grade_entry_id: int, enrollment_id: int, entry_state: string, row_version_hex: string, percentage_raw: ?string, percentage_normalized: ?string, seait_grade: ?string}
+     */
+    private function draftResponseForEnrollment(int $enrollmentId): array
+    {
+        $row = DB::selectOne(
+            'SELECT grade_entry_id, enrollment_id, entry_state, percentage_raw, percentage_normalized, seait_grade, row_version FROM dbo.grade_entries WHERE enrollment_id = ?',
+            [$enrollmentId]
+        );
+
+        return [
+            'grade_entry_id' => (int) $row->grade_entry_id,
+            'enrollment_id' => (int) $row->enrollment_id,
+            'entry_state' => (string) $row->entry_state,
+            'row_version_hex' => '0x'.bin2hex((string) $row->row_version),
+            'percentage_raw' => $row->percentage_raw !== null ? GradeSubmissionService::normalizeSqlDecimal((string) $row->percentage_raw) : null,
+            'percentage_normalized' => $row->percentage_normalized !== null ? GradeSubmissionService::normalizeSqlDecimal((string) $row->percentage_normalized) : null,
+            'seait_grade' => $row->seait_grade !== null ? GradeSubmissionService::normalizeSqlDecimal((string) $row->seait_grade) : null,
+        ];
     }
 
     /**
