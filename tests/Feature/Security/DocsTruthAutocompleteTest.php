@@ -143,7 +143,7 @@ class DocsTruthAutocompleteTest extends TestCase
             $readme
         );
         $this->assertStringContainsString('430 tests / 6895 assertions', $readme);
-        $this->assertStringContainsString('93.07%', $readme);
+        $this->assertStringContainsString('93.21%', $readme);
         $this->assertStringNotContainsString('351 tests / 5641 assertions', $readme);
         $this->assertStringNotContainsString('pending merge approval', $readme);
 
