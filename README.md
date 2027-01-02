@@ -159,7 +159,7 @@ BAKAS is a **working prototype using synthetic data only**. The full grade lifec
 structure, gradebook, attested submission, corrections, student portal, slips with public
 verification, ledger verification, audit views, evidence quarantine/scan handling, and the
 notification center - is implemented on `main` (E-Series and V-Series merged) and covered by an automated test suite (`php artisan test --compact`: 410 tests / 6673 assertions, SQL Server;
-18 tables, 28 procedures, 27 procedure grants + 1 sequence grant). CI runs gitleaks full-history secret scanning, PHPStan level 5 (`phpstan.neon`), Pint, dependency audits, and PHP coverage via pcov gated on critical modules (`scripts/coverage-gate.php`); latest CI run: 92.96% lines (4490/4830).
+18 tables, 28 procedures, 27 procedure grants + 1 sequence grant). CI runs gitleaks full-history secret scanning, PHPStan level 5 (`phpstan.neon`), Pint, dependency audits, and PHP coverage via pcov gated on critical modules (`scripts/coverage-gate.php`); latest CI run: 93.02% lines (4545/4886).
 It is **not production-ready or certified**: the SEAIT Student Handbook 2026 alignment
 (official reference copy at `docs/reference/SEAIT-Student-Handbook-2026.pdf`) answered most
 policy questions (attendance, correction cutoff, downgrade prohibition, Program Head title,
