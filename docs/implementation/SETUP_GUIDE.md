@@ -82,7 +82,7 @@ $env:DB_DATABASE = 'bakas'
 php artisan migrate --env=migration --force
 ```
 
-This runs 29 migrations: 16 base tables + `passkeys` table (18 physical tables total), 28
+This runs 30 migrations: 16 base tables + `passkeys` table (18 physical tables total), 28
 stored procedures, `session_epoch` / `proposed_component_scores_json` columns and the
 `seq_grade_slip_id` sequence. Verified on a disposable empty database (`DISPOSABLE_DB_DRILL.md`).
 
@@ -164,7 +164,7 @@ password change.
 
 ```powershell
 npm run build                       # Vite assets are required for the full suite (asset tests)
-php artisan test --compact          # 408 tests / 6652 assertions on bakas_test
+php artisan test --compact          # 410 tests / 6673 assertions on bakas_test
 vendor\bin\pint --dirty --format agent
 composer audit
 npm audit
@@ -214,6 +214,17 @@ was **not** executed locally (see `DECISION_REGISTER.md` item 46).
   events/slips keep the `key_version` they were written with; removing a key version that
   historical records still reference fails verification closed. Automatic re-signing of old
   records is not implemented; keep old keys for chain/signature verification.
+- **Slip-signing key rotation exercise (2027-01-01, dev/test keys only — no production keys
+  exist).** Procedure: (1) generate a new 64-hex key (`SLIP_SIGNING_KEY_V2`); (2) keep
+  `SLIP_SIGNING_KEY_V1` configured and set `SLIP_SIGNING_KEY_VERSION=v2` (config/clear as needed);
+  (3) verify pre-rotation slips still verify via their recorded `signing_key_version` (`v1`);
+  (4) issue a new slip — it is signed with `v2` and verifies; (5) optionally retire `v1` only
+  after no retained slips reference it (removal makes old slips fail closed as `Invalid`).
+  Result on dev `bakas`: slip 1 (`v1`, REVOKED) verified `revoked` before and after in-memory
+  rotation with v1 retained; with v1 removed it returned `invalid` (fail-closed); a new slip
+  issued under `v2` in a rolled-back transaction had `signing_key_version=v2` and verified
+  `valid`; rollback restored slip/ledger counts and ledger head. Automated coverage:
+  `KeyRotationTest` (v1/v2 slip verification + fail-closed key removal).
 
 ## 12. Environment variable reference
 

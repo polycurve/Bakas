@@ -222,9 +222,12 @@ approvals beyond what the handbook states.
     `dbo.usp_AppendLedgerEvent` through the ownership chain (mirroring
     `usp_ApplyApprovedGradeChange`; runtime login still cannot execute the appender).
     RECOMMEND/REJECT append nothing. Payload: change_request_id, grade_entry_id, enrollment_id,
-    decision, approver_role_code, mark_type, proposed values, entry_state. `totp_action_hash`
-    remains NULL (fresh TOTP timestamp is recorded; action-hash binding not computed — still
-    [OPEN] separately). Happy-path ledger is now GRADE_SUBMITTED → GRADE_CHANGE_APPROVED →
+    decision, approver_role_code, mark_type, proposed values, entry_state, and — since
+    2027-01-01 (item 83) — `totp_action_hash` bound to the approval row's authoritative
+    BAKAS-TOTP-ACTION-V1 hash (`0x` lowercase hex); caller/payload mismatch is rejected by the
+    procedure (THROW 51354 / 51355). Historical GRADE_CHANGE_APPROVED events have no
+    `totp_action_hash` field (no backfill; their approval rows predating P1-06 may be NULL).
+    Happy-path ledger is now GRADE_SUBMITTED → GRADE_CHANGE_APPROVED →
     GRADE_CHANGE_APPLIED (verified in GradeChangeWorkflowTest incl. VPAA route, and
     EndToEndWorkflowTest).
 41. **[OPEN] change-request evidence is a text reference only** (evidence_reference field; private
@@ -1274,3 +1277,59 @@ approvals beyond what the handbook states.
     + GradeChangeWorkflowTest handbook-citation assertion; legacy 21-day cutoff fixtures updated.
     No merge/push/dev sync; deployment on hold. Still open: INC, rounding rule, #1/#8/#9/#11
     optional institutional answers, formal UAT sign-off on deployed HTTPS.
+
+83. **[CLOSE-OUT EVIDENCE 2027-01-01 — branch `docs/close-out-evidence`, from `main @ fe05fbe`]
+    Handover refresh + auditor walkthrough/deactivation + slip key rotation exercise +
+    `totp_action_hash` binding on GRADE_CHANGE_APPROVED.** Checkpoint tag
+    `checkpoint/pre-closeout-evidence`; synthetic data only; no merge/push/dev sync; deployment
+    on hold; human-interaction hold respected (nothing prompted/contacted).
+    - **FINAL_HANDOVER.md refreshed** to current state (408 tests / 6652 assertions at fe05fbe;
+      CI run 53168094100 green, 92.96% lines 4490/4830; interactive UAT complete incl. real
+      Windows Hello ceremony — P0-02 evidence, formal sign-off open; Task 5 complete; handbook
+      alignment 5 answered / 2 partial / 4 assumptions; remaining-open list A–D). Refresh date
+      marked; original Stage 10 (2026-12-25) snapshot preserved verbatim at the end.
+    - **Auditor walkthrough + account deactivation exercise (dev `bakas`, synthetic, live HTTP
+      on `127.0.0.1:8000`):** temporary synthetic accounts created (user_ids 9 auditor
+      `walkthrough.auditor@bakas.test`, 10 admin `walkthrough.admin@bakas.test`, 11 student
+      target `walkthrough.target@bakas.test`). Auditor login (password + TOTP) → dashboard 200;
+      `/auditor/ledger/verify` 200 "Chain valid"; `/auditor/security-events` 200; mutation
+      attempts all **403** with no state change: POST `/registrar/departments`,
+      POST `/admin/users`, POST `_method=PATCH` `/admin/users/11`, POST `/registrar/sections`,
+      GET `/admin/users`. Admin login (password + TOTP) → `PATCH /admin/users/11` with
+      `is_active=0`, reason, current password, fresh TOTP → redirect; DB: `is_active=0`,
+      `session_epoch` 0→1; target's pre-existing session → 302 `/login` + "Your session is no
+      longer valid"; fresh target login → 302 `/login` + generic "These credentials do not
+      match our records."; audit rows **115–120** (`LOGIN_SUCCESS` 9/11/10, `USER_UPDATED`
+      target 11 by procedure, `ADMIN_USER_UPDATED` target 11 details
+      `is_active:false, sensitive_change:true, changed_fields:["is_active"]`, `LOGIN_FAILED`
+      target 11); ledger chain still valid (5 events, unchanged). Cleanup: accounts 9–11 left
+      inactive with randomized passwords, TOTP cleared, `must_change_password=1`; audit rows
+      kept as evidence; original users 3–8 and slip 1 untouched. UAT_MATRIX item #6 → completed.
+    - **Slip-signing key rotation exercise (dev/test keys only; no production keys exist):**
+      live dev `bakas` in-memory rotation (v2 active + v1 retained): slip 1 (v1-signed, REVOKED)
+      verifies as `revoked` before and after rotation; with v1 removed it fails closed
+      (`invalid`); a new slip issued under v2 inside a rolled-back transaction
+      (`signing_key_version=v2`, `version_no=2`) verifies `valid`; rollback restored slip/ledger
+      counts and ledger head; `seq_grade_slip_id` restarted to next value 2. Automated proof:
+      `KeyRotationTest::test_slip_signing_verifies_stored_v1_and_v2_versions_and_fails_when_old_key_is_removed`
+      passes. Procedure: `SETUP_GUIDE.md` §11 (configure `SLIP_SIGNING_KEY_V2`, switch
+      `SLIP_SIGNING_KEY_VERSION` to `v2`, keep old keys for verification; removing a key version
+      historical slips reference fails verification closed).
+    - **`totp_action_hash` binding on GRADE_CHANGE_APPROVED:** new procedure-only migration
+      `2027_01_01_000002_totp_action_hash_binding.php` (no table/column change; migrations
+      29→30). `usp_RecordGradeChangeDecision` still computes the BAKAS-TOTP-ACTION-V1 hash
+      authoritatively, now rejects a caller-supplied `@totp_action_hash` mismatch (THROW 51354)
+      and requires the APPROVE ledger payload to carry `payload.totp_action_hash` equal to the
+      computed hash (`0x` lowercase hex; THROW 51355). `ChangeQueueController` computes the same
+      hash via `App\Support\Grades\GradeChangeActionHash` (mirrors the SQL formula), includes it
+      in the `GRADE_CHANGE_APPROVED` payload, and passes it to the procedure. Tests first:
+      `GradeChangeWorkflowTest` +2 (`test_grade_change_approved_ledger_payload_binds_totp_action_hash`,
+      `test_decision_procedure_rejects_mismatched_totp_action_hash`) — red before implementation,
+      green after. Backfill NOT performed: historical `GRADE_CHANGE_APPROVED` events lack the
+      field and historical approval rows (pre-P1-06) may have NULL `totp_action_hash`; documented,
+      ledger history immutable.
+    - **Gate:** full suite reconciled vs 408/6652 (this batch adds 2 tests; exact count in
+      `IMPLEMENTATION_STATUS.md`); composer audit / npm audit / build / Pint / PHPStan / gitleaks /
+      RouteInventory 4/1575; `bakas_test` restore 18 tables / 28 procedures / 27 EXECUTE / 1
+      sequence UPDATE / 0 appender / 30 migrations; boundary Msg 229. Merge-readiness reported
+      separately; dev `bakas` sync need reported separately.

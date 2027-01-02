@@ -44,7 +44,7 @@ continuous HTTP lifecycle on a freshly migrated database (also executed against 
 | FR-10 | Program Head recommendation | `Changes/GradeChangeWorkflowTest` | Implemented |
 | FR-11 | College Dean approval | `Changes/GradeChangeWorkflowTest` | Implemented |
 | FR-12 | VPAA post-deadline decision | `Changes/GradeChangeWorkflowTest` | Implemented |
-| FR-13 | Apply approved correction | `Changes/GradeChangeWorkflowTest`, `EndToEndWorkflowTest`, `GradeChangeApplyIntegrityTest` | Implemented (`GRADE_CHANGE_APPROVED` ledger event emitted on final approval; `totp_action_hash` computed authoritatively in the decision procedure; component content hash + slip supersession) |
+| FR-13 | Apply approved correction | `Changes/GradeChangeWorkflowTest`, `EndToEndWorkflowTest`, `GradeChangeApplyIntegrityTest` | Implemented (`GRADE_CHANGE_APPROVED` ledger event emitted on final approval; `totp_action_hash` computed authoritatively in the decision procedure and bound into the ledger payload; caller/payload mismatch rejected 51354/51355; component content hash + slip supersession) |
 | FR-14 | Student own grades/history | `Stage8/SlipsAndPortalTest` (5), `EndToEndWorkflowTest` | Implemented |
 | FR-15 | Issue term grade slip | `Stage8/SlipsAndPortalTest`, `EndToEndWorkflowTest`, `SlipIssuanceIntegrityTest` | Implemented (issue form at `/registrar/slips` streams PDF with QR + one-time verification link; re-download omits QR — recorded) |
 | FR-16 | Public slip verification | `Stage8/SlipsAndPortalTest`, `EndToEndWorkflowTest` | Implemented (minimal disclosure; SEAIT/Privacy approval pending) |
@@ -90,9 +90,19 @@ open):** executed in dev `bakas` with synthetic data on 2026-12-30/31 following
   `IT101 1.9` No match; bad token Invalid; optional passkey-stepped-up revoke → Revoked).
   The phone-camera QR scan was not run because local `APP_URL=http://localhost:8000` is not
   reachable from a phone; run it on the deployed public HTTPS URL (or LAN-IP override).
-- **6 — partial:** Administrator provisioning (PH/Dean accounts) + MFA reset with passkey
-  step-up completed; Auditor chain/security-events walkthrough and account deactivation were
-  not exercised in this run.
+- **6 — completed 2027-01-01 (dev `bakas`, synthetic):** Administrator provisioning (PH/Dean
+  accounts) + MFA reset with passkey step-up completed 2026-12-30/31. Auditor read-only
+  walkthrough + account deactivation exercised 2027-01-01 (agent-alone, dev `bakas` synthetic;
+  `DECISION_REGISTER.md` #83): auditor login (TOTP) → `/auditor/ledger/verify` "Chain valid" and
+  `/auditor/security-events` 200; mutation attempts `/registrar/departments`, `/admin/users`,
+  `PATCH /admin/users/11`, `/registrar/sections` (POST) and `/admin/users` (GET) all 403 with no
+  state change. Admin deactivated synthetic `walkthrough.target@bakas.test` via
+  `PATCH /admin/users/11` (current password + fresh TOTP + reason): `is_active=0`,
+  `session_epoch` 0→1; the target's existing session was redirected to login ("Your session is
+  no longer valid"); a fresh login was rejected with the generic error; audit rows 115–120
+  recorded (`LOGIN_SUCCESS`×3, `USER_UPDATED`, `ADMIN_USER_UPDATED` `is_active:false`,
+  `LOGIN_FAILED`); ledger chain remained valid (5 events). Temporary synthetic accounts 9–11
+  left inactive (randomized passwords, TOTP cleared); audit rows kept.
 - **7 — completed 2027-01-01:** manual keyboard + screen-reader walkthrough at 360px and
   desktop (Task 5, `DECISION_REGISTER.md` #80); both follow-up fixes (combined Student
   combobox, `Escape` focus restoration) re-checked by the tester on dev `localhost:8000`.

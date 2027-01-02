@@ -620,6 +620,54 @@ only, no merge/push/dev sync; deployment on hold. Source: `HANDBOOK_ALIGNMENT_PR
 - **Still open:** INC rule, rounding confirmation, optional institutional answers (#1/#8/#9/#11),
   formal SEAIT UAT sign-off on deployed HTTPS.
 
+## Close-Out Evidence Batch (2027-01-01, branch `docs/close-out-evidence`)
+
+Branch from `main @ fe05fbe` (checkpoint tag `checkpoint/pre-closeout-evidence`); synthetic data
+only; no merge/push/dev sync; deployment on hold (human-interaction hold respected).
+
+- **FINAL_HANDOVER.md refreshed** to current state (408/6652 at fe05fbe, CI run 53168094100 green
+  92.96% lines 4490/4830, interactive UAT complete, real Windows Hello ceremony P0-02 evidence —
+  formal sign-off open, Task 5 complete, handbook alignment 5/2/4, remaining-open list A–D);
+  refresh dated; original Stage 10 (2026-12-25) snapshot preserved verbatim at the end.
+- **Auditor walkthrough + account deactivation exercise (dev `bakas`, synthetic):** temporary
+  synthetic accounts user_id 9 `walkthrough.auditor@bakas.test` (AUDITOR), 10
+  `walkthrough.admin@bakas.test` (ADMINISTRATOR), 11 `walkthrough.target@bakas.test` (STUDENT).
+  Live HTTP on `127.0.0.1:8000`: auditor login (password + TOTP) OK; `/auditor/ledger/verify`
+  200 "Chain valid"; `/auditor/security-events` 200; mutation attempts POST
+  `/registrar/departments`, POST `/admin/users`, POST `_method=PATCH` `/admin/users/11`, POST
+  `/registrar/sections`, GET `/admin/users` all **403**, no state change. Admin login (password +
+  TOTP) → `PATCH /admin/users/11` (`is_active=0`, reason, current password, fresh TOTP) →
+  `is_active=0`, `session_epoch` 0→1; old target session redirected to `/login` ("Your session is
+  no longer valid"); fresh target login rejected generic error. Audit ids **115–120**:
+  `LOGIN_SUCCESS` (9, 11, 10), `USER_UPDATED` (target 11), `ADMIN_USER_UPDATED` (target 11,
+  `is_active:false`, `changed_fields:["is_active"]`), `LOGIN_FAILED` (target 11); ledger chain
+  valid, 5 events unchanged. Cleanup: accounts 9–11 deactivated, passwords randomized, TOTP
+  cleared, `must_change_password=1`; audit rows kept; original users 3–8 & slip 1 untouched.
+  UAT_MATRIX #6 → completed.
+- **Slip-signing key rotation exercise (dev/test keys only; no production keys exist):** dev
+  `bakas` in-memory rotation to v2 (v1 retained): slip 1 (v1, REVOKED) verifies `revoked` before
+  and after; v1 removed → `invalid` (fail-closed); new slip issued under v2 in a rolled-back
+  transaction (`signing_key_version=v2`, `version_no=2`) verifies `valid`; rollback restored
+  slip/ledger counts and ledger head; `seq_grade_slip_id` restarted (next=2). Procedure recorded
+  in `SETUP_GUIDE.md` §11; automated coverage `KeyRotationTest`.
+- **`totp_action_hash` binding on GRADE_CHANGE_APPROVED:** procedure-only migration
+  `2027_01_01_000002_totp_action_hash_binding.php` (no table/column change; migrations 29→30);
+  `usp_RecordGradeChangeDecision` rejects caller-supplied hash mismatch (51354) and requires the
+  APPROVE ledger payload `payload.totp_action_hash` to equal the computed BAKAS-TOTP-ACTION-V1
+  hash `0x` lowercase hex (51355); `ChangeQueueController` computes it via
+  `App\Support\Grades\GradeChangeActionHash`, adds it to the payload, passes it to the procedure.
+  Tests first: `GradeChangeWorkflowTest` +2 (payload binding + mismatch rejection); historical
+  events/rows not backfilled (documented).
+- **Gate:** full suite **410 passed / 6673 assertions** exit 0 (baseline 408/6652; +2 tests /
+  +21 assertions); composer audit exit 0; npm audit 0; npm run build exit 0; Pint exit 0;
+  PHPStan 0 errors (`--memory-limit=512M` local); gitleaks exit 0; `RouteInventoryTest` 4/1575;
+  `bakas_test` restored 18 tables / 28 procedures / 27 EXECUTE grants / 1 sequence UPDATE grant
+  / 0 appender grants / 30 migrations / 0 users / 0 grade_ledger; boundary `SELECT users` 0,
+  `UPDATE ledger_head`/`DELETE users`/`EXEC usp_AppendLedgerEvent` Msg 229 exit 1.
+  Docs-truth counts updated 408/6652 → 410/6673 and 29 → 30 migrations; `DocsTruthAutocompleteTest`
+  4/51 pass. Merge-readiness reported; dev `bakas` sync needs migration `2027_01_01_000002`
+  (procedure-only) — not applied without approval.
+
 ## Reporting rule
 
 After every stage: update this file, REQUIREMENT_TRACEABILITY.md and DECISION_REGISTER.md,

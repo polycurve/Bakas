@@ -42,7 +42,7 @@ handling and tests work together (implementation prompt §6, Stage 10).
 | NFR-05 | Authentication | Staff password+TOTP; action-bound passkey for high-risk ops | Implemented server-side (TOTP + one-use step-up markers) + WebAuthn ceremony JS (`public/js/passkey-ceremony.js`); real Windows Hello enrollment + action-bound step-up executed in dev synthetic UAT 2026-12-30/31 (`DECISION_REGISTER #77`); formal SEAIT sign-off pending |
 | NFR-06 | Usability | Keyboard-operable, visible labels/errors, no color-only meaning | Static scan + C-2/P2-06: human status labels/badges, destructive confirmations, aria-current nav, skip link, aria-invalid/aria-describedby form errors; Sprint D 0b browser smoke content assertions + 23-page axe-core pass (0 violations); manual keyboard/screen-reader audit completed 2027-01-01 (Task 5, `DECISION_REGISTER #80`) |
 | NFR-07 | Accessibility | Aim WCAG 2.2 AA; no claim without measurement | Partial — automated axe-core 4.12.1 pass on 23 pages (0 violations/0 incomplete), extended Task 5 pre-pass (38 audits, 0 violations after landmark fix), static improvements, and manual NVDA/Narrator + keyboard audit with both follow-up fixes re-checked by the tester on dev `localhost:8000` 2027-01-01 (Task 5 complete); **no formal WCAG 2.2 AA certification claim** |
-| NFR-08 | Maintainability | Thin controllers, services/policies, migrations, tests | Implemented - domain services + `UserPolicy`/documented authorization equivalent; 408 tests; Pint + PHPStan level 5 passed |
+| NFR-08 | Maintainability | Thin controllers, services/policies, migrations, tests | Implemented - domain services + `UserPolicy`/documented authorization equivalent; 410 tests; Pint + PHPStan level 5 passed |
 | NFR-09 | Compatibility | Edge/Chrome; responsive from 360px | Partial — viewport meta + responsive CSS via Vite app.css; browser smoke (content assertions, screenshots) run locally; no automated browser-rendering suite in CI |
 | NFR-10 | Scalability | Synthetic targets: 10k students, 1k sections, 100k grade events, 1M audit events | **Not tested** |
 | NFR-11 | Privacy | Synthetic data; no public grade-list disclosure | Verified — synthetic data only; public verify returns validity only |
@@ -634,3 +634,44 @@ implemented (not available on this machine; not wired). Other remaining items un
   GradeChangeWorkflowTest handbook-citation assertion; fixtures updated. Counts reconciled
   405/6643 → 408/6652; 28 → 29 migrations. Gate results in `IMPLEMENTATION_STATUS.md`;
   no merge/push/dev sync.
+
+## Addendum 27 — Close-Out Evidence Batch (2027-01-01, branch docs/close-out-evidence)
+
+- Branch from `main @ fe05fbe` (checkpoint `checkpoint/pre-closeout-evidence`); synthetic data
+  only; no merge/push/dev sync; human-interaction hold respected (remaining-open A–D recorded in
+  the refreshed `FINAL_HANDOVER.md`; original Stage 10 snapshot preserved verbatim, refresh
+  dated 2027-01-01).
+- **Auditor walkthrough + account deactivation (dev `bakas`, synthetic, live HTTP):** temp
+  synthetic accounts user_id 9 (AUDITOR), 10 (ADMINISTRATOR), 11 (STUDENT target); auditor
+  login (password + TOTP) → `/auditor/ledger/verify` 200 "Chain valid" + `/auditor/security-events`
+  200; 5 mutation attempts (POST `/registrar/departments`, POST `/admin/users`, PATCH
+  `/admin/users/11`, POST `/registrar/sections`, GET `/admin/users`) all 403, no state change;
+  admin PATCH `/admin/users/11` (`is_active=0` + reason + current password + fresh TOTP) →
+  `is_active=0`, `session_epoch` 0→1; old target session → 302 `/login` "session is no longer
+  valid"; fresh login → generic credentials error; audit rows **115–120** (`LOGIN_SUCCESS`×3,
+  `USER_UPDATED`, `ADMIN_USER_UPDATED` `is_active:false`, `LOGIN_FAILED`); ledger chain valid
+  (5 events unchanged). Cleanup: accounts 9–11 deactivated (randomized passwords, TOTP cleared,
+  `must_change_password=1`); audit rows kept; users 3–8 and slip 1 untouched.
+  `UAT_MATRIX.md` item #6 → completed; `DECISION_REGISTER.md` #83.
+- **Slip-signing key rotation exercise (dev/test keys only; no production keys exist):** dev
+  `bakas` in-memory v2 rotation (v1 retained): slip 1 (v1, REVOKED) → `revoked` before/after;
+  v1 removed → `invalid` (fail-closed); new v2 slip in rolled-back tx (`signing_key_version=v2`,
+  `version_no=2`) → `valid`; rollback restored counts/head; `seq_grade_slip_id` restarted
+  (next=2). `KeyRotationTest` passes; procedure documented in `SETUP_GUIDE.md` §11.
+- **`totp_action_hash` binding on GRADE_CHANGE_APPROVED:** new procedure-only migration
+  `2027_01_01_000002_totp_action_hash_binding.php` (no table/column change; migrations 29→30);
+  `usp_RecordGradeChangeDecision` rejects caller `@totp_action_hash` mismatch (THROW 51354) and
+  requires the APPROVE payload `payload.totp_action_hash` to equal the computed hash `0x`
+  lowercase hex (THROW 51355); `ChangeQueueController` computes via
+  `App\Support\Grades\GradeChangeActionHash`, binds it in payload, passes it to the procedure.
+  Tests first: `GradeChangeWorkflowTest` +2 (payload binding; mismatch rejection). Historical
+  `GRADE_CHANGE_APPROVED` events leave no `totp_action_hash` field (no backfill; documented).
+- **Gate:** full suite **410 passed / 6673 assertions** exit 0 (baseline 408/6652; +2 tests /
+  +21 assertions); composer audit exit 0; npm audit 0; npm run build exit 0; Pint exit 0;
+  PHPStan 0 errors (`--memory-limit=512M` local); gitleaks exit 0; `RouteInventoryTest`
+  4/1575; `bakas_test` restored 18 tables / 28 procedures / 27 EXECUTE grants / 1 sequence
+  UPDATE grant / 0 appender grants / **30 migrations** / 0 users / 0 grade_ledger; boundary
+  `SELECT users` 0 / `UPDATE ledger_head` + `DELETE users` + `EXEC usp_AppendLedgerEvent`
+  Msg 229 exit 1. Docs-truth counts updated 408/6652 → 410/6673 and 29 → 30 migrations
+  (`DocsTruthAutocompleteTest` 4/51 pass). Merge-readiness reported separately; dev `bakas`
+  sync needs migration `2027_01_01_000002` (procedure-only) — not applied without approval.

@@ -5,6 +5,7 @@ namespace Tests\Feature\Changes;
 use App\Models\User;
 use App\Support\Auth\PasskeyStepUp;
 use App\Support\Ledger\LedgerVerifier;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -258,6 +259,83 @@ class GradeChangeWorkflowTest extends TestCase
 
         $report = app(LedgerVerifier::class)->report();
         $this->assertSame([], $report['reconciliation']['mismatches']);
+    }
+
+    public function test_grade_change_approved_ledger_payload_binds_totp_action_hash(): void
+    {
+        $ctx = $this->buildSection('PRE');
+
+        $this->createRequest($ctx['instructor'], $ctx['entryId'])->assertRedirect(route('instructor.sections.gradebook', $ctx['sectionId']));
+        $requestId = (int) DB::table('grade_change_requests')->where('grade_entry_id', $ctx['entryId'])->value('change_request_id');
+
+        $this->decide($ctx['ph'], 'program-head-decision', $requestId, 'RECOMMEND')->assertRedirect(route('changes.show', $requestId));
+        $this->decide($ctx['dean'], 'college-dean-decision', $requestId, 'APPROVE')->assertRedirect(route('changes.show', $requestId));
+
+        $deanApproval = DB::table('grade_change_approvals')
+            ->where('change_request_id', $requestId)
+            ->where('required_role_code', 'COLLEGE_DEAN')
+            ->first();
+        $this->assertNotNull($deanApproval);
+        $this->assertNotNull($deanApproval->totp_action_hash);
+
+        $ledgerRow = DB::table('grade_ledger')->where('event_type', 'GRADE_CHANGE_APPROVED')->orderBy('sequence_no')->first();
+        $this->assertNotNull($ledgerRow);
+        $envelope = json_decode((string) $ledgerRow->canonical_event_bytes, true);
+        $this->assertIsArray($envelope);
+        $this->assertArrayHasKey('totp_action_hash', $envelope['payload']);
+        $this->assertSame(
+            '0x'.bin2hex((string) $deanApproval->totp_action_hash),
+            $envelope['payload']['totp_action_hash']
+        );
+    }
+
+    public function test_decision_procedure_rejects_mismatched_totp_action_hash(): void
+    {
+        $ctx = $this->buildSection('PRE');
+
+        $this->createRequest($ctx['instructor'], $ctx['entryId'])->assertRedirect(route('instructor.sections.gradebook', $ctx['sectionId']));
+        $requestId = (int) DB::table('grade_change_requests')->where('grade_entry_id', $ctx['entryId'])->value('change_request_id');
+
+        $this->decide($ctx['ph'], 'program-head-decision', $requestId, 'RECOMMEND')->assertRedirect(route('changes.show', $requestId));
+
+        $thrown = null;
+
+        try {
+            DB::transaction(function () use ($ctx, $requestId): void {
+                DB::select(
+                    'DECLARE @aid BIGINT;
+                     DECLARE @mismatched_hash BINARY(32) = CONVERT(BINARY(32), ?, 1);
+                     EXEC dbo.usp_RecordGradeChangeDecision
+                        @actor_user_id = ?, @change_request_id = ?, @decision = ?, @decision_reason = ?, @totp_verified_at_utc = ?,
+                        @totp_action_hash = @mismatched_hash,
+                        @event_id = ?, @recorded_at_utc = ?, @canonical_event_bytes_hex = ?, @entry_hash_hex = ?,
+                        @key_version = ?, @expected_previous_sequence = ?, @approval_id = @aid OUTPUT;
+                     SELECT @aid AS approval_id;',
+                    [
+                        '0x'.str_repeat('aa', 32),
+                        $ctx['dean']->user_id,
+                        $requestId,
+                        'APPROVE',
+                        'Mismatched action hash test.',
+                        now('UTC')->format('Y-m-d H:i:s.u'),
+                        (string) Str::uuid(),
+                        now('UTC')->format('Y-m-d H:i:s.u'),
+                        '0x7B7D',
+                        '0x'.str_repeat('bb', 32),
+                        'v1',
+                        0,
+                    ]
+                );
+            });
+        } catch (QueryException $e) {
+            $thrown = $e;
+        }
+
+        $this->assertNotNull($thrown, 'A mismatched TOTP action hash must be rejected by the procedure.');
+        $this->assertStringContainsString('TOTP action hash', $thrown->getMessage());
+        $this->assertSame('RECOMMENDED', DB::table('grade_change_requests')->where('change_request_id', $requestId)->value('request_status'));
+        $this->assertSame(1, DB::table('grade_change_approvals')->where('change_request_id', $requestId)->count());
+        $this->assertSame(0, DB::table('grade_ledger')->count());
     }
 
     public function test_post_deadline_route_goes_to_vpaa_only_and_remains_processable_after_cutoff(): void

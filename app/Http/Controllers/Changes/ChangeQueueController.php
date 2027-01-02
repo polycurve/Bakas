@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Changes;
 use App\Http\Controllers\Controller;
 use App\Support\Auth\TotpService;
 use App\Support\Evidence\EvidenceScanState;
+use App\Support\Grades\GradeChangeActionHash;
 use App\Support\Ledger\CanonicalJson;
 use App\Support\Ledger\LedgerCrypto;
 use App\Support\Ui\StudentReference;
@@ -301,10 +302,16 @@ class ChangeQueueController extends Controller
                 ->where('r.change_request_id', $changeRequest)
                 ->first([
                     'r.grade_entry_id',
+                    'r.route_type',
+                    'r.request_status',
                     'r.proposed_mark_type',
                     'r.proposed_percentage_raw',
                     'r.proposed_percentage_normalized',
                     'r.proposed_grade',
+                    'ge.mark_type as old_mark_type',
+                    'ge.percentage_raw as old_percentage_raw',
+                    'ge.percentage_normalized as old_percentage_normalized',
+                    'ge.seait_grade as old_grade',
                     'ge.entry_state',
                     'e.enrollment_id',
                 ]);
@@ -317,6 +324,7 @@ class ChangeQueueController extends Controller
                 DB::statement('EXEC dbo.usp_ConsumeTotpStep @user_id = ?, @totp_step = ?', [$user->user_id, $step]);
 
                 $ledgerEvent = null;
+                $totpActionHashHex = null;
 
                 if ($approvalRow !== null) {
                     // Lock ledger_head BEFORE building the signed envelope, so
@@ -331,6 +339,39 @@ class ChangeQueueController extends Controller
                     $keyVersion = $this->crypto->activeKeyVersion();
                     $now = Carbon::now('UTC');
 
+                    // Mirror the decision procedure's BAKAS-TOTP-ACTION-V1
+                    // formula so the ledger payload binds the same action hash
+                    // the procedure stores on the approval row (and rejects a
+                    // mismatch authoritatively).
+                    $expectedRole = match (true) {
+                        (string) $approvalRow->route_type === 'PRE_DEADLINE' && (string) $approvalRow->request_status === 'RECOMMENDED' => 'COLLEGE_DEAN',
+                        (string) $approvalRow->route_type === 'POST_DEADLINE' && (string) $approvalRow->request_status === 'PENDING' => 'VPAA',
+                        default => (string) $user->role_code,
+                    };
+                    $expectedStep = match ($expectedRole) {
+                        'COLLEGE_DEAN' => 2,
+                        default => 1,
+                    };
+
+                    $totpActionHash = GradeChangeActionHash::compute(
+                        (int) $user->user_id,
+                        $changeRequest,
+                        (int) $approvalRow->grade_entry_id,
+                        $expectedRole,
+                        $expectedStep,
+                        'APPROVE',
+                        (string) $approvalRow->old_mark_type,
+                        $approvalRow->old_percentage_raw !== null ? (string) $approvalRow->old_percentage_raw : null,
+                        $approvalRow->old_percentage_normalized !== null ? (string) $approvalRow->old_percentage_normalized : null,
+                        $approvalRow->old_grade !== null ? (string) $approvalRow->old_grade : null,
+                        (string) $approvalRow->proposed_mark_type,
+                        $approvalRow->proposed_percentage_raw !== null ? (string) $approvalRow->proposed_percentage_raw : null,
+                        $approvalRow->proposed_percentage_normalized !== null ? (string) $approvalRow->proposed_percentage_normalized : null,
+                        $approvalRow->proposed_grade !== null ? (string) $approvalRow->proposed_grade : null,
+                        $verifiedAtDb
+                    );
+                    $totpActionHashHex = '0x'.bin2hex($totpActionHash);
+
                     $payload = [
                         'change_request_id' => $changeRequest,
                         'grade_entry_id' => (int) $approvalRow->grade_entry_id,
@@ -342,6 +383,7 @@ class ChangeQueueController extends Controller
                         'percentage_normalized' => $approvalRow->proposed_percentage_normalized !== null ? (string) $approvalRow->proposed_percentage_normalized : null,
                         'seait_grade' => $approvalRow->proposed_grade !== null ? (string) $approvalRow->proposed_grade : null,
                         'entry_state' => (string) $approvalRow->entry_state,
+                        'totp_action_hash' => $totpActionHashHex,
                     ];
 
                     $envelope = [
@@ -371,12 +413,14 @@ class ChangeQueueController extends Controller
 
                 DB::select(
                     'DECLARE @id BIGINT;
+                     DECLARE @action_hash BINARY(32) = CONVERT(BINARY(32), ?, 1);
                      EXEC dbo.usp_RecordGradeChangeDecision
                         @actor_user_id = ?, @change_request_id = ?, @decision = ?, @decision_reason = ?, @totp_verified_at_utc = ?,
-                        @totp_action_hash = NULL, @event_id = ?, @recorded_at_utc = ?, @canonical_event_bytes_hex = ?,
+                        @totp_action_hash = @action_hash, @event_id = ?, @recorded_at_utc = ?, @canonical_event_bytes_hex = ?,
                         @entry_hash_hex = ?, @key_version = ?, @expected_previous_sequence = ?, @approval_id = @id OUTPUT;
                      SELECT @id AS approval_id;',
                     [
+                        $totpActionHashHex,
                         $user->user_id,
                         $changeRequest,
                         $validated['decision'],
