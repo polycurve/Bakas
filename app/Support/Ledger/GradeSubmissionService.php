@@ -97,6 +97,10 @@ class GradeSubmissionService
                         $scores = is_array($decoded) ? $decoded : null;
                     }
 
+                    $percentageRaw = self::normalizeSqlDecimal($entry->percentage_raw);
+                    $percentageNormalized = self::normalizeSqlDecimal($entry->percentage_normalized);
+                    $seaitGrade = self::normalizeSqlDecimal($entry->seait_grade);
+
                     $payload = [
                         'grade_entry_id' => (int) $entry->grade_entry_id,
                         'enrollment_id' => (int) $entry->enrollment_id,
@@ -105,9 +109,9 @@ class GradeSubmissionService
                         'attestation' => $attestation,
                         'mark_type' => (string) $entry->mark_type,
                         'component_scores' => $scores,
-                        'percentage_raw' => $entry->percentage_raw !== null ? (string) $entry->percentage_raw : null,
-                        'percentage_normalized' => $entry->percentage_normalized !== null ? (string) $entry->percentage_normalized : null,
-                        'seait_grade' => $entry->seait_grade !== null ? (string) $entry->seait_grade : null,
+                        'percentage_raw' => $percentageRaw,
+                        'percentage_normalized' => $percentageNormalized,
+                        'seait_grade' => $seaitGrade,
                     ];
 
                     $eventId = (string) Str::uuid();
@@ -132,9 +136,9 @@ class GradeSubmissionService
                     $items[] = [
                         'grade_entry_id' => (int) $entry->grade_entry_id,
                         'component_scores_json' => $scores !== null ? CanonicalJson::encode($scores) : null,
-                        'percentage_raw' => $entry->percentage_raw !== null ? (string) $entry->percentage_raw : null,
-                        'percentage_normalized' => $entry->percentage_normalized !== null ? (string) $entry->percentage_normalized : null,
-                        'seait_grade' => $entry->seait_grade !== null ? (string) $entry->seait_grade : null,
+                        'percentage_raw' => $percentageRaw,
+                        'percentage_normalized' => $percentageNormalized,
+                        'seait_grade' => $seaitGrade,
                         'mark_type' => (string) $entry->mark_type,
                         'row_version_hex' => '0x'.bin2hex((string) $entry->row_version),
                         'event_id' => $eventId,
@@ -236,5 +240,25 @@ class GradeSubmissionService
         }
 
         return '['.implode(',', $objects).']';
+    }
+
+    /**
+     * Normalize SQL Server sqlsrv driver decimals like ".00000000" to "0.00000000".
+     */
+    private static function normalizeSqlDecimal(mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $text = (string) $value;
+        if (str_starts_with($text, '.')) {
+            return '0'.$text;
+        }
+        if (str_starts_with($text, '-.')) {
+            return '-0'.substr($text, 1);
+        }
+
+        return $text;
     }
 }

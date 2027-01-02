@@ -250,9 +250,9 @@ class LedgerVerifier
 
                     $current = [
                         'mark_type' => (string) $entry->mark_type,
-                        'percentage_raw' => $entry->percentage_raw !== null ? (string) $entry->percentage_raw : null,
-                        'percentage_normalized' => $entry->percentage_normalized !== null ? (string) $entry->percentage_normalized : null,
-                        'seait_grade' => $entry->seait_grade !== null ? (string) $entry->seait_grade : null,
+                        'percentage_raw' => self::normalizeSqlDecimal($entry->percentage_raw),
+                        'percentage_normalized' => self::normalizeSqlDecimal($entry->percentage_normalized),
+                        'seait_grade' => self::normalizeSqlDecimal($entry->seait_grade),
                     ];
 
                     $ledgered = [
@@ -486,5 +486,25 @@ class LedgerVerifier
             'reconciliation' => $reconciliation,
             'slip_reconciliation' => $slipReconciliation,
         ];
+    }
+
+    /**
+     * Normalize SQL Server sqlsrv driver decimals like ".00000000" to "0.00000000".
+     */
+    private static function normalizeSqlDecimal(mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $text = (string) $value;
+        if (str_starts_with($text, '.')) {
+            return '0'.$text;
+        }
+        if (str_starts_with($text, '-.')) {
+            return '-0'.substr($text, 1);
+        }
+
+        return $text;
     }
 }

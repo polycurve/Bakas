@@ -25,7 +25,11 @@
                 <span class="formula-summary-title"><x-icon name="list-checks" :size="16" />{{ $activeFormula->formula_name }} <span class="formula-version">v{{ $activeFormula->version_no }}</span></span>
                 <span class="formula-chips">
                     @foreach ($activeFormula->components as $component)
-                        <span class="formula-chip">{{ $component['label'] }} {{ \App\Support\Ui\NumberFormat::weight($component['weight_percent']) }} <span class="formula-chip-max">max {{ \App\Support\Ui\NumberFormat::decimal($component['maximum_score'], 2) }}</span></span>
+                        @if ($activeFormula->is_v2 ?? false)
+                            <span class="formula-chip">{{ $component['label'] }} {{ \App\Support\Ui\NumberFormat::weight($component['weight_percent']) }} <span class="formula-chip-max">{{ count($component['items'] ?? []) }} item(s)</span></span>
+                        @else
+                            <span class="formula-chip">{{ $component['label'] }} {{ \App\Support\Ui\NumberFormat::weight($component['weight_percent']) }} <span class="formula-chip-max">max {{ \App\Support\Ui\NumberFormat::decimal($component['maximum_score'], 2) }}</span></span>
+                        @endif
                     @endforeach
                 </span>
             </div>
@@ -38,6 +42,14 @@
             <div>
                 <p class="empty-title">No active formula version. Create a formula before encoding grades.</p>
                 <p class="note">Open <a href="{{ route('instructor.sections.formulas.index', $section->section_id) }}">Formula versions</a> to create one.</p>
+            </div>
+        </div>
+    @elseif ($activeFormula->is_v2 ?? false)
+        <div class="empty-state" data-v2-formula-pending>
+            <span class="empty-icon" aria-hidden="true"><x-icon name="list-checks" :size="24" /></span>
+            <div>
+                <p class="empty-title">Multi-item formula (v2) is active for this section.</p>
+                <p class="note">Engine and T-SQL recomputation (Batch C-1) are enabled. The interactive multi-item spreadsheet grid arrives in Batch C-2.</p>
             </div>
         </div>
     @else

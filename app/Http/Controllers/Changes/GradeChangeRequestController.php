@@ -53,6 +53,7 @@ class GradeChangeRequestController extends Controller
             'evidence_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'mark_type' => ['required', Rule::in(['NUMERIC', 'INC', 'DR'])],
             'scores' => ['array'],
+            'items' => ['array'],
         ]);
 
         // Private evidence upload: allowlisted types, 5 MB limit, randomized
@@ -158,34 +159,55 @@ class GradeChangeRequestController extends Controller
 
             $definition = json_decode((string) $formulaRow->definition_json, true);
             $definition = is_array($definition) ? $definition : [];
-            $inputScores = $request->input('scores', []);
 
-            if (! is_array($inputScores)) {
-                throw ValidationException::withMessages(['scores' => 'Proposed component scores are required.']);
-            }
+            if ($this->engine->isV2($definition)) {
+                $inputItems = $request->input('items', []);
 
-            $scores = [];
-
-            foreach (($definition['components'] ?? []) as $component) {
-                $code = (string) ($component['code'] ?? '');
-                $value = $inputScores[$code] ?? null;
-
-                if ($value === null || $value === '') {
-                    throw ValidationException::withMessages(['scores' => "A proposed score for {$component['label']} is required."]);
+                if (! is_array($inputItems)) {
+                    throw ValidationException::withMessages(['scores' => 'Proposed item scores are required.']);
                 }
 
-                $scores[$code] = (string) $value;
-            }
+                try {
+                    $normalizedPayload = $this->engine->normalizeItemsPayload($definition, $inputItems);
+                    $raw = $this->engine->rawPercentageV2($definition, $normalizedPayload);
+                } catch (InvalidArgumentException $e) {
+                    throw ValidationException::withMessages(['scores' => $e->getMessage()]);
+                }
 
-            try {
-                $raw = $this->engine->rawPercentage($definition, $scores);
-            } catch (InvalidArgumentException $e) {
-                throw ValidationException::withMessages(['scores' => $e->getMessage()]);
-            }
+                $converted = $this->converter->convert($raw);
+                $normalized = $converted['percentage_normalized'];
+                $grade = $converted['seait_grade'];
+                $scores = $normalizedPayload;
+            } else {
+                $inputScores = $request->input('scores', []);
 
-            $converted = $this->converter->convert($raw);
-            $normalized = $converted['percentage_normalized'];
-            $grade = $converted['seait_grade'];
+                if (! is_array($inputScores)) {
+                    throw ValidationException::withMessages(['scores' => 'Proposed component scores are required.']);
+                }
+
+                $scores = [];
+
+                foreach (($definition['components'] ?? []) as $component) {
+                    $code = (string) ($component['code'] ?? '');
+                    $value = $inputScores[$code] ?? null;
+
+                    if ($value === null || $value === '') {
+                        throw ValidationException::withMessages(['scores' => "A proposed score for {$component['label']} is required."]);
+                    }
+
+                    $scores[$code] = (string) $value;
+                }
+
+                try {
+                    $raw = $this->engine->rawPercentage($definition, $scores);
+                } catch (InvalidArgumentException $e) {
+                    throw ValidationException::withMessages(['scores' => $e->getMessage()]);
+                }
+
+                $converted = $this->converter->convert($raw);
+                $normalized = $converted['percentage_normalized'];
+                $grade = $converted['seait_grade'];
+            }
         }
 
         // Capture the proposed component snapshot with the request so the

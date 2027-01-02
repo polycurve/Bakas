@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Support\Auth\TotpService;
 use App\Support\Grades\FormulaEngine;
 use App\Support\Grades\GradeConverter;
+use App\Support\Ledger\CanonicalJson;
 use App\Support\Ledger\GradeSubmissionService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -96,12 +97,15 @@ class GradebookController extends Controller
 
         if ($formulaRow !== null) {
             $definition = json_decode((string) $formulaRow->definition_json, true);
+            $definition = is_array($definition) ? $definition : [];
 
             $activeFormula = (object) [
                 'formula_version_id' => $formulaRow->formula_version_id,
                 'version_no' => $formulaRow->version_no,
                 'formula_name' => $formulaRow->formula_name,
-                'components' => is_array($definition) ? ($definition['components'] ?? []) : [],
+                'formula_type' => (string) ($definition['formula_type'] ?? FormulaEngine::FORMULA_TYPE),
+                'is_v2' => $this->engine->isV2($definition),
+                'components' => $definition['components'] ?? [],
             ];
         }
 
@@ -209,7 +213,9 @@ class GradebookController extends Controller
 
         $data = $this->decodeAndValidateDefinition($validated['definition_json']);
         $versionNo = ((int) DB::table('grade_formula_versions')->where('section_id', $section)->max('version_no')) + 1;
-        $definition = $this->engine->buildDefinition($versionNo, $data['components']);
+        $definition = $this->engine->isV2($data)
+            ? $this->engine->buildV2Definition($versionNo, $data['components'])
+            : $this->engine->buildDefinition($versionNo, $data['components']);
 
         $this->saveFormula($request->user()->user_id, null, $section, $versionNo, $validated['formula_name'], $definition);
 
@@ -242,7 +248,9 @@ class GradebookController extends Controller
         ]);
 
         $data = $this->decodeAndValidateDefinition($validated['definition_json']);
-        $definition = $this->engine->buildDefinition((int) $row->version_no, $data['components']);
+        $definition = $this->engine->isV2($data)
+            ? $this->engine->buildV2Definition((int) $row->version_no, $data['components'])
+            : $this->engine->buildDefinition((int) $row->version_no, $data['components']);
 
         $this->saveFormula($request->user()->user_id, $version, $section, (int) $row->version_no, $validated['formula_name'], $definition);
 
@@ -378,38 +386,68 @@ class GradebookController extends Controller
         $definition = is_array($definition) ? $definition : [];
 
         if ($markType === 'NUMERIC') {
-            $inputScores = $request->input('scores', []);
-            $scores = [];
+            if ($this->engine->isV2($definition)) {
+                $inputItems = $request->input('items', []);
 
-            if (! is_array($inputScores)) {
-                throw ValidationException::withMessages(['scores' => 'Component scores are required.']);
-            }
-
-            foreach (($definition['components'] ?? []) as $component) {
-                $code = (string) ($component['code'] ?? '');
-                $raw = $inputScores[$code] ?? null;
-
-                if ($raw === null || $raw === '') {
-                    throw ValidationException::withMessages([
-                        'scores' => "A score for {$component['label']} is required.",
-                    ]);
+                if (! is_array($inputItems)) {
+                    throw ValidationException::withMessages(['scores' => 'Item scores must be structured by category and item code.']);
                 }
 
-                $scores[$code] = (string) $raw;
+                try {
+                    $normalizedPayload = $this->engine->normalizeItemsPayload($definition, $inputItems);
+                    $evaluation = $this->engine->evaluateV2($definition, $normalizedPayload);
+                } catch (InvalidArgumentException $e) {
+                    throw ValidationException::withMessages(['scores' => $e->getMessage()]);
+                }
+
+                $componentScoresJson = CanonicalJson::encode($normalizedPayload);
+
+                if ($evaluation['complete'] && $evaluation['percentage_raw'] !== null) {
+                    $converted = $this->converter->convert($evaluation['percentage_raw']);
+                    $percentageRawParam = $evaluation['percentage_raw'];
+                    $normalized = $converted['percentage_normalized'];
+                    $grade = $converted['seait_grade'];
+                } else {
+                    // Partial v2 draft: computed percentage/grade stay NULL until all
+                    // non-excused items are scored and no category is all-excused.
+                    $percentageRawParam = null;
+                    $normalized = null;
+                    $grade = null;
+                }
+            } else {
+                $inputScores = $request->input('scores', []);
+                $scores = [];
+
+                if (! is_array($inputScores)) {
+                    throw ValidationException::withMessages(['scores' => 'Component scores are required.']);
+                }
+
+                foreach (($definition['components'] ?? []) as $component) {
+                    $code = (string) ($component['code'] ?? '');
+                    $raw = $inputScores[$code] ?? null;
+
+                    if ($raw === null || $raw === '') {
+                        throw ValidationException::withMessages([
+                            'scores' => "A score for {$component['label']} is required.",
+                        ]);
+                    }
+
+                    $scores[$code] = (string) $raw;
+                }
+
+                try {
+                    $percentageRaw = $this->engine->rawPercentage($definition, $scores);
+                } catch (InvalidArgumentException $e) {
+                    throw ValidationException::withMessages(['scores' => $e->getMessage()]);
+                }
+
+                $converted = $this->converter->convert($percentageRaw);
+
+                $componentScoresJson = (string) json_encode($scores);
+                $percentageRawParam = $percentageRaw;
+                $normalized = $converted['percentage_normalized'];
+                $grade = $converted['seait_grade'];
             }
-
-            try {
-                $percentageRaw = $this->engine->rawPercentage($definition, $scores);
-            } catch (InvalidArgumentException $e) {
-                throw ValidationException::withMessages(['scores' => $e->getMessage()]);
-            }
-
-            $converted = $this->converter->convert($percentageRaw);
-
-            $componentScoresJson = (string) json_encode($scores);
-            $percentageRawParam = $percentageRaw;
-            $normalized = $converted['percentage_normalized'];
-            $grade = $converted['seait_grade'];
         } else {
             // INC/DR are academic mark types: no numeric percentage or grade is fabricated.
             $componentScoresJson = null;
