@@ -82,7 +82,7 @@ $env:DB_DATABASE = 'bakas'
 php artisan migrate --env=migration --force
 ```
 
-This runs 30 migrations: 16 base tables + `passkeys` table (18 physical tables total), 28
+This runs 31 migrations: 16 base tables + `passkeys` table (18 physical tables total), 28
 stored procedures, `session_epoch` / `proposed_component_scores_json` columns and the
 `seq_grade_slip_id` sequence. Verified on a disposable empty database (`DISPOSABLE_DB_DRILL.md`).
 
@@ -164,7 +164,7 @@ password change.
 
 ```powershell
 npm run build                       # Vite assets are required for the full suite (asset tests)
-php artisan test --compact          # 430 tests / 6895 assertions on bakas_test
+php artisan test --compact          # 448 tests / 7067 assertions on bakas_test
 vendor\bin\pint --dirty --format agent
 composer audit
 npm audit
