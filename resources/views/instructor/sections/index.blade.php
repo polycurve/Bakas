@@ -6,7 +6,7 @@
     <div class="page-head">
         <div>
             <h1>My sections</h1>
-            <p class="page-subtitle">Sections assigned to you, with submission deadlines and grading entry points.</p>
+            <p class="page-subtitle">Sections assigned to you, with submission deadlines and grading entry points. Section status is managed by the Registrar; grade sheet state reflects whether entries are in draft or submitted and locked.</p>
         </div>
     </div>
 
@@ -21,14 +21,15 @@
     @else
         @include('partials.timezone-note')
         <div class="table-wrap">
-        <table>
+        <table class="sections-table">
             <thead>
                 <tr>
                     <th scope="col">Term</th>
                     <th scope="col">Subject</th>
                     <th scope="col">Section</th>
                     <th scope="col">Status</th>
-                    <th scope="col" class="col-date">Submission deadline</th>
+                    <th scope="col">Grade sheet</th>
+                    <th scope="col" class="col-date">Deadline</th>
                     <th scope="col" class="col-date">Cutoff</th>
                     <th scope="col" class="actions-col">Actions</th>
                 </tr>
@@ -39,7 +40,8 @@
                         <td class="col-nowrap">{{ $section->term_code }}</td>
                         <td class="col-title" title="{{ $section->subject_code }} — {{ $section->subject_title }}">{{ $section->subject_code }} — {{ $section->subject_title }}</td>
                         <td class="col-nowrap">{{ $section->section_code }}</td>
-                        <td>{{ $section->section_status }}</td>
+                        <td><x-status-badge kind="section_status" :value="$section->section_status" /></td>
+                        <td><x-status-badge kind="grade_sheet_state" :value="$section->grade_sheet_state" /></td>
                         <td class="col-date"><x-human-date :value="$section->grade_submission_deadline_utc" :relative="true" /></td>
                         <td class="col-date"><x-human-date :value="$section->late_change_cutoff_utc" :relative="true" /></td>
                         <td class="actions-cell">

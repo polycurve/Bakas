@@ -49,7 +49,7 @@
         @csrf
 
         <label for="code">Authentication code</label>
-        <input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required
+        <input id="code" name="code" type="text" inputmode="numeric" pattern="\s*([0-9]\s*){6}" maxlength="16" required
                autocomplete="one-time-code" autofocus placeholder="6-digit code" @if ($errors->has('code')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
         <button type="submit" data-loading-label="Confirming code…">Confirm and continue</button>

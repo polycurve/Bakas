@@ -458,27 +458,42 @@
                 if (variety >= 3) { score += 1; }
                 if (variety >= 4) { score += 1; }
 
+                var missing = [];
+                if (!tips.uppercase) { missing.push('an uppercase letter'); }
+                if (!tips.lowercase) { missing.push('a lowercase letter'); }
+                if (!tips.number) { missing.push('a number'); }
+                if (!tips.symbol) { missing.push('a symbol'); }
+
                 var label = 'Weak';
                 var tone = 'weak';
-                if (lengthOk) {
+                var width = 0;
+                var detail = 'At least 15 characters required.';
+
+                if (value !== '' && !lengthOk) {
+                    var remaining = 15 - value.length;
+                    width = Math.min(25, Math.round((value.length / 15) * 25));
+                    detail = remaining + ' more character' + (remaining === 1 ? '' : 's') + ' required (minimum 15).';
+                } else if (lengthOk) {
                     if (score <= 2) {
                         label = 'Fair';
                         tone = 'fair';
+                        width = score === 1 ? 35 : 55;
+                        detail = missing.length > 0
+                            ? 'Meets the 15-character minimum; add ' + missing.join(', ') + ' to strengthen it.'
+                            : 'Meets the 15-character minimum; reach 20+ characters for Strong.';
                     } else {
                         label = 'Strong';
                         tone = 'strong';
+                        width = score === 3 ? 80 : 100;
+                        detail = score === 4
+                            ? '20+ characters with all 4 character types.'
+                            : 'Meets the 15-character minimum with ' + variety + ' of 4 character types; reach 20+ characters and all 4 types for 100%.';
                     }
                 }
-                if (value === '') {
-                    label = 'Weak';
-                }
                 if (text) {
-                    text.textContent = lengthOk
-                        ? label + ' — at least 15 characters met.'
-                        : label + ' — At least 15 characters required.';
+                    text.textContent = label + ' — ' + detail;
                 }
                 if (bar) {
-                    var width = Math.min(100, Math.round((score / 4) * 100));
                     bar.style.width = width + '%';
                 }
                 meter.setAttribute('data-strength', tone);
@@ -1211,8 +1226,46 @@
         });
     }
 
+    function initCopyButtons() {
+        var buttons = document.querySelectorAll('[data-copy-text]');
+        buttons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                var targetId = button.getAttribute('data-copy-target');
+                var targetEl = targetId ? document.getElementById(targetId) : null;
+                var value = targetEl
+                    ? (targetEl.textContent || '').trim()
+                    : (button.getAttribute('data-copy-value') || '');
+                var host = button.parentElement;
+                var feedback = host ? host.querySelector('[data-copy-feedback]') : null;
+
+                function announce(message) {
+                    if (!feedback) {
+                        return;
+                    }
+                    feedback.textContent = message;
+                    feedback.hidden = message === '';
+                }
+
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(value).then(function () {
+                        announce('Copied.');
+                    }, function () {
+                        announce('Copy failed — select and copy manually.');
+                    });
+                } else {
+                    announce('Copy failed — select and copy manually.');
+                }
+            });
+        });
+    }
+
     function initRecoveryCodes() {
         var containers = document.querySelectorAll('[data-recovery-codes]');
+        var ackForm = document.querySelector('[data-recovery-ack-form]');
+        var ackWarning = ackForm ? ackForm.querySelector('[data-recovery-ack-warning]') : null;
+        var ackCancel = ackForm ? ackForm.querySelector('[data-recovery-ack-cancel]') : null;
+        var ackOverride = ackForm ? ackForm.querySelector('[data-recovery-ack-override]') : null;
+
         containers.forEach(function (container) {
             var list = container.querySelector('[data-recovery-codes-list]');
             var copy = container.querySelector('[data-copy-codes]');
@@ -1237,12 +1290,20 @@
                 status.hidden = message === '';
             }
 
+            function markSaved() {
+                container.dataset.codesSaved = 'true';
+                if (ackWarning) {
+                    ackWarning.hidden = true;
+                }
+            }
+
             if (copy) {
                 copy.addEventListener('click', function () {
                     var values = codes();
                     var text = values.join('\n');
                     if (navigator.clipboard && navigator.clipboard.writeText) {
                         navigator.clipboard.writeText(text).then(function () {
+                            markSaved();
                             announce('Copied ' + values.length + ' codes.');
                         }, function () {
                             announce('Copy failed — select and copy the codes manually.');
@@ -1267,16 +1328,49 @@
                     window.setTimeout(function () {
                         URL.revokeObjectURL(url);
                     }, 1000);
+                    markSaved();
                     announce('Downloaded ' + filename + '.');
                 });
             }
 
             if (print) {
                 print.addEventListener('click', function () {
+                    markSaved();
                     window.print();
                 });
             }
         });
+
+        if (ackForm && ackWarning && containers.length > 0) {
+            var primaryContainer = containers[0];
+
+            ackForm.addEventListener('submit', function (event) {
+                if (primaryContainer.dataset.codesSaved === 'true' || ackForm.dataset.recoveryAckConfirmed === 'true') {
+                    return;
+                }
+                event.preventDefault();
+                ackWarning.hidden = false;
+                if (ackCancel && ackCancel.focus) {
+                    ackCancel.focus();
+                }
+            }, true);
+
+            if (ackCancel) {
+                ackCancel.addEventListener('click', function () {
+                    ackWarning.hidden = true;
+                    var copyButton = primaryContainer.querySelector('[data-copy-codes]');
+                    if (copyButton && copyButton.focus) {
+                        copyButton.focus();
+                    }
+                });
+            }
+
+            if (ackOverride) {
+                ackOverride.addEventListener('click', function () {
+                    ackForm.dataset.recoveryAckConfirmed = 'true';
+                });
+            }
+        }
     }
 
     function initNotificationPopover() {
@@ -1663,6 +1757,7 @@
         initSearchableSelects();
         initScrollableRegions();
         initModals();
+        initCopyButtons();
         initRecoveryCodes();
     }
 

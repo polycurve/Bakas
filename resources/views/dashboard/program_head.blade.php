@@ -6,4 +6,5 @@
     'requests' => $data['requests'],
     'queueRoute' => 'changes.queues.program-head',
     'queueLinkLabel' => 'Open the Program Head recommendation queue',
+    'privacyNote' => 'Student names and numbers are masked in Program Head views for privacy.',
 ])

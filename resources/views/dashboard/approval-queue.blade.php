@@ -1,6 +1,10 @@
 <section class="panel" aria-labelledby="approval-queue-heading">
     <h2 id="approval-queue-heading">{{ $heading }}</h2>
 
+    @if (! empty($privacyNote))
+        <p class="note queue-context" data-privacy-mask-note><x-icon name="shield-check" :size="16" />{{ $privacyNote }}</p>
+    @endif
+
     <ul class="stat-grid">
         <li class="stat-card">
             <span class="stat-icon" aria-hidden="true"><x-icon name="list-checks" :size="20" /></span>

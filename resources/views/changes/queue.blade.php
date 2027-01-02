@@ -9,6 +9,10 @@
         <p class="note">Timely requests accepted within the two-week intake window remain processable after the cutoff; no separate decision deadline is invented.</p>
     @endif
 
+    @if (auth()->user()->role_code === 'PROGRAM_HEAD')
+        <p class="note queue-context" data-privacy-mask-note><x-icon name="shield-check" :size="16" />Student names and numbers are masked in Program Head views for privacy.</p>
+    @endif
+
     @if ($requests->isEmpty())
         <div class="empty-state">
             <span class="empty-icon" aria-hidden="true"><x-icon name="inbox" :size="24" /></span>

@@ -266,6 +266,10 @@ class ChangeQueueController extends Controller
 
     private function decide(Request $request, int $changeRequest): RedirectResponse
     {
+        $request->merge([
+            'totp_code' => TotpService::normalizeCode(is_string($request->input('totp_code')) ? $request->input('totp_code') : ''),
+        ]);
+
         $validated = $request->validate([
             'decision' => ['required', Rule::in(['RECOMMEND', 'APPROVE', 'REJECT'])],
             'decision_reason' => ['required', 'string', 'max:2000'],

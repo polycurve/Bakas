@@ -126,7 +126,7 @@
                 <textarea id="attestation" name="attestation" rows="3" required maxlength="500" @if ($errors->has('attestation')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('attestation') }}</textarea>
 
                 <label for="totp_code">Authentication code (fresh 6-digit TOTP)</label>
-                <input id="totp_code" name="totp_code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required @if ($errors->has('totp_code')) aria-invalid="true" aria-describedby="form-errors" @endif>
+                <input id="totp_code" name="totp_code" type="text" inputmode="numeric" pattern="\s*([0-9]\s*){6}" maxlength="16" autocomplete="one-time-code" required @if ($errors->has('totp_code')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
                 <button type="submit" data-loading-label="Submitting grade sheet…">Submit and lock grades</button>
             </form>

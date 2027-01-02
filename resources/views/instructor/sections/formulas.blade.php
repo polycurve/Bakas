@@ -3,17 +3,36 @@
 @section('title', 'Formula versions · BAKAS')
 
 @section('content')
-    @if (isset($section))
-        <h1>Grade formula — {{ $section->subject_code }} {{ $section->section_code }} ({{ $section->term_code }})</h1>
-    @else
-        <h1>Grade formula versions</h1>
-    @endif
+    @php
+        $sectionLabel = null;
+        if (isset($section)) {
+            $subjectCode = (string) $section->subject_code;
+            $sectionCode = (string) $section->section_code;
+            $sectionLabel = preg_match('/^'.preg_quote($subjectCode, '/').'(?:[\s\-_\/]|$)/i', $sectionCode) === 1
+                ? $sectionCode
+                : trim($subjectCode.' '.$sectionCode);
+        }
+    @endphp
 
-    <p class="note">
-        Conversion assumption: ROUND_HALF_UP to one decimal (tentative; Registrar confirmation pending).
-        A formula version locks once any grade using it is saved or submitted — create a new version instead of
-        editing a locked one. Component weights must total exactly 100.00%.
-    </p>
+    <div class="page-head">
+        <div>
+            @if (isset($section))
+                <h1>Grade formula — {{ $sectionLabel }} ({{ $section->term_code }})</h1>
+            @else
+                <h1>Grade formula versions</h1>
+            @endif
+            <p class="page-subtitle">
+                Conversion assumption: ROUND_HALF_UP to one decimal (tentative; Registrar confirmation pending).
+                A formula version locks once any grade using it is saved or submitted — create a new version instead of
+                editing a locked one. Component weights must total exactly 100.00%.
+            </p>
+        </div>
+        @if (isset($section))
+            <div class="page-head-actions">
+                <a class="btn-secondary" href="{{ route('instructor.sections.gradebook', $section->section_id) }}">Back to gradebook</a>
+            </div>
+        @endif
+    </div>
 
     <div class="formula-guidance" data-passing-threshold>
         <span class="formula-guidance-item"><x-icon name="badge-check" :size="16" />Passing threshold: 75.0% and above (3.0 or better)</span>
@@ -21,8 +40,6 @@
     </div>
 
     @if (isset($section))
-        <p><a href="{{ route('instructor.sections.gradebook', $section->section_id) }}">Back to gradebook</a></p>
-
         @php
             $defaultDefinition = '{"formula_type":"WEIGHTED_COMPONENTS","components":[{"code":"QUIZZES","label":"Quizzes","maximum_score":"100.00","weight_percent":"30.00"},{"code":"OUTPUTS","label":"Outputs","maximum_score":"100.00","weight_percent":"30.00"},{"code":"EXAMS","label":"Exams","maximum_score":"100.00","weight_percent":"40.00"}]}';
             $decodedCreate = json_decode((string) old('definition_json', $defaultDefinition), true);
@@ -32,29 +49,33 @@
             }
         @endphp
 
-        <form method="POST" action="{{ route('instructor.sections.formulas.store', $section->section_id) }}" data-formula-editor>
-            @csrf
+        <section class="panel" aria-labelledby="create-formula-heading">
+            <h2 id="create-formula-heading">New formula version</h2>
+            <form method="POST" action="{{ route('instructor.sections.formulas.store', $section->section_id) }}" data-formula-editor>
+                @csrf
 
-            <label for="formula_name">Formula name</label>
-            <input id="formula_name" name="formula_name" type="text" required maxlength="120" value="{{ old('formula_name', $section->subject_code.' '.$section->section_code.' Grade Formula') }}" @if ($errors->has('formula_name')) aria-invalid="true" aria-describedby="form-errors" @endif>
+                <label for="formula_name">Formula name</label>
+                <input id="formula_name" name="formula_name" type="text" required maxlength="120" value="{{ old('formula_name', $sectionLabel.' Grade Formula') }}" @if ($errors->has('formula_name')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
-            @include('instructor.sections.partials.formula-components', [
-                'components' => $createComponents,
-                'idPrefix' => 'create',
-            ])
+                @include('instructor.sections.partials.formula-components', [
+                    'components' => $createComponents,
+                    'idPrefix' => 'create',
+                ])
 
-            <input type="hidden" name="definition_json" value="{{ old('definition_json', $defaultDefinition) }}">
+                <input type="hidden" name="definition_json" value="{{ old('definition_json', $defaultDefinition) }}">
 
-            <noscript>
-                <label for="definition_json">Definition (JSON)</label>
-                <textarea id="definition_json" name="definition_json" required rows="10" @if ($errors->has('definition_json')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('definition_json', $defaultDefinition) }}</textarea>
-            </noscript>
+                <noscript>
+                    <label for="definition_json">Definition (JSON)</label>
+                    <textarea id="definition_json" name="definition_json" required rows="10" @if ($errors->has('definition_json')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('definition_json', $defaultDefinition) }}</textarea>
+                </noscript>
 
-            <button type="submit" data-loading-label="Creating version…">Create formula version</button>
-        </form>
+                <button type="submit" data-loading-label="Creating version…">Create formula version</button>
+            </form>
+        </section>
     @endif
 
-    <h2 class="formula-history-heading">Version history</h2>
+    <section class="panel" aria-labelledby="formula-history-heading">
+    <h2 id="formula-history-heading" class="formula-history-heading">Version history</h2>
 
     @if (isset($versions) && $versions->isEmpty())
         <div class="empty-state">
@@ -113,6 +134,7 @@
             @endif
         @endforeach
     @endif
+    </section>
 
     @once
         @push('scripts')

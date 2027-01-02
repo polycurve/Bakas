@@ -3,9 +3,9 @@
     <div class="palette-panel">
         <div class="palette-head">
             <x-icon name="command" :size="20" />
-            <label class="sr-only" id="command-palette-title" for="command-palette-input">Command palette</label>
-            <input id="command-palette-input" type="search" data-command-palette-input placeholder="Type a command or page…" autocomplete="off">
-            <button type="button" class="palette-close" data-command-palette-close aria-label="Close command palette"><x-icon name="x" :size="20" /></button>
+            <label class="sr-only" id="command-palette-title" for="command-palette-input">Jump to page launcher</label>
+            <input id="command-palette-input" type="search" data-command-palette-input placeholder="Jump to a page or screen…" autocomplete="off">
+            <button type="button" class="palette-close" data-command-palette-close aria-label="Close Jump to palette"><x-icon name="x" :size="20" /></button>
         </div>
         <ul class="palette-list" data-command-palette-list>
             @foreach ($paletteCommands as $command)
@@ -18,7 +18,13 @@
                 </li>
             @endforeach
         </ul>
-        <p class="palette-empty note" data-command-palette-empty hidden>No matching commands.</p>
-        <p class="palette-foot note">Use the top search bar to find sections, subjects and students in your scope.</p>
+        <p class="palette-empty note" data-command-palette-empty hidden>No matching pages.</p>
+        <div class="palette-shortcuts" data-palette-shortcuts aria-label="Keyboard shortcuts">
+            <span class="palette-shortcut"><kbd>Ctrl K</kbd> Open or close Jump to</span>
+            <span class="palette-shortcut"><kbd>↑</kbd> <kbd>↓</kbd> Move between pages</span>
+            <span class="palette-shortcut"><kbd>Enter</kbd> Open selected page</span>
+            <span class="palette-shortcut"><kbd>Esc</kbd> Close palette</span>
+        </div>
+        <p class="palette-foot note">This palette jumps to pages your role can access. Use the top search bar to find sections, subjects, and students in your scope.</p>
     </div>
 </div>

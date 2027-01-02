@@ -150,6 +150,10 @@ class ProfileSecurityController extends Controller
             return back()->withErrors(['code' => 'Too many attempts. Please try again later.']);
         }
 
+        $request->merge([
+            'code' => TotpService::normalizeCode(is_string($request->input('code')) ? $request->input('code') : ''),
+        ]);
+
         $validated = $request->validate(['code' => ['required', 'string', 'digits:6']]);
         $secret = $request->session()->get('totp_enrollment_secret');
 

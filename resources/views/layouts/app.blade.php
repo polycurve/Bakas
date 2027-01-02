@@ -145,7 +145,7 @@
                     </div>
                 </div>
 
-                <button type="button" class="palette-trigger" data-command-palette-open aria-haspopup="dialog" aria-expanded="false" aria-label="Open command palette">
+                <button type="button" class="palette-trigger" data-command-palette-open aria-haspopup="dialog" aria-expanded="false" aria-label="Open Jump to page launcher">
                     <x-icon name="command" :size="16" />
                     <span class="palette-trigger-label">Jump to</span>
                     <kbd>Ctrl K</kbd>

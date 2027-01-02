@@ -24,6 +24,7 @@
 
     <p class="auth-help">
         Staff accounts require a one-time code after your password on first sign-in.
+        Students can optionally turn on two-factor authentication under Account security.
         Never share your password, one-time codes, or recovery codes with anyone.
     </p>
 

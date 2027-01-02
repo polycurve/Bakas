@@ -13,10 +13,16 @@
     @include('partials.timezone-note')
 
     @if (! empty($temporaryPassword))
-        <div role="status">
-            <p>Temporary password (shown once):</p>
-            <p><code>{{ $temporaryPassword }}</code></p>
-            <p class="note">Account created. Share this temporary password securely; it is not stored in the session and will not be shown again. The user must change it at first login.</p>
+        <div role="status" class="temp-password-banner">
+            <div>
+                <p><strong>Temporary password (shown once):</strong></p>
+                <p class="temp-password-row">
+                    <span id="temporary-password"><code>{{ $temporaryPassword }}</code></span>
+                    <button type="button" class="btn-secondary" data-copy-text data-copy-target="temporary-password" aria-label="Copy temporary password"><x-icon name="copy" :size="16" />Copy password</button>
+                    <span role="status" class="copy-status" data-copy-feedback hidden></span>
+                </p>
+                <p class="note">Account created. Share this temporary password securely; it is not stored in the session and will not be shown again. The user must change it at first login.</p>
+            </div>
         </div>
     @endif
 
@@ -79,7 +85,7 @@
             <p class="note">Required for sensitive changes (email, student number, role or active status), together with a reason above and your current authenticator code below.</p>
 
             <label for="update_totp_code">Authenticator code</label>
-            <input id="update_totp_code" name="totp_code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" @if ($errors->has('totp_code')) aria-invalid="true" aria-describedby="form-errors" @endif>
+            <input id="update_totp_code" name="totp_code" type="text" inputmode="numeric" pattern="\s*([0-9]\s*){6}" maxlength="16" autocomplete="one-time-code" @if ($errors->has('totp_code')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
             <button type="submit" data-loading-label="Saving changes…">Save changes</button>
         </form>
@@ -90,7 +96,7 @@
 
         <p class="note">
             This clears the user's TOTP secret, recovery codes and registered passkeys. A reason is required,
-            and the action requires passkey step-up. The user must re-enroll MFA at their next sign-in.
+            and the action requires step-up with your registered passkey. The user must re-enroll MFA at their next sign-in.
         </p>
 
         <form method="POST" action="{{ route('admin.users.mfa-reset', $user) }}"

@@ -5,6 +5,10 @@
 @section('content')
     <h1>Grade change request #{{ $changeRequest->change_request_id }}</h1>
 
+    @if (auth()->user()->role_code === 'PROGRAM_HEAD')
+        <p class="note queue-context" data-privacy-mask-note><x-icon name="shield-check" :size="16" />Student names and numbers are masked in Program Head views for privacy.</p>
+    @endif
+
     <dl class="meta">
         <dt>Student</dt>
         <dd>{{ $studentName }} ({{ $studentNumber ?? '—' }})</dd>
@@ -175,7 +179,7 @@
                 <textarea id="decision_reason" name="decision_reason" required maxlength="2000" @if ($errors->has('decision_reason')) aria-invalid="true" aria-describedby="form-errors" @endif>{{ old('decision_reason') }}</textarea>
 
                 <label for="totp_code">Fresh TOTP code</label>
-                <input id="totp_code" name="totp_code" type="text" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="one-time-code" @if ($errors->has('totp_code')) aria-invalid="true" aria-describedby="form-errors" @endif>
+                <input id="totp_code" name="totp_code" type="text" required pattern="\s*([0-9]\s*){6}" maxlength="16" inputmode="numeric" autocomplete="one-time-code" @if ($errors->has('totp_code')) aria-invalid="true" aria-describedby="form-errors" @endif>
 
                 <button type="submit" data-loading-label="Recording decision…">Record decision</button>
             </form>

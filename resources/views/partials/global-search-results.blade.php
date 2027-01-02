@@ -65,6 +65,9 @@
             @if (count($search['groups']['students']) > 0)
                 <div class="search-group">
                     <h3><x-icon name="graduation-cap" :size="16" />Students</h3>
+                    @if (auth()->user()?->role_code === 'PROGRAM_HEAD')
+                        <p class="note" data-privacy-mask-note>Student names and numbers are masked in Program Head views for privacy.</p>
+                    @endif
                     <ul class="search-list">
                         @foreach ($search['groups']['students'] as $result)
                             <li>

@@ -29,11 +29,26 @@ class TotpService
     }
 
     /**
+     * Strip whitespace from a user-entered TOTP code so formatted codes such
+     * as "123 456" are handled consistently across validation and verification.
+     */
+    public static function normalizeCode(?string $code): string
+    {
+        if ($code === null) {
+            return '';
+        }
+
+        return preg_replace('/\s+/', '', $code) ?? '';
+    }
+
+    /**
      * Verify a 6-digit TOTP code and return the matched 30-second time step
      * (used for replay protection), or null when the code does not match.
      */
     public function verifyAndGetStep(string $secret, string $code): ?int
     {
+        $code = self::normalizeCode($code);
+
         if (! preg_match('/^\d{6}$/', $code)) {
             return null;
         }

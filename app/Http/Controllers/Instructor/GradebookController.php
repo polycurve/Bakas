@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Instructor;
 
 use App\Http\Controllers\Controller;
+use App\Support\Auth\TotpService;
 use App\Support\Grades\FormulaEngine;
 use App\Support\Grades\GradeConverter;
 use App\Support\Ledger\GradeSubmissionService;
@@ -43,6 +44,40 @@ class GradebookController extends Controller
                 'sub.subject_code',
                 'sub.subject_title',
             ]);
+
+        $sectionIds = $sections->pluck('section_id')->all();
+        $entryCounts = [];
+
+        if ($sectionIds !== []) {
+            $rows = DB::table('grade_entries as ge')
+                ->join('enrollments as e', 'e.enrollment_id', '=', 'ge.enrollment_id')
+                ->whereIn('e.section_id', $sectionIds)
+                ->groupBy('e.section_id')
+                ->selectRaw(
+                    "e.section_id,
+                     SUM(CASE WHEN ge.entry_state = 'DRAFT' THEN 1 ELSE 0 END) as draft_count,
+                     SUM(CASE WHEN ge.entry_state IN ('SUBMITTED', 'FINAL') THEN 1 ELSE 0 END) as submitted_count"
+                )
+                ->get();
+
+            foreach ($rows as $row) {
+                $entryCounts[(int) $row->section_id] = [
+                    'draft' => (int) $row->draft_count,
+                    'submitted' => (int) $row->submitted_count,
+                ];
+            }
+        }
+
+        foreach ($sections as $section) {
+            $counts = $entryCounts[(int) $section->section_id] ?? ['draft' => 0, 'submitted' => 0];
+            $section->draft_count = $counts['draft'];
+            $section->submitted_count = $counts['submitted'];
+            $section->grade_sheet_state = match (true) {
+                $counts['submitted'] > 0 => 'SUBMITTED_LOCKED',
+                $counts['draft'] > 0 => 'DRAFT',
+                default => 'NOT_STARTED',
+            };
+        }
 
         return view('instructor.sections.index', ['sections' => $sections]);
     }
@@ -269,6 +304,10 @@ class GradebookController extends Controller
     public function submit(Request $request, int $section): RedirectResponse
     {
         $this->instructorSection($request, $section);
+
+        $request->merge([
+            'totp_code' => TotpService::normalizeCode(is_string($request->input('totp_code')) ? $request->input('totp_code') : ''),
+        ]);
 
         $validated = $request->validate([
             'attestation' => ['required', 'string', 'max:500'],

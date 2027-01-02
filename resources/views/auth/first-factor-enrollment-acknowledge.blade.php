@@ -17,9 +17,18 @@
 
     @include('partials.recovery-codes', ['codes' => $codes])
 
-    <form method="POST" action="{{ route('security.first-factor-enrollment.acknowledge') }}" class="form-narrow" data-loading-message="Finishing two-factor setup — please wait.">
+    <form method="POST" action="{{ route('security.first-factor-enrollment.acknowledge') }}" class="form-narrow" data-recovery-ack-form data-loading-message="Finishing two-factor setup — please wait.">
         @csrf
 
-        <button type="submit" data-loading-label="Continuing…">I have saved my recovery codes</button>
+        <div class="recovery-ack-warning" role="alert" data-recovery-ack-warning hidden>
+            <p><strong>Have you saved your recovery codes?</strong></p>
+            <p class="note">You have not copied, downloaded, or printed them yet. Once you continue, these codes will not be shown again.</p>
+            <div class="recovery-ack-actions">
+                <button type="button" class="btn-secondary" data-recovery-ack-cancel>Go back and save codes</button>
+                <button type="submit" class="button-danger" data-recovery-ack-override data-loading-label="Continuing…">I did save them</button>
+            </div>
+        </div>
+
+        <button type="submit" data-recovery-ack-submit data-loading-label="Continuing…">I have saved my recovery codes</button>
     </form>
 @endsection

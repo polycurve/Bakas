@@ -63,6 +63,23 @@ class TotpCompatibilityTest extends TestCase
         $this->assertSame($step - 1, $service->verifyAndGetStep($secret, $previousCode));
     }
 
+    public function test_normalizes_whitespace_in_totp_codes(): void
+    {
+        $service = app(TotpService::class);
+        $secret = 'JBSWY3DPEHPK3PXP';
+        $step = $this->currentStep();
+        $code = $this->rfc6238($secret, $step);
+        $spaced = substr($code, 0, 3).' '.substr($code, 3, 3);
+        $chunked = '  '.substr($code, 0, 2).'  '.substr($code, 2, 2)."\t".substr($code, 4, 2)." \n ";
+
+        $this->assertSame($code, TotpService::normalizeCode($spaced));
+        $this->assertSame($code, TotpService::normalizeCode($chunked));
+        $this->assertSame($step, $service->verifyAndGetStep($secret, $spaced));
+        $this->assertSame($step, $service->verifyAndGetStep($secret, $chunked));
+        $this->assertNull($service->verifyAndGetStep($secret, '12 345'));
+        $this->assertNull($service->verifyAndGetStep($secret, '123 abc'));
+    }
+
     public function test_rejects_codes_outside_the_window(): void
     {
         $service = app(TotpService::class);

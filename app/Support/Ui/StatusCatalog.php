@@ -60,6 +60,11 @@ class StatusCatalog
             'FINAL' => 'Final',
             'VOIDED' => 'Voided',
         ],
+        'grade_sheet_state' => [
+            'NOT_STARTED' => 'Not started',
+            'DRAFT' => 'In draft',
+            'SUBMITTED_LOCKED' => 'Submitted (locked)',
+        ],
         'slip_status' => [
             'VALID' => 'Valid',
             'SUPERSEDED' => 'Superseded',
@@ -182,6 +187,11 @@ class StatusCatalog
             'SUBMITTED' => 'info',
             'FINAL' => 'success',
             'VOIDED' => 'danger',
+        ],
+        'grade_sheet_state' => [
+            'NOT_STARTED' => 'neutral',
+            'DRAFT' => 'warning',
+            'SUBMITTED_LOCKED' => 'info',
         ],
         'slip_status' => [
             'VALID' => 'success',

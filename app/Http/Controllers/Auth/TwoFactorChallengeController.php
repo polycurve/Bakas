@@ -53,6 +53,12 @@ class TwoFactorChallengeController extends Controller
             return back()->withErrors(['code' => 'Too many attempts. Please try again later.']);
         }
 
+        if ($request->has('code') && $request->input('code') !== null) {
+            $request->merge([
+                'code' => TotpService::normalizeCode(is_string($request->input('code')) ? $request->input('code') : ''),
+            ]);
+        }
+
         $validated = $request->validate([
             'code' => ['nullable', 'string', 'digits:6'],
             'recovery_code' => ['nullable', 'string', 'max:64'],

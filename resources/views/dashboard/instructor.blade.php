@@ -41,6 +41,7 @@
         </div>
 
         @include('partials.timezone-note')
+        <p class="note">Section status is managed by the Registrar; Submitted or final counts reflect entries already locked to the grade ledger.</p>
         <div class="table-wrap">
         <table>
             <thead>
