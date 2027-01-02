@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\FirstLoginPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
+use App\Http\Controllers\Changes\AttendanceExemptionController;
 use App\Http\Controllers\Changes\ChangeApplicationController;
 use App\Http\Controllers\Changes\ChangeQueueController;
 use App\Http\Controllers\Changes\EvidenceController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Changes\GradeChangeRequestController;
 use App\Http\Controllers\ConcernController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeadlineTrackerController;
+use App\Http\Controllers\Instructor\AttendanceController;
 use App\Http\Controllers\Instructor\GradebookController;
 use App\Http\Controllers\LedgerAuditController;
 use App\Http\Controllers\NotificationController;
@@ -185,6 +187,8 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
 
         Route::get('/deadlines', [DeadlineTrackerController::class, 'registrar'])
             ->name('deadlines.index');
+        Route::put('/sections/{section}/attendance/hours', [AttendanceController::class, 'updateTotalHours'])
+            ->whereNumber('section')->name('sections.attendance.hours');
     });
 
     // Instructor gradebook, formula versions and draft grade entries (Stage 5).
@@ -192,6 +196,14 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
         Route::get('/sections', [GradebookController::class, 'sections'])->name('sections.index');
         Route::get('/sections/{section}/gradebook', [GradebookController::class, 'gradebook'])
             ->whereNumber('section')->name('sections.gradebook');
+        Route::get('/sections/{section}/attendance', [AttendanceController::class, 'index'])
+            ->whereNumber('section')->name('sections.attendance.index');
+        Route::put('/sections/{section}/attendance/hours', [AttendanceController::class, 'updateTotalHours'])
+            ->whereNumber('section')->name('sections.attendance.hours');
+        Route::put('/sections/{section}/enrollments/{enrollment}/attendance', [AttendanceController::class, 'updateSummary'])
+            ->whereNumber('section')->whereNumber('enrollment')->name('sections.attendance.update');
+        Route::post('/sections/{section}/enrollments/{enrollment}/attendance/exemption', [AttendanceController::class, 'requestExemption'])
+            ->whereNumber('section')->whereNumber('enrollment')->name('sections.attendance.request-exemption');
         Route::get('/sections/{section}/formulas', [GradebookController::class, 'formulas'])
             ->whereNumber('section')->name('sections.formulas.index');
         Route::post('/sections/{section}/formulas', [GradebookController::class, 'storeFormula'])
@@ -231,6 +243,10 @@ Route::middleware(['auth', 'session.policy'])->group(function () {
             ->name('changes.queues.college-dean');
         Route::post('/changes/{changeRequest}/college-dean-decision', [ChangeQueueController::class, 'collegeDeanDecision'])
             ->whereNumber('changeRequest')->name('changes.college-dean-decision');
+        Route::get('/changes/queues/attendance-exemptions', [AttendanceExemptionController::class, 'queue'])
+            ->name('changes.queues.attendance-exemptions');
+        Route::post('/changes/attendance-exemptions/{enrollment}/decision', [AttendanceExemptionController::class, 'decide'])
+            ->whereNumber('enrollment')->name('changes.attendance-exemptions.decision');
     });
 
     Route::middleware('role:VPAA')->group(function () {

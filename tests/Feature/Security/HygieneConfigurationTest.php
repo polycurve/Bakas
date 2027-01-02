@@ -104,19 +104,19 @@ class HygieneConfigurationTest extends TestCase
             )->total;
         };
 
-        // Clean grant state, then prove the gate ends at exactly the required 27.
+        // Clean grant state, then prove the gate ends at exactly the required 29.
         $runGate();
-        $this->assertSame(27, $countRequiredGrants());
+        $this->assertSame(29, $countRequiredGrants());
         $this->assertSame(0, $appenderGrant());
 
         // Simulate a stale/accidental EXECUTE grant on the internal appender.
         DB::statement('GRANT EXECUTE ON OBJECT::dbo.usp_AppendLedgerEvent TO bakas_application_role');
         $this->assertSame(1, $appenderGrant());
-        $this->assertSame(28, $countRequiredGrants());
+        $this->assertSame(30, $countRequiredGrants());
 
         // Re-running the gate must revoke it again, not merely check existence.
         $runGate();
         $this->assertSame(0, $appenderGrant());
-        $this->assertSame(27, $countRequiredGrants());
+        $this->assertSame(29, $countRequiredGrants());
     }
 }

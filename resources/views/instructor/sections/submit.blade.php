@@ -3,11 +3,18 @@
 @section('title', 'Review and attest grade sheet · BAKAS')
 
 @section('content')
+    @php
+        $subjectCode = (string) $section->subject_code;
+        $sectionCode = (string) $section->section_code;
+        $sectionLabel = preg_match('/^'.preg_quote($subjectCode, '/').'(?:[\s\-_\/]|$)/i', $sectionCode) === 1
+            ? $sectionCode
+            : trim($subjectCode.' '.$sectionCode);
+    @endphp
     <div class="page-head">
         <div>
             <h1>Review and attest grade sheet</h1>
             <p class="page-subtitle">
-                {{ $section->subject_code }} {{ $section->section_code }} ({{ $section->term_code }}):
+                {{ $sectionLabel }} ({{ $section->term_code }}):
                 section status <x-status-badge kind="section_status" :value="$section->section_status" />
             </p>
         </div>
@@ -109,6 +116,39 @@
                 </p>
             @endif
         </section>
+
+        @if (! empty($attendanceWarnings))
+            <section class="panel attendance-warning-callout" data-attendance-warning-callout role="region" aria-labelledby="attendance-warning-heading">
+                <h2 id="attendance-warning-heading"><x-icon name="triangle-alert" :size="20" />Attendance review warning (non-graded, §7.1.3 &amp; §7.3)</h2>
+                <p class="note">
+                    The following student(s) have incurred <strong>20% or more</strong> absences (including tardiness equivalents) without an approved College Dean exemption (§7.1.3).
+                    This callout is a <strong>warning only</strong>: submitting preserves your recorded academic grades and never auto-changes any grade to 5.0 (§7.3).
+                </p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Student</th>
+                                <th scope="col" class="col-num">Abs. / Total</th>
+                                <th scope="col" class="col-num">Abs. %</th>
+                                <th scope="col">Exemption</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($attendanceWarnings as $warn)
+                                <tr>
+                                    <td>{{ $warn->display_name }} ({{ $warn->student_number ?? '—' }})</td>
+                                    <td class="col-num">{{ $warn->attendance['effective_absent_hours'] }} / {{ $warn->attendance['total_class_hours'] }}</td>
+                                    <td class="col-num"><span class="badge badge--{{ $warn->attendance['status_tone'] }}">{{ $warn->attendance['absence_percent'] }}%</span></td>
+                                    <td><x-status-badge kind="attendance_exemption_status" :value="$warn->attendance_exemption_status" /></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <p class="note"><a href="{{ route('instructor.sections.attendance.index', $section->section_id) }}">Open Attendance page to update hours or request a College Dean exemption</a>.</p>
+            </section>
+        @endif
 
         <section class="panel" aria-labelledby="attestation-heading">
             <h2 id="attestation-heading">Attestation</h2>

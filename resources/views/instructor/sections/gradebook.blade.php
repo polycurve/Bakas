@@ -21,6 +21,7 @@
         <div>
             <p class="gradebook-links">
                 <a href="{{ route('instructor.sections.formulas.index', $section->section_id) }}"><x-icon name="list-checks" :size="16" />Formula versions</a>
+                <a href="{{ route('instructor.sections.attendance.index', $section->section_id) }}"><x-icon name="calendar-clock" :size="16" />Attendance (non-graded)</a>
                 @if ($activeFormula)
                     <a href="{{ route('instructor.sections.submit.review', $section->section_id) }}"><x-icon name="badge-check" :size="16" />Review and submit grade sheet</a>
                 @endif
@@ -105,6 +106,7 @@
                                 <th scope="col" class="col-num">Raw %</th>
                                 <th scope="col" class="col-num" title="Normalized percentage">Norm. %</th>
                                 <th scope="col" class="col-num">Grade</th>
+                                <th scope="col" class="attendance-band" title="Non-graded attendance summary (SEAIT Handbook §7.3)">Attendance (non-graded, §7.3)</th>
                                 <th scope="col" class="actions-col">Actions</th>
                             </tr>
                         </thead>
@@ -178,6 +180,11 @@
                                     <td data-label="Raw %" class="col-num" data-preview-raw>{{ \App\Support\Ui\NumberFormat::rawPercent($enrollment->percentage_raw) }}</td>
                                     <td data-label="Normalized %" class="col-num" data-preview-normalized>{{ \App\Support\Ui\NumberFormat::normalizedPercent($enrollment->percentage_normalized) }}</td>
                                     <td data-label="Grade" class="col-num" data-preview-grade>{{ \App\Support\Ui\NumberFormat::grade($enrollment->seait_grade) }}</td>
+                                    <td data-label="Attendance (non-graded, §7.3)" class="attendance-summary-cell">
+                                        @php($att = $enrollment->attendance)
+                                        <span class="att-pct">{{ $att['absence_percent'] !== null ? $att['absence_percent'].'%' : '—' }}</span>
+                                        <span class="badge badge--{{ $att['status_tone'] }}">{{ $att['status_label'] }}</span>
+                                    </td>
                                     <td data-label="Actions" class="actions-cell">
                                         @if ($editable)
                                             <form id="{{ $formId }}" method="POST" action="{{ $formAction }}" class="draft-form" data-gradebook-form>

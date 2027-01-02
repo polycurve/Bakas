@@ -153,6 +153,12 @@ class StatusCatalog
             'UNASSIGNED' => 'Unassigned approver',
             'ASSIGNED' => 'Assigned approver',
         ],
+        'attendance_exemption_status' => [
+            'NONE' => 'None',
+            'REQUESTED' => 'Exemption requested',
+            'APPROVED' => 'Exempted (Dean)',
+            'REJECTED' => 'Exemption rejected',
+        ],
     ];
 
     /**
@@ -243,6 +249,12 @@ class StatusCatalog
         'approver_assignment' => [
             'UNASSIGNED' => 'warning',
             'ASSIGNED' => 'success',
+        ],
+        'attendance_exemption_status' => [
+            'NONE' => 'neutral',
+            'REQUESTED' => 'warning',
+            'APPROVED' => 'success',
+            'REJECTED' => 'danger',
         ],
     ];
 

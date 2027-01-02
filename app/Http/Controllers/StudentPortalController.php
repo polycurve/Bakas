@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Grades\AttendanceEvaluator;
 use App\Support\Grades\GradeDiff;
 use App\Support\Slips\SlipService;
 use Illuminate\Database\QueryException;
@@ -31,13 +32,34 @@ class StudentPortalController extends Controller
                 'sub.subject_title',
                 't.term_code',
                 's.section_code',
+                's.total_class_hours',
+                'e.absent_hours',
+                'e.tardy_absent_hours',
+                'e.attendance_exemption_status',
                 'ge.mark_type',
                 'ge.entry_state',
                 'ge.percentage_normalized',
                 'ge.seait_grade',
             ]);
 
-        return view('student.grades.index', ['entries' => $entries]);
+        $showAttendance = (bool) config('bakas.gradebook.student_attendance_visible', false);
+        $evaluator = $showAttendance ? app(AttendanceEvaluator::class) : null;
+
+        if ($evaluator !== null) {
+            foreach ($entries as $entry) {
+                $entry->attendance = $evaluator->evaluate(
+                    $entry->absent_hours,
+                    $entry->tardy_absent_hours,
+                    $entry->total_class_hours,
+                    $entry->attendance_exemption_status,
+                );
+            }
+        }
+
+        return view('student.grades.index', [
+            'entries' => $entries,
+            'showAttendance' => $showAttendance,
+        ]);
     }
 
     public function history(Request $request, int $entry): View

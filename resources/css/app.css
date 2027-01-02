@@ -1272,6 +1272,19 @@ body.modal-open, body.palette-open { overflow: hidden; }
 .page-app .correction-item-controls { display: grid; grid-template-columns: 112px 110px 1fr; gap: 8px; }
 .page-app .diff-row-changed { background: #FFFBEB; }
 .page-app .badge--neutral { background: #EEF2F0; color: var(--muted-700); border: 1px solid var(--border); }
+.page-app .attendance-band { background: #F2F1F6; border-left: 2px solid var(--border); }
+.page-app .attendance-summary-cell { white-space: nowrap; border-left: 2px solid var(--border); }
+.page-app .attendance-summary-cell .att-pct { display: inline-block; margin-right: 6px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.page-app .attendance-warning-callout { border-left: 4px solid #D97706; background: #FFFBEB; }
+.page-app .attendance-warning-callout h2 { display: inline-flex; align-items: center; gap: 8px; color: #92400E; }
+.page-app .form-inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: var(--space-3); }
+.page-app .form-inline .field { display: flex; flex-direction: column; gap: 4px; min-width: 200px; }
+.page-app .attendance-row-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.page-app .attendance-table-wrap .student-number { display: block; font-size: var(--text-xs); color: var(--muted-700); }
+.page-app .student-cell .student-name { display: block; font-weight: 600; color: var(--ink-900); }
+.page-app .student-cell .student-number { display: block; font-size: var(--text-xs); color: var(--muted-700); white-space: nowrap; }
+.page-app .input-compact { width: 92px; text-align: right; font-variant-numeric: tabular-nums; }
+.page-app .btn-sm { min-height: 34px; padding: 4px 10px; font-size: var(--text-xs); }
 
 .page-app .mobile-cat-tabs { display: none; }
 
@@ -1323,6 +1336,9 @@ body.modal-open, body.palette-open { overflow: hidden; }
     .page-app .gradebook-table--v2[data-mobile-filter]:not([data-mobile-filter="ALL"]):not([data-mobile-filter="TOTALS"]) tbody td[data-cat-sub],
     .page-app .gradebook-table--v2[data-mobile-filter]:not([data-mobile-filter="ALL"]):not([data-mobile-filter="TOTALS"]) tbody td[data-total-col] { display: none; }
     .page-app .gradebook-table--v2[data-mobile-filter]:not([data-mobile-filter="ALL"]):not([data-mobile-filter="TOTALS"]) tbody td.is-mobile-match { display: flex; }
+    .page-app .attendance-table-wrap table th.student-cell,
+    .page-app .attendance-table-wrap table td.actions-cell { position: static; box-shadow: none; }
+    .page-app .attendance-table-wrap table thead th.actions-col { position: static; box-shadow: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

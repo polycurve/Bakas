@@ -123,6 +123,7 @@ class NavigationCatalog
                 'label' => 'Approvals',
                 'items' => [
                     ['label' => 'Change approvals', 'route' => 'changes.queues.college-dean', 'icon' => 'badge-check', 'active' => ['changes.queues.college-dean']],
+                    ['label' => 'Attendance exemptions', 'route' => 'changes.queues.attendance-exemptions', 'icon' => 'calendar-clock', 'active' => ['changes.queues.attendance-exemptions']],
                     ['label' => 'Concerns', 'route' => 'concerns.index', 'icon' => 'message-square', 'active' => ['concerns.index', 'concerns.show']],
                 ],
             ],
@@ -161,6 +162,17 @@ class NavigationCatalog
             ],
             'COLLEGE_DEAN' => [
                 'changes.queues.college-dean' => self::preDeadlineQueueCount($user, 'college_dean_user_id', 'RECOMMENDED'),
+                'changes.queues.attendance-exemptions' => DB::table('enrollments as e')
+                    ->join('class_sections as s', 's.section_id', '=', 'e.section_id')
+                    ->where('e.attendance_exemption_status', 'REQUESTED')
+                    ->where(function ($query) use ($user): void {
+                        $query->where('s.college_dean_user_id', $user->user_id)
+                            ->orWhere(function ($fallback) use ($user): void {
+                                $fallback->whereNull('s.college_dean_user_id')
+                                    ->where('s.department_id', $user->department_id);
+                            });
+                    })
+                    ->count(),
                 'concerns.index' => self::pendingConcernCount($user),
             ],
             'VPAA' => [
@@ -302,6 +314,7 @@ class NavigationCatalog
             'registrar.sections.enrollments',
             'registrar.sections.enrollments.update' => ['label' => 'Sections', 'url' => route('registrar.sections.index')],
             'instructor.sections.gradebook',
+            'instructor.sections.attendance.index',
             'instructor.sections.formulas.index',
             'instructor.sections.submit.review' => ['label' => 'My sections', 'url' => route('instructor.sections.index')],
             'student.grades.history' => ['label' => 'My grades', 'url' => route('student.grades.index')],
@@ -352,11 +365,13 @@ class NavigationCatalog
             'auditor.security-events' => 'Security events',
             'instructor.sections.index' => 'My sections',
             'instructor.sections.gradebook' => 'Gradebook',
+            'instructor.sections.attendance.index' => 'Attendance',
             'instructor.sections.formulas.index' => 'Grade formulas',
             'instructor.sections.submit.review' => 'Review grade sheet',
             'instructor.deadlines.index' => 'Deadlines & INC tracker',
             'changes.queues.program-head' => 'Recommendations',
             'changes.queues.college-dean' => 'Change approvals',
+            'changes.queues.attendance-exemptions' => 'Attendance exemptions',
             'changes.queues.vpaa' => 'Post-deadline decisions',
             'changes.show' => 'Change request',
             'concerns.index' => 'Concerns',

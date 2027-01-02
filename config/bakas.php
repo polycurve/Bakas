@@ -126,6 +126,7 @@ return [
 
     'gradebook' => [
         'student_item_breakdown_visible' => (bool) env('BAKAS_STUDENT_ITEM_BREAKDOWN_VISIBLE', false),
+        'student_attendance_visible' => (bool) env('BAKAS_STUDENT_ATTENDANCE_VISIBLE', false),
     ],
 
 ];

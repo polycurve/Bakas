@@ -34,6 +34,9 @@
                         <th scope="col">Late-change cutoff</th>
                         <th scope="col">Deadline status</th>
                         <th scope="col" class="col-num">My mark</th>
+                        @if (config('bakas.gradebook.student_attendance_visible', false))
+                            <th scope="col" class="col-num" data-student-attendance>Attendance (non-graded)</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -52,6 +55,18 @@
                                     <x-status-badge kind="mark_type" :value="$row->mark_type" /> <x-status-badge kind="entry_state" :value="$row->entry_state" />
                                 @endif
                             </td>
+                            @if (config('bakas.gradebook.student_attendance_visible', false))
+                                <td class="col-num" data-student-attendance>
+                                    @if ($row->attendance !== null && $row->attendance['absence_percent'] !== null)
+                                        {{ $row->attendance['effective_absent_hours'] }} hrs ({{ $row->attendance['absence_percent'] }}%)
+                                        <span class="badge badge--{{ $row->attendance['status_tone'] }}">{{ $row->attendance['status_label'] }}</span>
+                                    @elseif ($row->attendance !== null)
+                                        {{ $row->attendance['effective_absent_hours'] }} hrs <span class="muted">(total hours not set)</span>
+                                    @else
+                                        —
+                                    @endif
+                                </td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>

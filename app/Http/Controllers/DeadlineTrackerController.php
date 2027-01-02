@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Grades\AttendanceEvaluator;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -12,12 +13,17 @@ use Illuminate\View\View;
  * FR-18 deadline and incomplete-mark tracker (alert-only).
  *
  * Shows official section deadlines, late/at-risk submission flags derived
- * from recorded timestamps, and the INC register. It never converts marks,
- * never invents an INC completion deadline (no approved institutional rule
- * has been supplied — see blueprint s10.5), and never mutates grades.
+ * from recorded timestamps, non-graded attendance flags (§7.1.3 / §7.3), and
+ * the INC register. It never converts marks, never invents an INC completion
+ * deadline (no approved institutional rule has been supplied — see blueprint
+ * s10.5), and never mutates grades.
  */
 class DeadlineTrackerController extends Controller
 {
+    public function __construct(
+        private readonly AttendanceEvaluator $attendance,
+    ) {}
+
     public function registrar(): View
     {
         return view('tracker.index', [
@@ -57,7 +63,11 @@ class DeadlineTrackerController extends Controller
             ->where('e.student_user_id', $userId)
             ->orderBy('s.grade_submission_deadline_utc')
             ->get([
+                'e.absent_hours',
+                'e.tardy_absent_hours',
+                'e.attendance_exemption_status',
                 's.section_code',
+                's.total_class_hours',
                 's.grade_submission_deadline_utc',
                 's.late_change_cutoff_utc',
                 's.section_status',
@@ -69,9 +79,18 @@ class DeadlineTrackerController extends Controller
             ]);
 
         $now = Carbon::now('UTC');
+        $showAttendance = (bool) config('bakas.gradebook.student_attendance_visible', false);
 
         foreach ($ownSections as $row) {
             $row->deadline_status = $this->deadlineStatus((string) $row->grade_submission_deadline_utc, $now);
+            $row->attendance = $showAttendance
+                ? $this->attendance->evaluate(
+                    $row->absent_hours,
+                    $row->tardy_absent_hours,
+                    $row->total_class_hours,
+                    $row->attendance_exemption_status,
+                )
+                : null;
         }
 
         $ownIncomplete = DB::table('grade_entries as ge')
@@ -117,6 +136,7 @@ class DeadlineTrackerController extends Controller
             's.section_id',
             's.section_code',
             's.section_status',
+            's.total_class_hours',
             's.grade_submission_deadline_utc',
             's.late_change_cutoff_utc',
             't.term_code',
@@ -140,10 +160,44 @@ class DeadlineTrackerController extends Controller
             ->get()
             ->keyBy('section_id');
 
+        $sectionIds = $sections->pluck('section_id')->all();
+        $attendanceFlags = [];
+
+        if ($sectionIds !== []) {
+            $enrollmentRows = DB::table('enrollments as e')
+                ->join('class_sections as s', 's.section_id', '=', 'e.section_id')
+                ->whereIn('e.section_id', $sectionIds)
+                ->get([
+                    'e.section_id',
+                    'e.absent_hours',
+                    'e.tardy_absent_hours',
+                    'e.attendance_exemption_status',
+                    's.total_class_hours',
+                ]);
+
+            foreach ($enrollmentRows as $enr) {
+                $sid = (int) $enr->section_id;
+                $attendanceFlags[$sid] ??= ['flagged' => 0, 'exempted' => 0];
+                $eval = $this->attendance->evaluate(
+                    $enr->absent_hours,
+                    $enr->tardy_absent_hours,
+                    $enr->total_class_hours,
+                    $enr->attendance_exemption_status,
+                );
+                if ($eval['is_flagged']) {
+                    $attendanceFlags[$sid]['flagged']++;
+                }
+                if ($eval['is_exempted']) {
+                    $attendanceFlags[$sid]['exempted']++;
+                }
+            }
+        }
+
         $now = Carbon::now('UTC');
 
         foreach ($sections as $section) {
             $row = $counts->get($section->section_id);
+            $att = $attendanceFlags[(int) $section->section_id] ?? ['flagged' => 0, 'exempted' => 0];
 
             $section->enrolled_count = $row ? (int) $row->enrolled_count : 0;
             $section->draft_count = $row ? (int) $row->draft_count : 0;
@@ -151,6 +205,8 @@ class DeadlineTrackerController extends Controller
             $section->inc_count = $row ? (int) $row->inc_count : 0;
             $section->dr_count = $row ? (int) $row->dr_count : 0;
             $section->late_submitted_count = $row ? (int) $row->late_submitted_count : 0;
+            $section->attendance_flag_count = $att['flagged'];
+            $section->attendance_exempted_count = $att['exempted'];
 
             $section->deadline_status = $this->deadlineStatus((string) $section->grade_submission_deadline_utc, $now);
             $section->at_risk = $section->late_submitted_count > 0

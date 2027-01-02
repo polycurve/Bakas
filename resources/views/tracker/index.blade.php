@@ -36,6 +36,7 @@
                         <th scope="col">Status</th>
                         <th scope="col" class="col-num">Enrolled / Draft / Submitted</th>
                         <th scope="col" class="col-num">INC / DR</th>
+                        <th scope="col" class="col-num">Attendance flags</th>
                         <th scope="col">Alert</th>
                     </tr>
                 </thead>
@@ -50,6 +51,16 @@
                             <td><x-status-badge kind="deadline_status" :value="$section->deadline_status" /></td>
                             <td class="col-num">{{ $section->enrolled_count }} / {{ $section->draft_count }} / {{ $section->submitted_count }}</td>
                             <td class="col-num">{{ $section->inc_count }} / {{ $section->dr_count }}</td>
+                            <td class="col-num">
+                                @if ($section->attendance_flag_count > 0)
+                                    <span class="badge badge--danger">{{ $section->attendance_flag_count }} ≥20% flagged</span>
+                                @else
+                                    0
+                                @endif
+                                @if ($section->attendance_exempted_count > 0)
+                                    <span class="note">({{ $section->attendance_exempted_count }} exempted)</span>
+                                @endif
+                            </td>
                             <td>
                                 @if ($section->late_submitted_count > 0)
                                     Late submissions recorded ({{ $section->late_submitted_count }})

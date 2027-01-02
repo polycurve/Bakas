@@ -28,7 +28,7 @@ INSERT INTO @RequiredProcedures(procedure_name) VALUES
 ('usp_CreateGradeChangeRequest'), ('usp_RecordGradeChangeDecision'),
 ('usp_ApplyApprovedGradeChange'), ('usp_IssueGradeSlip'), ('usp_RevokeGradeSlip'),
 ('usp_CreateGradeConcernTicket'), ('usp_UpdateGradeConcernTicket'), ('usp_AppendAuditLog'),
-('usp_MarkNotificationsRead');
+('usp_MarkNotificationsRead'), ('usp_SaveAttendanceSummary'), ('usp_DecideAttendanceExemption');
 
 IF EXISTS (
     SELECT 1 FROM @RequiredProcedures AS p
@@ -57,7 +57,7 @@ GO
 -- Revoke stale EXECUTE grants: only the required caller-facing procedures above
 -- may be executable by the application role. This removes any leftover grant
 -- (for example a mistakenly granted dbo.usp_AppendLedgerEvent) and keeps the
--- boundary at exactly 27 granted procedures.
+-- boundary at exactly 29 granted procedures.
 SET NOCOUNT ON;
 
 DECLARE @RequiredProcedureNames TABLE (procedure_name SYSNAME NOT NULL PRIMARY KEY);
@@ -72,7 +72,7 @@ INSERT INTO @RequiredProcedureNames(procedure_name) VALUES
 ('usp_CreateGradeChangeRequest'), ('usp_RecordGradeChangeDecision'),
 ('usp_ApplyApprovedGradeChange'), ('usp_IssueGradeSlip'), ('usp_RevokeGradeSlip'),
 ('usp_CreateGradeConcernTicket'), ('usp_UpdateGradeConcernTicket'), ('usp_AppendAuditLog'),
-('usp_MarkNotificationsRead');
+('usp_MarkNotificationsRead'), ('usp_SaveAttendanceSummary'), ('usp_DecideAttendanceExemption');
 
 DECLARE @StaleGrants TABLE (
     schema_name SYSNAME NOT NULL,

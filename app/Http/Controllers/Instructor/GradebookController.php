@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Instructor;
 
 use App\Http\Controllers\Controller;
 use App\Support\Auth\TotpService;
+use App\Support\Grades\AttendanceEvaluator;
 use App\Support\Grades\FormulaEngine;
 use App\Support\Grades\GradeConverter;
 use App\Support\Ledger\CanonicalJson;
@@ -27,6 +28,7 @@ class GradebookController extends Controller
         private readonly FormulaEngine $engine,
         private readonly GradeConverter $converter,
         private readonly GradeSubmissionService $submissions,
+        private readonly AttendanceEvaluator $attendance,
     ) {}
 
     public function sections(Request $request): View
@@ -118,6 +120,9 @@ class GradebookController extends Controller
             ->orderBy('u.display_name')
             ->get([
                 'e.enrollment_id',
+                'e.absent_hours',
+                'e.tardy_absent_hours',
+                'e.attendance_exemption_status',
                 'u.display_name',
                 'u.student_number',
                 'ge.grade_entry_id',
@@ -172,6 +177,12 @@ class GradebookController extends Controller
             $enrollment->entry_formula = $enrollment->formula_version_id !== null
                 ? ($entryFormulas[(int) $enrollment->formula_version_id] ?? null)
                 : null;
+            $enrollment->attendance = $this->attendance->evaluate(
+                $enrollment->absent_hours,
+                $enrollment->tardy_absent_hours,
+                $sectionRow->total_class_hours,
+                $enrollment->attendance_exemption_status,
+            );
         }
 
         $completeness = [
@@ -310,6 +321,9 @@ class GradebookController extends Controller
             ->orderBy('u.display_name')
             ->get([
                 'e.enrollment_id',
+                'e.absent_hours',
+                'e.tardy_absent_hours',
+                'e.attendance_exemption_status',
                 'u.display_name',
                 'u.student_number',
                 'ge.grade_entry_id',
@@ -322,8 +336,19 @@ class GradebookController extends Controller
         $missingCount = 0;
         $draftCount = 0;
         $submittedCount = 0;
+        $attendanceWarnings = [];
 
         foreach ($roster as $row) {
+            $row->attendance = $this->attendance->evaluate(
+                $row->absent_hours,
+                $row->tardy_absent_hours,
+                $sectionRow->total_class_hours,
+                $row->attendance_exemption_status,
+            );
+            if ($row->attendance['is_flagged']) {
+                $attendanceWarnings[] = $row;
+            }
+
             if ($row->entry_state === null) {
                 $missingCount++;
             } elseif ($row->entry_state === 'DRAFT') {
@@ -341,6 +366,7 @@ class GradebookController extends Controller
             'missingCount' => $missingCount,
             'draftCount' => $draftCount,
             'submittedCount' => $submittedCount,
+            'attendanceWarnings' => $attendanceWarnings,
         ]);
     }
 
@@ -891,6 +917,7 @@ class GradebookController extends Controller
                 's.section_code',
                 's.section_status',
                 's.instructor_user_id',
+                's.total_class_hours',
                 's.grade_submission_deadline_utc',
                 's.late_change_cutoff_utc',
                 't.term_code',

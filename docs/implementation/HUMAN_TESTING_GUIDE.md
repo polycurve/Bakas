@@ -3,7 +3,7 @@
 Date: 2026-12-26 (updated 2027-01-01 after the SEAIT Student Handbook 2026 alignment — official
 copy in `docs/reference/SEAIT-Student-Handbook-2026.pdf`). These are the remaining tasks that
 **require a human** (an authenticator, a screen reader, institutional approval decisions, a
-second host). Everything else is automated and green (`php artisan test --compact` — 454 tests / 7169 assertions; the local gate `scripts/ci.ps1` runs the same
+second host). Everything else is automated and green (`php artisan test --compact` — 462 tests / 7403 assertions; the local gate `scripts/ci.ps1` runs the same
 checks plus build, audits, restore and browser smoke).
 
 An interactive UAT run in dev `bakas` with synthetic data on 2026-12-30/31 exercised Task 1

@@ -71,6 +71,7 @@
                     </th>
                 @endforeach
                 <th scope="colgroup" colspan="3" class="computed-band" id="cat-COMPUTED" data-cat-header="COMPUTED">Computed</th>
+                <th scope="colgroup" colspan="2" class="attendance-band" id="cat-ATTENDANCE" data-cat-header="ATTENDANCE">Attendance (non-graded, §7.3)</th>
                 <th scope="col" rowspan="2" class="actions-col" id="col-actions">Actions</th>
             </tr>
             <tr class="thead-tier-2">
@@ -105,6 +106,8 @@
                 <th scope="col" class="col-num" id="col-raw" data-total-col="1">Raw %</th>
                 <th scope="col" class="col-num" id="col-norm" data-total-col="1" title="Normalized percentage">Norm. %</th>
                 <th scope="col" class="col-num" id="col-grade" data-total-col="1">Grade</th>
+                <th scope="col" class="col-num" id="col-abs-pct" data-total-col="1" title="Effective absent hours / total class hours">Abs. %</th>
+                <th scope="col" id="col-att-status" data-total-col="1">Status</th>
             </tr>
         </thead>
         <tbody>
@@ -241,6 +244,9 @@
                     <td data-label="Raw %" data-total-col="1" headers="cat-COMPUTED col-raw student-{{ $enrollment->enrollment_id }}" class="col-num" data-preview-raw>{{ \App\Support\Ui\NumberFormat::rawPercent($enrollment->percentage_raw) }}</td>
                     <td data-label="Normalized %" data-total-col="1" headers="cat-COMPUTED col-norm student-{{ $enrollment->enrollment_id }}" class="col-num" data-preview-normalized>{{ \App\Support\Ui\NumberFormat::normalizedPercent($enrollment->percentage_normalized) }}</td>
                     <td data-label="Grade" data-total-col="1" headers="cat-COMPUTED col-grade student-{{ $enrollment->enrollment_id }}" class="col-num" data-preview-grade>{{ \App\Support\Ui\NumberFormat::grade($enrollment->seait_grade) }}</td>
+                    @php($att = $enrollment->attendance)
+                    <td data-label="Absence %" data-total-col="1" headers="cat-ATTENDANCE col-abs-pct student-{{ $enrollment->enrollment_id }}" class="col-num">{{ $att['absence_percent'] !== null ? $att['absence_percent'].'%' : '—' }}</td>
+                    <td data-label="Attendance status" data-total-col="1" headers="cat-ATTENDANCE col-att-status student-{{ $enrollment->enrollment_id }}"><span class="badge badge--{{ $att['status_tone'] }}">{{ $att['status_label'] }}</span></td>
                     <td data-label="Actions" headers="col-actions student-{{ $enrollment->enrollment_id }}" class="actions-cell">
                         @if ($editable)
                             <form id="{{ $formId }}" method="POST" action="{{ $formAction }}" class="draft-form" data-gradebook-form>
